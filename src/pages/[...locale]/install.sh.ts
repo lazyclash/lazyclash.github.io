@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import installer from '../../scripts/install.sh?raw';
+import installer from '../../../scripts/install.sh?raw';
 
 export function getStaticPaths() {
   return [{ params: { locale: undefined } }, { params: { locale: 'zh' } }];
