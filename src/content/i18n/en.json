@@ -1,0 +1,7 @@
+{
+  "search.label": "Search docs",
+  "pagefind.search_label": "Search docs",
+  "expressiveCode.copyButtonTooltip": "Copy to clipboard",
+  "expressiveCode.copyButtonCopied": "Copied!",
+  "expressiveCode.terminalWindowFallbackTitle": "Terminal window"
+}

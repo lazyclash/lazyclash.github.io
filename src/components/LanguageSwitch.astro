@@ -1,0 +1,39 @@
+---
+import { baseFor, localeOf } from '../i18n/locale';
+
+const lang = localeOf(Astro.url);
+const target = lang === 'en' ? 'zh-CN' : 'en';
+const label = target === 'en' ? 'English' : '简体中文';
+const path = Astro.url.pathname.slice(baseFor(lang).length);
+const href = baseFor(target) + path;
+---
+<a class="language" data-site-language={target} href={href} hreflang={target} lang={target} aria-label={label} title={label}>
+  {target === 'en' ? <><span class="full">English</span><span class="short">EN</span></> : <span>中文</span>}
+</a>
+<script src="../scripts/language.ts"></script>
+<style>
+  .language {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--nav-target);
+    color: inherit;
+    text-decoration: none;
+    font: 550 .84rem/1.4 system-ui, sans-serif;
+    white-space: nowrap;
+  }
+  .language[data-suggested] span {
+    padding: .3rem .5rem;
+    border-radius: .5rem;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  @media (min-width: 30rem) {
+    /* Reserve room for the first-visit hint without shifting GitHub. */
+    .language { width: 4.5rem; }
+    .language[data-suggested] span { font-size: .75rem; padding: .375rem; }
+    .language[data-suggested] span::before { content: '切换到'; }
+  }
+  @media (width < 50rem) { .full { display: none; } }
+  @media (min-width: 50rem) { .short { display: none; } }
+</style>

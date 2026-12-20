@@ -1,0 +1,129 @@
+---
+import { ArrowDown, BookOpen, Play } from '@lucide/astro';
+import Demo from './Demo.astro';
+import Facts from './Facts.astro';
+import Install from './Install.astro';
+import Lake from './Lake.astro';
+import SiteNav from './SiteNav.astro';
+import ShareImage from './ShareImage.astro';
+import Wordmark from './Wordmark.astro';
+import ThemeProvider from './ThemeProvider.astro';
+import { baseFor } from '../i18n/locale';
+import { repository, siteText } from '../i18n/site';
+import '../styles/home.css';
+
+const { lang, base, t, guide } = siteText(Astro.url);
+const title = t('lazyclash · Linux 上的 Mihomo 终端客户端');
+const tagline = t('将熟悉的 GUI 操作体验带入终端。');
+const description = t('lazyclash 是一款轻量的 Mihomo 终端客户端（TUI）。在 Linux 本机或 SSH 会话中，用鼠标切换节点，用快捷键整组测速，按域名查看规则和代理链。');
+const canonical = new URL(base, Astro.site);
+const catIcon = import.meta.env.BASE_URL + 'sleepcat.svg';
+---
+<!doctype html>
+<html class="home" lang={lang} data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href={import.meta.env.BASE_URL + 'icon.png'} />
+    <link rel="icon" type="image/svg+xml" sizes="any" href={catIcon} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="zh-CN" href={new URL(baseFor('zh-CN'), Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL(baseFor('en'), Astro.site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL(import.meta.env.BASE_URL, Astro.site)} />
+    <meta property="og:site_name" content="lazyclash" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'zh_CN'} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <ShareImage title={title} description={description} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <ThemeProvider />
+    <script is:inline>
+      {
+        const navigation = performance.getEntriesByType('navigation')[0]?.type;
+        // Keep scroll restoration under the browser's native history handling.
+        if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
+        // A reload can replay the entrance even after a language switch or #top.
+        let first = false;
+        try {
+          const key = 'lazyclash-home-seen';
+          first = !sessionStorage.getItem(key);
+          if (first) sessionStorage.setItem(key, '1');
+        } catch { /* Only replay explicit reloads without session storage. */ }
+        const atTop = !location.hash || location.hash === '#top';
+        const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+        if (atTop && !quiet.matches && (navigation === 'reload' || (first && navigation !== 'back_forward'))) {
+          const root = document.documentElement;
+          const controller = new AbortController();
+          const options = { signal: controller.signal };
+          const finish = () => {
+            delete root.dataset.arriving;
+            controller.abort();
+          };
+          root.dataset.arriving = '';
+          for (const event of ['scroll', 'pointerdown', 'keydown', 'pagehide']) {
+            window.addEventListener(event, finish, options);
+          }
+          // Opening #top can focus the body without any user input.
+          window.addEventListener('focusin', event => {
+            if (event.target !== document.body) finish();
+          }, options);
+          quiet.addEventListener('change', finish, options);
+          document.addEventListener('animationend', event => {
+            if (event.target.id === 'demo') finish();
+          }, options);
+        }
+      }
+    </script>
+  </head>
+  <body id="top" tabindex="-1">
+    <a href="#main" class="skip">{t('跳到正文')}</a>
+    <header class="topbar">
+      <SiteNav>
+        <a class="nav-cat" href="#top" inert aria-label={t('返回顶部')} title={t('返回顶部')}>
+          <span style={`--cat-icon: url("${catIcon}")`}><img src={catIcon} width="32" height="32" alt="" /></span>
+        </a>
+        <a class="guide-link" href={guide('start')}><BookOpen size={18} stroke-width={1.7} aria-hidden="true" />{t('文档')}</a>
+      </SiteNav>
+    </header>
+
+    <main id="main">
+      <section class="wrap hero" aria-label={t('产品介绍')}>
+        <div class="intro">
+          <Wordmark hero />
+          <h1 tabindex="-1"><span class="name">{lang === 'en' ? 'lazyclash: ' : 'lazyclash：'}</span>{t('终端里的 Mihomo 客户端')}</h1>
+          <p>{tagline.split(/(GUI)/).map(part => part === 'GUI' ? <strong>{part}</strong> : part)}</p>
+        </div>
+        <div class="actions">
+          <a class="primary" href="#install">{t('立即安装')}<ArrowDown size={17} aria-hidden="true" /></a>
+          <a class="secondary" href="#demo"><Play size={16} aria-hidden="true" />{t('体验演示')}</a>
+        </div>
+      </section>
+      <div class="wrap">
+        <Demo />
+        <Facts />
+      </div>
+      <Install />
+    </main>
+    <footer id="lake" class="lakebed">
+      <Lake />
+      <nav aria-label={t('更多链接')}>
+        <div class="wrap">
+          <a href={guide('start')}>{t('使用指南')}</a>
+          <a href={repository}>GitHub</a>
+          <a href={repository + '/releases'}>{t('发行版本')}</a>
+          <a href={repository + '/issues'}>{t('反馈问题')}</a>
+          <a class="back-top" href="#top" aria-label={t('返回顶部')} title={t('返回顶部')}>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 10 10" fill="currentColor" shape-rendering="crispEdges">
+              <path d="M4 1h2v1h1v1h1v1h1v2H7V5H6v4H4V5H3v1H1V4h1V3h1V2h1z" />
+            </svg>
+          </a>
+        </div>
+      </nav>
+    </footer>
+    <script src="../scripts/home-nav.ts"></script>
+  </body>
+</html>

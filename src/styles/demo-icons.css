@@ -1,0 +1,51 @@
+.demo .mdi {
+  width: 1.15em;
+  /* Keep the line box at terminal row height, even for large glyphs. */
+  height: 1em;
+  vertical-align: -.13em;
+  transform: scale(1.12);
+  fill: currentColor;
+  pointer-events: none;
+  flex: none;
+}
+.demo .basic-glyph { font-style: normal; pointer-events: none; }
+.demo[data-icons=basic] :is(.mdi, [data-adjust]),
+.demo[data-icons=mdi] .basic-glyph,
+.demo [aria-pressed=true] .mdi-idle,
+.demo [aria-pressed=false] .mdi-selected,
+.demo .ov-heading:not(:focus-visible) .double,
+.demo .ov-heading:focus-visible [data-glyph] .mdi:not(.double) { display: none; }
+
+.demo[data-icons=mdi] .sections [data-page] span {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  min-width: 8ch;
+}
+.demo[data-icons=mdi] .sections [data-page]:lang(en) span { min-width: 15ch; }
+.touch-nav .mdi { display: block; margin: 0 auto .1em; }
+.demo .card-icon, .demo :is(.network-status, .core-label) .mdi { margin-inline-end: .75ch; }
+.demo[data-icons=mdi] .core-label::before { content: none; }
+.demo[data-running=true] .core-label .mdi { color: var(--success); }
+.demo .network-name { display: flex; align-items: center; }
+@container terminal-body (width >= 380px) {
+  .demo[data-icons=mdi] .network-row { position: relative; }
+  .demo[data-icons=mdi] .network-name { padding-inline-start: 3ch; }
+  .demo .network-status .mdi { position: absolute; inset-inline-start: 0; top: 50%; translate: 0 -50%; }
+}
+.demo .group-info .mdi { margin-inline-start: .5ch; color: var(--accent); }
+.demo .group-info .mdi-open { display: none; }
+.demo[data-icons=mdi] .group-info button[aria-expanded=true],
+.demo[data-icons=mdi] .group-info:has(+ #route-members:popover-open) [data-action=member] {
+  .mdi-open { display: inline; }
+  .mdi-closed { display: none; }
+}
+.demo [data-adjust] { margin-inline-start: .5ch; width: 3ch; color: var(--accent); }
+.demo .sheet-body a { color: var(--accent); text-decoration: underline; }
+@container terminal-body (width < 380px) {
+  .demo .network-status .mdi, .demo [data-adjust], .demo .compact .card-icon { display: none; }
+}
+@media (pointer: coarse) {
+  /* Keep the whole row as the existing switch target on touch screens. */
+  .demo [data-adjust] { display: none; }
+}

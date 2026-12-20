@@ -1,0 +1,393 @@
+---
+import cat from '../assets/sleepcat.webp';
+import { siteText } from '../i18n/site';
+
+const { t } = siteText(Astro.url);
+---
+<span class="mascot">
+  <span class="flight">
+    <span class="art" aria-hidden="true">
+      <span class="tail"><span class="tip"></span></span>
+      <span class="body">
+        <img src={cat.src} alt="" width={cat.width} height={cat.height} draggable="false" />
+      </span>
+    </span>
+    <button type="button" hidden aria-label={t('轻拍睡猫')}>
+      <span class="head-zone" aria-hidden="true"></span>
+      <span class="tail-zone" aria-hidden="true"></span>
+    </button>
+  </span>
+</span>
+
+<style>
+  .mascot {
+    position: absolute;
+    left: .83em;
+    top: 1.42em;
+    width: 3.35em;
+    aspect-ratio: 2;
+    user-select: none;
+  }
+  .art, .body, img { display: block; width: 100%; height: auto; }
+  /* Leave the observed box in the wordmark while the art and hit area travel. */
+  .flight { position: absolute; inset: 0; z-index: 4; }
+  .mascot[inert] .flight { visibility: hidden; }
+  .tail { display: none; }
+  .art {
+    position: relative;
+    filter: drop-shadow(0 -.009em .012em #88cdff99) drop-shadow(0 .018em .024em #030b1999);
+  }
+  :global([data-theme='light']) .art {
+    filter: drop-shadow(0 -.009em .012em #88cdff00) drop-shadow(0 .035em .04em #06193630);
+  }
+  /* Share the same lighting across the resting and moving parts. */
+  .body { position: relative; }
+  .body::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('../assets/sleepcat-light.svg') center/contain no-repeat;
+  }
+  button {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 46% 46% 18% 18%;
+    touch-action: manipulation;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    /* Join the paws and body to the ear and tail targets. Leave the gaps
+       between them open without clipping the button's keyboard outline. */
+    button { pointer-events: none; }
+    button::before, .head-zone, .tail-zone { pointer-events: auto; }
+    button::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(2% 84%, 4% 75%, 9% 66%, 16% 62%, 65% 44%, 71% 46%, 78% 52%,
+        83% 62%, 86% 71%, 87% 90%, 84% 95%, 57% 98%, 7% 96%, 3% 92%);
+    }
+    @media (forced-colors: none) {
+      :global(html:not([data-arriving])) .mascot:not([data-glide]) button {
+        cursor: url('../assets/pat-hand.svg') 8 4, pointer;
+        &:active { cursor: url('../assets/pat-hand-pressed.svg') 8 4, pointer; }
+      }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Trace the resting silhouette on the one pat button. The moving ear and
+       tail must not move their own pointer targets. */
+    .head-zone, .tail-zone { position: absolute; inset: 0; }
+    .head-zone {
+      clip-path: polygon(15% 63%, 22% 34%, 29% 8%, 32% 3%, 35% 5%, 40% 25%, 46% 25%, 52% 28%,
+        59% 11%, 63% 6%, 66% 9%, 69% 27%, 71% 49%, 70% 71%, 64% 80%, 55% 77%, 42% 77%,
+        35% 84%, 30% 92%, 27% 80%, 23% 74%, 16% 71%);
+    }
+    .tail-zone {
+      clip-path: polygon(76% 35%, 78% 28%, 82% 24%, 87% 25%, 93% 33%, 97% 45%, 98% 59%,
+        97% 70%, 93% 82%, 85% 92%, 86% 71%, 87% 61%, 85% 51%, 82% 46%, 78% 43%);
+    }
+    .art {
+      animation: breathe var(--breath);
+      animation-play-state: var(--nap-state, running);
+      transform-origin: 40% 98%;
+      transition: filter var(--surface-time) var(--surface-ease), rotate .2s ease-out;
+    }
+    @keyframes breathe { 43% { scale: 1 1.018; } }
+    /* On return, start from the visible cat at the end of its scroll path. */
+    :global([data-arriving]) .art {
+      --start-opacity: 0;
+      --start-pose: translateY(-.19em) scale(.99, 1.02);
+    }
+    :global([data-arriving]) .art, [data-glide='rest'] .art {
+      animation: breathe var(--breath), settle-in var(--landing-time, .68s) ease-out backwards;
+    }
+    @keyframes settle-in {
+      from { opacity: var(--start-opacity, 1); transform: var(--start-pose, none); animation-timing-function: ease-in; }
+      18% { opacity: 1; }
+      36% {
+        transform: translateY(0) scale(calc(1 + .045 * var(--bounce, 1)), calc(1 - .11 * var(--bounce, 1)));
+      }
+      58% {
+        transform: translateY(calc(-.075em * var(--bounce, 1))) scale(.985, 1.035);
+        animation-timing-function: ease-in;
+      }
+      79% { transform: translateY(0) scale(1.01, .975); }
+      to { transform: none; }
+    }
+    [data-glide='move'] .art {
+      rotate: calc(var(--drift, 0) * 2.5deg);
+      animation: breathe var(--breath), push-off .56s ease-in-out;
+    }
+    @keyframes push-off {
+      28% { transform: scale(1.022, .946); }
+      65% { transform: scale(.992, 1.018); }
+    }
+    [data-sway='single'] .art, [data-sway='double'] .art {
+      animation: breathe var(--breath), pat .42s ease-out;
+    }
+    @keyframes pat {
+      28% { transform: scale(1.004, .979); }
+      65% { transform: scale(1, 1.005); }
+    }
+
+    /* Only separate the right ear while it moves. Its base stays behind
+       the forehead, and the shared shadow follows the combined silhouette. */
+    [data-twitch] img, [data-twitch] .body::after {
+      clip-path: polygon(0 0, 51% 0, 51% 27%, 57% 32%, 64% 37%, 70.5% 45%, 74% 45%, 74% 0, 100% 0, 100% 100%, 0 100%);
+    }
+    [data-twitch] .art::before, .tail::before, .tip {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url('../assets/sleepcat-light.svg') center/contain no-repeat,
+                  url('../assets/sleepcat.webp') center/contain no-repeat;
+    }
+    [data-twitch] .art::before {
+      clip-path: polygon(51% 0, 74% 0, 74% 46%, 70% 46%, 58% 36%, 51% 29%);
+      transform-origin: 70.5% 45%;
+      animation: twitch .48s ease-in-out;
+    }
+    @keyframes twitch {
+      0%, 100% { rotate: 0deg; }
+      28% { rotate: -11deg; }
+      57% { rotate: -1deg; }
+      76% { rotate: -4deg; }
+    }
+
+    /* Keep the root on the original image. Split the curl at (777,252)
+       and (748,153) in the 840×420 artwork. Keep the two edges overlapping
+       through the full 12° turn so the background can't show through. */
+    :is([data-sway], [data-glide], [data-brush]) .body {
+      clip-path: polygon(0 0, 74% 0, 74% 42%, 85% 57%, 85% 60%, 100% 60%, 100% 100%, 0 100%);
+    }
+    /* Keep the CSS image ready before the first scroll or pat. */
+    .art .tail {
+      display: block;
+      visibility: hidden;
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(74% 0, 100% 0, 100% 62%, 85% 62%, 85% 57%, 74% 42%);
+      transform-origin: 92.5% 60%;
+    }
+    :is([data-sway], [data-glide], [data-brush]) .tail { visibility: inherit; }
+    .tail::before { mask-image: linear-gradient(135deg, transparent 70.5%, black 71%); }
+    .tip {
+      mask-image: linear-gradient(135deg, black 72.5%, transparent 73.5%);
+      transform-origin: 89% 36.5%;
+    }
+    /* Keep rotate available to the two independent joints during a pat. */
+    [data-glide='move'] .tail, [data-glide='move'] .tip {
+      transform: rotate(calc(var(--drift, 0) * 6deg));
+      transition: transform .32s ease-out;
+    }
+    [data-glide='move'] .tip { transition-duration: .5s; }
+    [data-glide='rest'] .tail { animation: curl calc(var(--landing-time) * 1.18) ease-in-out; }
+    [data-glide='rest'] .tip {
+      animation: curl calc(var(--landing-time) * 1.35) calc(var(--landing-time) * .15) ease-in-out;
+    }
+    @keyframes curl {
+      29% { transform: rotate(6deg); }
+      68% { transform: rotate(-1.5deg); }
+    }
+  }
+</style>
+
+<script>
+  function initCat(cat: HTMLElement) {
+    const mark = cat.closest<HTMLElement>('.sleepcat')!;
+    const button = cat.querySelector('button')!;
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+    const tail = cat.querySelector<HTMLElement>('.tail')!;
+    const tip = cat.querySelector<HTMLElement>('.tip')!;
+    const headZone = button.querySelector<HTMLElement>('.head-zone')!;
+    const tailZone = button.querySelector<HTMLElement>('.tail-zone')!;
+    let visible = false;
+    let nap: number;
+    let ear: number;
+    function listen() {
+      clearTimeout(ear);
+      if (visible && !document.hidden && !quiet.matches) {
+        ear = window.setTimeout(() => {
+          if (!cat.dataset.sway && !brush) twitch();
+          listen();
+        }, 22000 + Math.random() * 18000);
+      }
+    }
+    function schedule() {
+      clearTimeout(nap);
+      if (visible && !quiet.matches && !document.hidden) {
+        nap = window.setTimeout(() => sway('idle'), 8000 + Math.random() * 7000);
+      }
+    }
+
+    // Start each gesture at the current angle, even if a tap interrupts a flick.
+    function bend(part: HTMLElement, from: string, angles: number[], duration: number) {
+      part.getAnimations().forEach(animation => animation.cancel());
+      return part.animate([from, ...angles.map(angle => angle + 'deg')].map(rotate => ({
+        rotate, easing: 'cubic-bezier(.37, 0, .63, 1)',
+      })), duration);
+    }
+
+    let brush: Animation | undefined;
+    function stopBrush() {
+      if (!brush) return;
+      brush.onfinish = null;
+      brush.cancel();
+      brush = undefined;
+      delete cat.dataset.brush;
+    }
+    function brushTail(event: PointerEvent) {
+      if (cat.dataset.sway) return;
+      const { movementX: dx, movementY: dy } = event;
+      // The curled tip points left, so turning clockwise lifts it.
+      const turn = Math.sign(Math.abs(dx) >= Math.abs(dy) ? dx : -dy);
+      if (!turn || cat.dataset.brush === String(turn)) return;
+      const from = brush ? getComputedStyle(tip).rotate : '0deg';
+      stopBrush();
+      cat.dataset.brush = String(turn);
+      brush = tip.animate([
+        { rotate: from, easing: 'cubic-bezier(.18,.7,.3,1)' },
+        { rotate: turn * 12 + 'deg', offset: .18, easing: 'cubic-bezier(.32,0,.28,1)' },
+        { rotate: '0deg' },
+      ], 450);
+      brush.onfinish = stopBrush;
+    }
+
+    function sway(gesture: 'idle' | 'single' | 'double') {
+      if (quiet.matches || document.hidden) return;
+      if (gesture === 'idle' && brush) return schedule();
+      clearTimeout(nap);
+      // A pat takes over both joints, including a delayed tail-tip animation.
+      if (cat.dataset.glide === 'rest') delete cat.dataset.glide;
+      // Sample both joints before changing the layers, and only on interruption.
+      const base = cat.dataset.sway ? getComputedStyle(tail).rotate : '0deg';
+      const end = cat.dataset.sway || brush ? getComputedStyle(tip).rotate : '0deg';
+      stopBrush();
+      cat.dataset.sway = gesture;
+      const twice = gesture === 'double';
+      const lift = gesture === 'idle' ? 3.5 : 5;
+      bend(tail, base, twice ? [-4, 5, -3, 3, 0] : [lift, -.8, 0], 1340);
+      const curl = bend(tip, end, twice ? [-3, 4.5, -3, 2, 0] : [lift, -1.2, 0], 1580);
+      curl.onfinish = () => {
+        delete cat.dataset.sway;
+        schedule();
+      };
+    }
+
+    // Both small Zs are ::after decorations. Use their resting boxes so a
+    // moving glyph can't repeatedly cross a stationary pointer.
+    const snores = [mark, mark.querySelector<HTMLElement>('.sleep-z')!].map((node, i) => ({
+      node, style: getComputedStyle(node, '::after'), distance: i === 0 ? 5 : 3.5,
+    }));
+    function canHover(event: PointerEvent) {
+      return event.pointerType === 'mouse' && !event.buttons && visible && !document.hidden &&
+        !quiet.matches && scrollY === 0 && !cat.dataset.glide && !document.documentElement.hasAttribute('data-arriving');
+    }
+    let direction = { x: 0, y: 0 };
+    function hitSnore(event: PointerEvent, travel: number) {
+      return snores.findIndex(({ node, style }) => {
+        const rect = node.getBoundingClientRect();
+        const halfWidth = parseFloat(style.width) / 2;
+        const halfHeight = parseFloat(style.height) / 2;
+        const x = event.clientX - rect.left - parseFloat(style.left) - halfWidth;
+        const y = event.clientY - rect.top - parseFloat(style.top) - halfHeight;
+        const inside = (x: number, y: number) => Math.abs(x) <= halfWidth + 2 && Math.abs(y + 1) <= halfHeight + 3;
+        // A quick swipe can cross the whole Z between two pointer events.
+        const { movementX: dx, movementY: dy } = event;
+        // Ignore further samples of one pass, but let a reversal start inside the Z.
+        const reversing = dx * direction.x + dy * direction.y < -.25 * travel;
+        if (inside(x - dx, y - dy) && !reversing) return false;
+        const t = Math.max(0, Math.min(1, (x * dx + y * dy) / (travel * travel)));
+        return inside(x - t * dx, y - t * dy);
+      });
+    }
+    let nudges: Animation[] = [];
+    function position(style: CSSStyleDeclaration) {
+      const [x, y] = style.translate.split(' ').map(parseFloat);
+      return { x: x || 0, y: y || 0 };
+    }
+    function stopNudges() {
+      for (const animation of nudges) animation.cancel();
+      nudges.length = 0;
+      direction = { x: 0, y: 0 };
+    }
+    mark.addEventListener('pointermove', event => {
+      if (!canHover(event)) return;
+      if (event.target === tailZone) return brushTail(event);
+      if (event.target === headZone || event.target === button) return;
+      const travel = Math.hypot(event.movementX, event.movementY);
+      if (!travel || !('pseudoElement' in KeyframeEffect.prototype)) return;
+      const hit = hitSnore(event, travel);
+      if (hit < 0 || snores.some(s => s.style.opacity !== '1')) return;
+      // Keep just the offset above the current breath when changing direction.
+      const turning = nudges.some(a => a.playState === 'running' || a.playState === 'paused');
+      const current = turning ? snores.map(({ style }) => position(style)) : [];
+      stopNudges();
+      direction = { x: event.movementX / travel, y: event.movementY / travel };
+      const from = current.map(({ x, y }, i) => {
+        const breath = position(snores[i].style);
+        return `${x - breath.x}px ${y - breath.y}px`;
+      });
+      nudges = snores.map(({ node, distance }, index) => {
+        const x = distance * direction.x;
+        const y = distance * direction.y;
+        return node.animate([
+          { translate: from[index] ?? '0px 0px', easing: 'cubic-bezier(.18,.7,.3,1)' },
+          { translate: `${x}px ${y}px`, offset: .16, easing: 'cubic-bezier(.32,0,.28,1)' },
+          { translate: '0px 0px' },
+        ], { pseudoElement: '::after', composite: 'add', duration: 480, delay: turning || hit === index ? 0 : 30 });
+      });
+    });
+    function stopHover() {
+      stopNudges();
+      stopBrush();
+      if (!cat.dataset.sway) delete cat.dataset.twitch;
+    }
+    window.addEventListener('scroll', stopHover, { passive: true });
+
+    function updateMotion() {
+      const paused = quiet.matches || !visible || document.hidden;
+      mark.toggleAttribute('data-paused', paused);
+      listen();
+      if (paused) {
+        stopHover();
+        delete cat.dataset.twitch;
+        for (const animation of tail.getAnimations({ subtree: true })) animation.cancel();
+        delete cat.dataset.sway;
+      }
+      schedule();
+    }
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      updateMotion();
+    }).observe(cat);
+    document.addEventListener('visibilitychange', updateMotion);
+
+    const twitch = () => {
+      if (!quiet.matches) cat.dataset.twitch = '';
+    };
+    cat.addEventListener('animationend', event => {
+      if (event.pseudoElement === '::before') delete cat.dataset.twitch;
+      if (event.target === tip && cat.dataset.glide === 'rest') delete cat.dataset.glide;
+    });
+    headZone.addEventListener('pointerenter', event => {
+      if (canHover(event) && !cat.dataset.sway) twitch();
+    });
+    button.addEventListener('click', () => {
+      if (cat.dataset.sway === 'double') return;
+      if (cat.dataset.sway === 'single') return sway('double');
+      twitch();
+      sway('single');
+    });
+    quiet.addEventListener('change', () => {
+      button.hidden = quiet.matches;
+      updateMotion();
+    });
+    button.hidden = quiet.matches;
+  }
+
+  const mascot = document.querySelector<HTMLElement>('.mascot');
+  if (mascot) initCat(mascot);
+</script>

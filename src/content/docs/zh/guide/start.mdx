@@ -1,0 +1,129 @@
+---
+title: 快速开始
+description: 在 Linux 上安装 lazyclash，配置 Mihomo，导入订阅并启用代理。
+---
+
+import InstallCommands from '../../../../components/InstallCommands.astro';
+
+<div class="demo-intro">
+  <a href="../../#demo/start">体验首次启动</a>
+  用示例订阅走完安装、导入、测速和开启代理的流程。演示不会下载文件，也不会改动本机网络。
+</div>
+
+想了解所有 TUI 页面，可以查看[页面与数据](../pages/)。
+
+## 安装 lazyclash
+
+lazyclash 目前支持 Linux amd64 和 arm64。Windows 和 macOS 支持正在准备中。
+
+请在运行 Mihomo 的主机上执行安装命令。通过 SSH 连接时，命令应在远端执行。开始前准备一条 Mihomo 订阅链接，或一份本地 YAML 配置。
+
+<InstallCommands />
+
+从源码构建时，以下示例中的 `lazyclash` 都换成 `./bin/`。如果终端找不到命令，请先查看[安装位置与 PATH](#安装位置与-path)。
+
+## 安装内核
+
+运行 `lazyclash`，进入安装界面。
+
+1. 在「概览」等待版本查询完成。
+2. 选择「下载并安装」。如果已有可信的 Mihomo 可执行文件，可选择「本地文件」并填写绝对路径。
+3. 安装完成后，内核保持停止状态，方便先导入配置。
+
+首次打开时，底栏会显示语言入口。按 `L`，或点击语言名称，可以切换中英文。客户端会记住选择。
+
+## 导入订阅
+
+选择「导入订阅」，或按 `3` 打开「订阅」。粘贴返回完整 Mihomo 配置的订阅链接，也可以输入本地 YAML 路径，例如 `~/config.yaml`，然后按 `Enter`。
+
+第一份通过校验的配置会自动选用。以后添加的配置只会保存，不会改变当前选择。点击卡片可以切换配置，按 `Enter` 打开订阅设置。更新、覆写和删除见[管理订阅](../subscriptions/)。
+
+导入失败时，请确认链接返回的是 Mihomo YAML。网页、空内容和逐行排列的节点分享链接都不能直接作为订阅导入。
+
+## 启动并选择节点
+
+[演示如何测速换节点](../../#demo/nodes)
+
+1. 按 `1` 回到「概览」，在内核状态卡选择「启动」。
+2. 状态变为「运行中」后，按 `2` 打开「代理」，找到手动选择组（Selector）。
+3. 在组名上按 `Shift+T` 测试整组延迟。按 `s` 切换到延迟排序，用方向键选中节点，再按 `Enter` 选用。按 `f` 可以定位当前节点。
+
+也可以在「概览 → 路由模式」中切换。点击组名查看其他代理组，点击 `AUTO` 搜索组成员。按 `Esc` 取消选择。
+
+![lazyclash 概览页，显示内核状态、路由模式和流量曲线（示例数据）](../../../../../docs/images/overview.png)
+
+手动启动或重启内核不需要 linger。systemd 用户服务可能在最后一个登录会话结束后停止。需要注销后继续运行时，参见[后台运行](../background/#注销后继续运行)。
+
+## 验证代理是否生效
+
+在「概览 → 代理设置」中打开「终端代理」，按 `q` 退出界面。Mihomo 会继续运行。如果界面显示 `source` 命令，请在**同一终端**执行它。
+
+等提示符重新出现后，运行以下命令：
+
+```sh
+curl -sS -o /dev/null -w '%{remote_ip}:%{remote_port}\n' https://example.com
+```
+
+默认结果为 `127.0.0.1:7897`，表示请求已连接本机混合端口。改过端口时，以实际端口为准。结果不符时，查看[验证请求](../proxy/#验证请求)。
+
+要确认请求经过了哪条线路，可以在另一个终端打开 lazyclash，按 `4` 进入「连接」，搜索域名并打开详情。更多方式见[让终端或桌面应用使用代理](../proxy/)。
+
+## Nerd Fonts
+
+客户端默认使用**基础图标**，无需安装额外字体。想使用完整图标时，在客户端按 `7`，打开「设置 → 通用设置 → 图标样式 → Nerd Fonts」，先预览，再选择「使用此样式」。
+
+图标显示为方框、缺失或重叠时，请在**显示终端的电脑**上配置字体。SSH 远端主机不需要安装字体。
+
+1. 从 [Nerd Fonts 下载页](https://www.nerdfonts.com/font-downloads)下载 JetBrainsMono（v3），解压后保留名称含 `NerdFontMono` 的 `.ttf` 文件。
+2. 按系统安装字体。
+   - Linux：复制到 `~/.local/share/fonts/`，然后运行 `fc-cache -f`。
+   - macOS：用「字体册」打开并安装。
+   - Windows：右键字体文件，选择「安装」。
+3. 在终端的字体设置中选择 **JetBrainsMono Nerd Font Mono**，重新打开终端后再检查预览。
+
+[首页演示](../../#demo/7)使用内置 SVG 图标，不需要本地字体。演示中的图标样式切换也不会改变客户端设置。
+
+## 安装补充说明
+
+在线安装脚本会识别 CPU 架构，下载并校验最新稳定版。默认命令从官网下载脚本，再从 GitHub 下载发行包。下载缓慢或失败时，可展开「在线安装」下的加速入口，或改用[离线安装](#离线安装)。
+
+安装脚本支持中断后重试。它只会在版本、架构和 SHA256 校验值一致时继续未完成的下载，安装前仍会校验完整发行包。未完成的文件位于 `~/.cache/installer/`。
+
+### 安装位置与 PATH
+
+请选择一种安装方式。升级时继续使用原来的渠道，切换渠道前先卸载旧版本。
+
+| 执行身份 | 安装位置 | 使用方式 |
+| --- | --- | --- |
+| 普通用户 | `~/.local/bin` | 当前用户使用自己的配置和订阅 |
+| root 或 `sudo sh` | `/usr/local/bin` | 所有用户都能找到程序，但数据仍按实例分开 |
+
+安装脚本不会修改 `PATH`。用 `command -v lazyclash` 检查命令是否可用。临时加入 PATH 时，可在 Bash 或 Zsh 中运行：
+
+```sh
+export PATH="$PATH:$HOME/.local/bin"
+```
+
+Fish 用户可以运行：
+
+```fish
+fish_add_path --path --append "$HOME/.local/bin"
+```
+
+脚本使用 POSIX `sh`，Linux 主机需要 `curl`、`tar`、`sha256sum` 和常用命令行工具。以 root 安装前，请先核对脚本和发行包来源。
+
+### 升级客户端
+
+在「关于」中按 `U`，或运行 `lazyclash upgrade --check` 检查更新。确认后运行 `lazyclash upgrade`。系统安装需要管理员权限。Mihomo 内核单独使用 `lazyclash core upgrade` 更新。
+
+### 离线安装
+
+从 [GitHub Releases](https://github.com//releases) 下载对应架构的发行包和同版本 SHA256 校验清单，将两份文件传到目标主机。
+
+核对发行包校验值，解压到空目录，然后运行：
+
+```sh
+./install.sh
+```
+
+普通用户安装后运行 `~/.local/bin/ --lang zh-Hans`。为所有用户安装时，在受保护的目录中完成核验并解压，再运行 `sudo ./install.sh`，然后使用 `/usr/local/bin/ --lang zh-Hans` 启动。

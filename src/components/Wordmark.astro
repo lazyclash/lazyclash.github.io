@@ -1,0 +1,192 @@
+---
+import '@fontsource-variable/fredoka';
+import HeroCat from './HeroCat.astro';
+
+interface Props { hero?: boolean }
+const { hero = false } = Astro.props;
+---
+<span class:list={['wordmark', { sleepcat: hero }]} translate="no">
+  {hero && <span class="daylight" aria-hidden="true"></span>}
+  {hero && <HeroCat />}
+  <span class="letters" aria-hidden={hero || undefined}>{'lazyclash'.split('').map((letter) => (
+    <span class:list={{ 'sleep-z': letter === 'z' }}>{letter}</span>
+  ))}</span>
+</span>
+
+<style>
+  .wordmark {
+    --z-width: .69em;
+    --z-margin: .035em;
+    position: relative;
+    top: -.05em;
+    display: inline-block;
+    vertical-align: middle;
+    height: 1.25em;
+    font: 655 1.34em/1.18 'Fredoka Variable', sans-serif;
+    letter-spacing: -.012em;
+    color: #f2f7ff;
+    white-space: nowrap;
+  }
+  :global([data-theme='light']) .wordmark { color: #0b1c42; }
+
+  /* A shallow arch rises towards the Z and falls away after it. */
+  .letters > span { display: inline-block; }
+  .letters > span:nth-child(1) { margin-right: .03em; transform: translateY(.3em) rotate(-20deg); }
+  .letters > span:nth-child(2) { transform: translateY(.15em) rotate(-15deg); }
+  .letters > span:nth-child(4) { transform: translateY(-.065em) rotate(-5deg); }
+  .letters > span:nth-child(5) { transform: translateY(-.12em) rotate(-2deg); }
+  .letters > span:nth-child(6) { transform: translateY(-.11em) rotate(2deg); }
+  .letters > span:nth-child(7) { margin-inline: .017em .025em; transform: translateY(-.055em) rotate(6deg); }
+  .letters > span:nth-child(8) { transform: translateY(.05em) rotate(12deg); }
+  .letters > span:nth-child(9) { transform: translateY(.2em) rotate(16deg); }
+
+  /* Keep the Z in the actual text so the name still copies as lazyclash. */
+  .sleep-z {
+    position: relative;
+    width: var(--z-width);
+    margin: 0 var(--z-margin);
+    color: transparent;
+  }
+  .sleep-z::before, .sleepcat .sleep-z::after, .sleepcat::after {
+    content: '';
+    position: absolute;
+    aspect-ratio: 64 / 76;
+    background: url('../assets/sleep-z.svg') center/contain no-repeat;
+  }
+  .sleep-z::before { top: .15em; left: 0; width: 100%; transform: rotate(-12deg); }
+
+  /* Once the Z settles into the name, only the two smaller ones float. */
+  .sleepcat {
+    --z-margin: .046em;
+    top: 0;
+    display: block;
+    width: max-content;
+    height: 3.12em;
+    font-size: clamp(2.75rem, min(6.1vw, 8.3svh), 5rem);
+    margin: 0 auto clamp(1.125rem, 3svh, 1.875rem);
+  }
+  /* Crossfade the two glows without resizing a gradient during theme changes. */
+  .sleepcat::before, .daylight {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .sleepcat::before {
+    content: '';
+    inset: 0 -15% -13%;
+    background: radial-gradient(ellipse closest-side, #318aff20, transparent);
+  }
+  .daylight {
+    top: 70%;
+    left: 50%;
+    translate: -50% -50%;
+    width: min(100cqw, 16em);
+    height: 6.4em;
+    background: radial-gradient(ellipse closest-side, rgb(88 173 255 / 21%), rgb(134 200 252 / 12%) 48%, transparent);
+    opacity: 0;
+  }
+  :global([data-theme='light']) .sleepcat::before { opacity: 0; }
+  :global([data-theme='light']) .daylight { opacity: 1; }
+  .sleepcat .letters { display: inline-block; }
+  .sleepcat .sleep-z::before { top: .13em; }
+  .sleepcat .sleep-z::after { top: 1.09em; left: .4em; width: .41em; transform: rotate(-7deg); }
+  .sleepcat::after { top: 1.66em; left: 1.05em; width: .26em; transform: rotate(-11deg); pointer-events: none; }
+  @media (max-width: 49rem) {
+    .sleepcat { font-size: clamp(2.375rem, min(13.5vw, 7svh), 3.625rem); }
+    @media (min-height: 700px) {
+      .sleepcat { font-size: clamp(2.375rem, min(14.2vw, 7.35svh), 3.8rem); }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-theme-shift]) .sleepcat::before,
+    :global([data-theme-shift]) .daylight { transition: opacity var(--surface-time) var(--surface-ease); }
+    /* Float through the full breath, with the second Z following the first. */
+    .sleepcat { --breath: 4s cubic-bezier(.37, 0, .63, 1) infinite; }
+    .sleepcat[data-paused] { --nap-state: paused; }
+    .sleepcat::after, .sleepcat .sleep-z::after {
+      opacity: var(--doze, 1);
+      transition: opacity .2s ease-out;
+      animation: doze var(--breath);
+      animation-play-state: var(--nap-state, running);
+    }
+    .sleepcat .sleep-z::after { animation-delay: .5s; transition-duration: .38s; }
+    /* Opacity follows the scroll position without trailing the cat. */
+    .sleepcat:has([data-glide='move']) {
+      &::after, & .sleep-z::after { transition: none; }
+    }
+    /* A short scroll only interrupts the two breathing Zs. */
+    .sleepcat:not([data-rejoin]):has([data-glide='rest']) {
+      --first-z: calc(var(--landing-time) * .18);
+      --second-z: calc(var(--landing-time) * .47);
+      --exhale: calc(var(--landing-time) * .72);
+      &::after, & .sleep-z::after {
+        animation: doze var(--breath), exhale var(--exhale) var(--first-z) ease-out backwards;
+        transition: none;
+      }
+      & .sleep-z::after { animation-delay: .5s, var(--second-z); }
+    }
+    @media (forced-colors: none) {
+      /* Keep the gap in layout even while the two sides read as "layclash". */
+      .sleepcat .letters {
+        --half-z: calc(var(--z-width) / 2 + var(--z-margin));
+        --shift: calc(-1 * var(--half-z));
+        & > span:nth-child(-n+2) { --shift: var(--half-z); }
+      }
+      .sleepcat[data-rejoin='leaving'] {
+        & .letters > span:not(.sleep-z) { translate: calc(var(--shift) * var(--close-gap)) 0; }
+        & .sleep-z::before { transform: var(--z-pose); opacity: var(--z-opacity); }
+      }
+      .sleepcat[data-rejoin='waiting'] {
+        & .letters > span:not(.sleep-z) { translate: var(--shift) 0; }
+        & .sleep-z::before, & .sleep-z::after, &::after { opacity: 0; transition: none; }
+      }
+      :global([data-arriving]) .sleepcat { --z-delay: .18s; --z-flight: .48s; }
+      .sleepcat[data-rejoin='playing'] { --z-delay: .32s; --z-flight: .36s; }
+      :global([data-arriving]) .sleepcat, .sleepcat[data-rejoin='playing'] {
+        --open-at: calc(var(--z-delay) + var(--z-flight) * .18);
+        & .letters > span:not(.sleep-z) {
+          animation: make-room calc(var(--z-flight) * .56) var(--open-at) cubic-bezier(.35, 0, .2, 1) backwards;
+        }
+        & .sleep-z::before { animation: join-name var(--z-flight) var(--z-delay) linear backwards; }
+        & .sleep-z::after {
+          animation: doze var(--breath) .5s, follow-z .32s calc(var(--z-delay) + .23s) cubic-bezier(.38, .09, .35, 1) backwards;
+        }
+        &::after {
+          animation: doze var(--breath), exhale .22s calc(var(--z-delay) + .415s) ease-out backwards;
+        }
+        &::after, & .sleep-z::after { animation-play-state: var(--nap-state, running), running; }
+      }
+    }
+    @keyframes make-room {
+      from { translate: var(--shift) 0; }
+      to { translate: 0 0; }
+    }
+    @keyframes join-name {
+      0%   { opacity: 0; transform: translate(-.14em, 1.39em) rotate(-13deg) scale(.23); }
+      14%  { opacity: 1; transform: translate(-.045em, 1.21em) rotate(-10deg) scale(.37); }
+      34%  { transform: translate(.176em, .892em) rotate(-7deg) scale(.55); }
+      47%  { transform: translate(.226em, .656em) rotate(-6deg) scale(.65); }
+      66%  { transform: translate(.12em, .267em) rotate(-9deg) scale(.86); }
+      84%  { transform: translate(.009em, .025em) rotate(-12deg) scale(1.01); }
+      92%  { transform: translate(0, -.006em) rotate(-12deg) scale(1.025); }
+      100% { transform: translate(0, 0) rotate(-12deg) scale(1); }
+    }
+    @keyframes follow-z {
+      from { opacity: 0; transform: translate(-.38em, .57em) rotate(-13deg) scale(.5); }
+      46% { opacity: var(--doze, 1); }
+      to { transform: translate(0, 0) rotate(-7deg) scale(1); }
+    }
+    @keyframes exhale {
+      from { opacity: 0; scale: .63; translate: .07em .18em; }
+      to { opacity: var(--doze, 1); scale: 1; }
+    }
+    @keyframes doze {
+      0%, 100% { translate: 0 0; rotate: 0deg; }
+      43% { translate: .016em -.055em; rotate: 2deg; }
+    }
+  }
+  @media (forced-colors: active) {
+    .sleep-z::before { display: none; }
+    .sleep-z { color: inherit; }
+  }
+</style>

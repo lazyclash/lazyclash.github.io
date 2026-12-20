@@ -1,0 +1,18 @@
+---
+import Wordmark from './Wordmark.astro';
+import { baseFor, localeOf } from '../i18n/locale';
+
+const lang = localeOf(Astro.url);
+---
+<a href={baseFor(lang)} class="brand" aria-label={lang === 'en' ? 'lazyclash home' : 'lazyclash 首页'}
+  style={`--cat-icon: url("${import.meta.env.BASE_URL}sleepcat.svg")`}>
+  <Wordmark />
+</a>
+<style>
+  .brand { display: inline-flex; font-size: 19px; text-decoration: none; }
+  @media (width < 50rem) { .brand { font-size: 16.5px; } }
+  @media (width < 24rem) {
+    .brand :global(.wordmark) { display: none; }
+    .brand::before { content: ''; width: 32px; height: 32px; background: var(--cat-icon) center/contain no-repeat; }
+  }
+</style>
