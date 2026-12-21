@@ -1,6 +1,6 @@
 # lazyclash 官网
 
-lazyclash 的官网、使用指南和交互演示。站点使用 Astro 与 Starlight 构建，部署后地址为 <https://lazyclash.github.io/>。
+lazyclash 的官网、使用指南和交互演示。站点使用 Astro 与 Starlight 构建，部署后地址为 <https://lazyclash.pages.dev/>。
 
 ## 本地开发
 
