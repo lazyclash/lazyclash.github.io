@@ -293,7 +293,10 @@ test('双语首页和指南的发行包链接始终在安装方式右侧，窄�
 });
 
 test('双语首页和指南共用安装命令，只有指南提供单独复制的启动命令、脚本链接和 PATH 入口', async ({ page }) => {
+  const guideViewport = page.viewportSize()!;
   for (const path of ['./#install', './en/#install', './guide/start/', './en/guide/start/']) {
+    const guide = path.includes('/guide/');
+    await page.setViewportSize(guide ? guideViewport : { width: 390, height: 840 });
     await page.goto(path);
     await page.evaluate(() => {
       navigator.clipboard.writeText = async text => { document.body.dataset.copied = text; };
@@ -305,7 +308,12 @@ test('双语首页和指南共用安装命令，只有指南提供单独复制�
       : ['在线安装', 'npm', 'Homebrew', '源码']);
     const install = lang === 'en' ? downloadEn : download;
     await expect(panel.getByRole('radio')).toHaveCount(0);
-    const guide = path.includes('/guide/');
+    if (!guide) {
+      await page.evaluate(() => document.fonts.ready);
+      const lines = await panel.locator('.command code:visible').evaluate(code =>
+        Math.round(code.clientHeight / parseFloat(getComputedStyle(code).lineHeight)));
+      expect(lines, path).toBe(2);
+    }
     const commands = guide ? [install, 'lazyclash --lang ' + lang] : [install];
     await expect(panel.getByRole('button')).toHaveCount(commands.length);
     expect(await panel.locator('.command code:visible').allTextContents()).toEqual(commands);
