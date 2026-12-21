@@ -5,7 +5,7 @@ test.use({ reducedMotion: 'reduce' });
 for (const scheme of ['dark', 'light'] as const) {
   test(`演示窗口保留阴影和细边框，窗口上方没有光晕（${scheme}）`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('./zh/');
+    await page.goto('./');
     const demo = page.locator('.demo');
     const terminal = demo.locator('.terminal');
     await expect(terminal).toHaveCSS('border-width', '1px');
@@ -15,7 +15,7 @@ for (const scheme of ['dark', 'light'] as const) {
 
   test(`页脚链接居中，像素箭头对齐主题按钮，窄屏保留触控空间（${scheme}）`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-    for (const path of ['./zh/', './']) {
+    for (const path of ['./', './en/']) {
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
       await expect(page.locator('.guide-link svg')).toBeVisible();
@@ -52,7 +52,7 @@ for (const scheme of ['dark', 'light'] as const) {
 
 test('吸顶栏睡猫落位时仅文档右移，搜索、GitHub、语言和主题保持原位', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('./zh/');
+  await page.goto('./');
   await page.evaluate(() => document.fonts.ready);
   const bar = page.locator('.topbar');
   const cat = bar.locator('.nav-cat');
@@ -89,7 +89,7 @@ test('吸顶栏睡猫落位时仅文档右移，搜索、GitHub、语言和主�
 
 test('窄屏导航下滑收起、回滑恢复，往返安装与演示不遮挡工具栏', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('./');
+  await page.goto('./en/');
   const bar = page.locator('.topbar');
   const cat = bar.locator('.nav-cat');
   const bottom = () => bar.evaluate(el => el.getBoundingClientRect().bottom);
@@ -122,7 +122,7 @@ test('窄屏导航下滑收起、回滑恢复，往返安装与演示不遮挡�
 
 test('退出任务后刷新、切换语言都不再重播，直接打开任务地址仍会播放', async ({ page }) => {
   await page.clock.install();
-  await page.goto('./zh/#demo/trace');
+  await page.goto('./#demo/trace');
   await page.clock.runFor(9000);
   await page.locator('[data-dismiss]').click();
   await expect(page).toHaveURL(/#demo$/);
@@ -134,7 +134,7 @@ test('退出任务后刷新、切换语言都不再重播，直接打开任务�
   await page.locator('[data-tour=nodes]').click();
   await expect(page).toHaveURL(/#demo$/);
   await page.locator('[data-site-language]').click();
-  await expect(page).toHaveURL(/\/\/#demo$/);
+  await expect(page).toHaveURL(/\/en\/#demo$/);
   await expect(page.locator('.tour-caption')).toBeHidden();
 });
 
@@ -143,7 +143,7 @@ for (const width of [390, 1366]) {
     test.use({ viewport: { width, height: 800 }, hasTouch: width === 390 });
     test('播放中放大再还原，搜索内容、按键焦点和结果保持一致', async ({ page }) => {
       await page.clock.install();
-      await page.goto('./zh/');
+      await page.goto('./');
       await page.locator('.hero .secondary').click();
       await expect(page.locator('.tours')).toHaveAttribute('data-suggest', 'start');
       await page.locator('[data-tour=trace]').click();
@@ -169,7 +169,7 @@ for (const width of [390, 1366]) {
 }
 
 test('小屏特色、页脚和顶部导航都可用，设置可区分预览项', async ({ page }) => {
-  for (const path of ['./zh/', './']) {
+  for (const path of ['./', './en/']) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
     for (const width of [320, 375, 390, 540]) {
@@ -185,7 +185,7 @@ test('小屏特色、页脚和顶部导航都可用，设置可区分预览项',
       for (const count of lines) expect(count, path + ' ' + width).toBeLessThanOrEqual(3);
     }
     await page.locator('#demo').press('7');
-    await expect(page.locator('[data-setting=preview] small').first()).toHaveText(path === './zh/' ? '仅预览' : 'Preview');
+    await expect(page.locator('[data-setting=preview] small').first()).toHaveText(path === './' ? '仅预览' : 'Preview');
     await expect(page.locator('[data-setting=theme] small')).toHaveCount(0);
     await page.locator('.back-top').click();
     await expect(page.locator('.topbar .guide-link')).toBeInViewport();
@@ -195,12 +195,12 @@ test('小屏特色、页脚和顶部导航都可用，设置可区分预览项',
 
 test('四篇操作指南使用匹配语言的 PTY 截图，小屏可完整显示', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const path of ['zh/', '']) {
+  for (const path of ['', 'en/']) {
     for (const slug of ['proxy', 'shortcuts', 'subscriptions', 'troubleshoot']) {
       await page.goto('./' + path + 'guide/' + slug + '/');
       const image = page.locator('.sl-markdown-content img');
       await image.scrollIntoViewIfNeeded();
-      await expect(image).toHaveAttribute('src', new RegExp(slug + '-' + (path === '' ? 'en' : 'zh-Hans')));
+      await expect(image).toHaveAttribute('src', new RegExp(slug + '-' + (path === 'en/' ? 'en' : 'zh-Hans')));
       await expect(image).toHaveAttribute('alt', /.+/);
       const source = await image.evaluate(el => (el as HTMLImageElement).src);
       await expect(page.locator('.guide-image')).toHaveJSProperty('href', source);
@@ -214,9 +214,9 @@ test('从移动端直链和指南进入任务，导航让出放大按钮的点�
   await page.setViewportSize({ width: 390, height: 844 });
   for (const guide of [false, true]) {
     if (guide) {
-      await page.goto('./zh/guide/start/');
+      await page.goto('./guide/start/');
       await page.locator('a[href$="#demo/nodes"]').click();
-    } else await page.goto('./zh/#demo/nodes');
+    } else await page.goto('./#demo/nodes');
     await expect(page.locator('.tours')).toHaveAttribute('data-playing', 'nodes');
     const expand = page.locator('#expand');
     await expect.poll(() => expand.evaluate(button => {

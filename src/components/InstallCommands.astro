@@ -3,7 +3,7 @@ import { Download, ExternalLink } from '@lucide/astro';
 import Command from './Command.astro';
 import InstallLaunch from './InstallLaunch.astro';
 import InstallMirror from './InstallMirror.astro';
-import { siteText } from '../i18n/site';
+import { repository, siteText } from '../i18n/site';
 
 const { t, cliLang, base } = siteText(Astro.url);
 
@@ -15,18 +15,18 @@ interface Props {
 const { compact = false } = Astro.props;
 const launch = compact ? 'lazyclash' : `lazyclash --lang ${cliLang}`;
 
-const releases = 'https://github.com//releases';
+const releases = repository + '/releases';
 const releaseLabel = t('下载发行包');
 const download = `curl -fsSL ${new URL(base + 'install.sh', Astro.site)} | sh`;
 const methods = [
   { name: t('在线安装'), command: download, script: true },
   { name: 'npm', command: 'npm install -g lazyclash' },
-  { name: 'Homebrew', command: 'brew install --cask nelvko/tap/' },
+  { name: 'Homebrew', command: 'brew install --cask nelvko/tap/lazyclash' },
   {
     name: t('源码'),
     source: true,
-    note: t('使用 Git、Go 1.26 或更高版本、Python 3 和 Make 构建。下次可直接运行 ./bin/。'),
-    command: `git clone https://github.com/.git
+    note: t('使用 Git、Go 1.26 或更高版本、Python 3 和 Make 构建。下次可直接运行 ./bin/lazyclash。'),
+    command: `git clone ${repository}.git
 cd lazyclash
 make build
 ./bin/${launch}`,

@@ -207,7 +207,7 @@ returnRule.addEventListener('click', () => {
 function toggleHints() { terminal.classList.toggle('hints-hidden'); }
 demo.addEventListener('toggle-hints', toggleHints);
 function about(checked = false) {
-  const body = ['lazyClash dev', t('在终端里轻松管理 Mihomo'), 'https://github.com/'];
+  const body = ['lazyClash dev', t('在终端里轻松管理 Mihomo'), 'https://github.com/lazyclash/lazyclash'];
   if (checked) body.push(t('演示使用开发版，无法与正式版本比较。'));
   showSheet(t('关于 lazyClash'), body.join('\n'), [
     { label: t('返回'), key: 'q' },

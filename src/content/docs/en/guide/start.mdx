@@ -3,7 +3,7 @@ title: Get started
 description: Install lazyclash on Linux, configure Mihomo, import a profile and enable the proxy.
 ---
 
-import InstallCommands from '../../../components/InstallCommands.astro';
+import InstallCommands from '../../../../components/InstallCommands.astro';
 
 <div class="demo-intro">
   <a href="../../#demo/start">Try the first run demo</a>
@@ -20,7 +20,7 @@ Run the install command on the machine that will run Mihomo. If you use SSH, run
 
 <InstallCommands />
 
-For a source build, replace `lazyclash` with `./bin/` in the examples below. If the command is missing, check [Install location and PATH](#install-location-and-path).
+For a source build, replace `lazyclash` with `./bin/lazyclash` in the examples below. If the command is missing, check [Install location and PATH](#install-location-and-path).
 
 ## Install the core
 
@@ -50,7 +50,7 @@ If import fails, check that the URL serves Mihomo YAML. A web page, empty respon
 
 You can also switch from **Overview → Routing Mode**. Click a group name to inspect other groups, or click `AUTO` to search its members. Press `Esc` to cancel.
 
-![The lazyclash Overview showing core status, routing mode and sample traffic](../../../assets/overview-en.png)
+![The lazyclash Overview showing core status, routing mode and sample traffic](../../../../assets/overview-en.png)
 
 You can start or restart Mihomo without enabling lingering. A systemd user service may stop when your last login session ends. See [Keep running after logout](../background/#keep-running-after-logout).
 
@@ -118,7 +118,7 @@ Press `U` in **About**, or run `lazyclash upgrade --check` to check for an updat
 
 ### Offline installation
 
-Download the release archive for your Linux architecture and the matching SHA256 checksums from [GitHub Releases](https://github.com//releases). Transfer both files to the target host.
+Download the release archive for your Linux architecture and the matching SHA256 checksums from [GitHub Releases](https://github.com/lazyclash/lazyclash/releases). Transfer both files to the target host.
 
 Verify the archive checksum, extract it into an empty directory and run:
 
@@ -126,4 +126,4 @@ Verify the archive checksum, extract it into an empty directory and run:
 ./install.sh
 ```
 
-For a user installation, run `~/.local/bin/ --lang en`. For all users, verify and extract the release in a protected directory, run `sudo ./install.sh` and start `/usr/local/bin/ --lang en`.
+For a user installation, run `~/.local/bin/lazyclash --lang en`. For all users, verify and extract the release in a protected directory, run `sudo ./install.sh` and start `/usr/local/bin/lazyclash --lang en`.

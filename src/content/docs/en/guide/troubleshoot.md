@@ -27,7 +27,7 @@ To compare nodes against one URL, [test a node in Proxies](#test-a-node).
 
 The details show the matching rule and proxy chain. Follow the chain through each proxy group to the final node.
 
-![Connection details for api.github.com showing RuleSet(github) and the route through PROXY to HK 01](../../../assets/guides/troubleshoot-en.png)
+![Connection details for api.github.com showing RuleSet(github) and the route through PROXY to HK 01](../../../../assets/guides/troubleshoot-en.png)
 
 | Problem | What to try |
 | --- | --- |
@@ -68,7 +68,7 @@ lazyclash status
 lazyclash doctor
 ```
 
-`status` reports the core state, active profile and proxy address. `doctor` checks the service and control API. For a source build, use `./bin/`. If Mihomo stops when you log out, see [Keep running after logout](../background/#keep-running-after-logout).
+`status` reports the core state, active profile and proxy address. `doctor` checks the service and control API. For a source build, use `./bin/lazyclash`. If Mihomo stops when you log out, see [Keep running after logout](../background/#keep-running-after-logout).
 
 ## Installation or authorization fails
 

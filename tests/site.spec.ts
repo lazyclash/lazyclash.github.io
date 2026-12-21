@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 const viewportWidths = [320, 390, 768, 784, 785, 865, 1024, 1440];
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./zh/');
+  await page.goto('./');
 });
 
 test('未选择配色时跟随系统，手动选择后跨页面保留偏好', async ({ page }) => {
@@ -17,7 +17,7 @@ test('未选择配色时跟随系统，手动选择后跨页面保留偏好', as
   await page.emulateMedia({ colorScheme: 'light' });
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(root).toHaveAttribute('data-theme', 'light');
-  await page.goto('./guide/start/');
+  await page.goto('./en/guide/start/');
   await expect(root).toHaveAttribute('data-theme', 'light');
 });
 
@@ -45,7 +45,7 @@ test('首页标题带项目名，页面用纯色背景，切换主题后文档�
   await expect(page.locator('.intro p')).toHaveText('将熟悉的 GUI 操作体验带入终端。');
   await expect(page.locator('.topbar nav > :first-child')).toHaveClass('nav-cat');
   await expect(page.locator('.nav-cat')).toBeHidden();
-  await expect(page.locator('.nav-cat img')).toHaveAttribute('src', '//sleepcat.svg');
+  await expect(page.locator('.nav-cat img')).toHaveAttribute('src', '/sleepcat.svg');
   await expect(page.locator('.topbar .wordmark')).toHaveCount(0);
   await expect(page.locator('.sleepcat .letters')).toHaveText('lazyclash');
   await expect(page.locator('.sleepcat .letters > :nth-child(3).sleep-z')).toHaveText('z');
@@ -75,7 +75,7 @@ test('首页标题带项目名，页面用纯色背景，切换主题后文档�
   await page.getByRole('link', { name: '命令行诊断' }).click();
   await expect(page.locator('h1')).toHaveText('快捷键与命令行');
   await page.getByRole('link', { name: 'lazyclash 首页' }).click();
-  await expect(page).toHaveURL(/\/\/zh\/$/);
+  await expect(page).toHaveURL('./');
 });
 
 test('手掌指针只覆盖睡猫，按下时收拢，松开后恢复', async ({ page }) => {
@@ -198,7 +198,7 @@ test('轻拍和连拍时睡猫保持闭眼，耳朵和尾巴回应，三个 Z �
 test('睡猫入睡后偶尔摆尾，移出视口或开启减少动态效果时停止', async ({ page }) => {
   await page.clock.install();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./zh/');
+  await page.goto('./');
   const mascot = page.locator('.mascot');
   await expect(mascot).toBeInViewport();
   await page.clock.fastForward(7000);
@@ -222,7 +222,7 @@ test.describe('触屏睡猫', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('轻触和键盘均可摆尾，减少动态效果时隐藏按钮', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('./');
+    await page.goto('./en/');
     const cat = page.getByRole('button', { name: 'Pat the sleeping cat' });
     const mascot = page.locator('.mascot');
     await expect(cat).toHaveCSS('cursor', 'pointer');
@@ -1650,7 +1650,7 @@ function scene(page: Page) {
 test('湖边场景按像素绘制，日月切换主题，点猫或复制命令会让它眯眼微笑', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('./zh/#install');
+  await page.goto('./#install');
   await expect(page.getByRole('heading', { name: '安装 lazyclash' })).toBeInViewport();
   const night = await scene(page);
   expect(night.size).toEqual([360, 48, 4]);
@@ -1697,7 +1697,7 @@ test('湖边场景按像素绘制，日月切换主题，点猫或复制命令�
 
 test('键盘从安装步骤进入湖景，可切换昼夜、摸猫并继续到页脚', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./#install');
+  await page.goto('./en/#install');
   const sky = page.getByRole('button', { name: 'Switch day and night by the lake' });
   const cat = page.getByRole('button', { name: 'Pet the cat' });
   await page.locator('#install .steps a').last().focus();

@@ -1,6 +1,6 @@
 import { baseFor, guideLink, localeOf, translator, type sections } from './locale';
 
-export const repository = 'https://github.com/';
+export const repository = 'https://github.com/lazyclash/lazyclash';
 
 // Server-rendered copy. The Chinese strings also serve as type-checked keys.
 const en = {
@@ -53,8 +53,8 @@ const en = {
   '启动': 'launch',
   '安装后运行': 'After installation, run',
   '源码': 'Source',
-  '使用 Git、Go 1.26 或更高版本、Python 3 和 Make 构建。下次可直接运行 ./bin/。':
-    'Build with Git, Go 1.26 or later, Python 3 and Make. Next time, run ./bin/ directly.',
+  '使用 Git、Go 1.26 或更高版本、Python 3 和 Make 构建。下次可直接运行 ./bin/lazyclash。':
+    'Build with Git, Go 1.26 or later, Python 3 and Make. Next time, run ./bin/lazyclash directly.',
   '安装命令': 'Installation commands',
   '安装方式': 'Installation methods',
   '查看安装脚本': 'View install script',

@@ -16,7 +16,7 @@ test.describe('首页入场', () => {
   });
 
   test('睡猫、字标、文字、按钮和终端依次入场，切换语言跳过，每次刷新重播', async ({ page }) => {
-    await page.goto('./zh/');
+    await page.goto('./');
     const root = page.locator('html');
     await expect(root).toHaveAttribute('data-arriving', '');
     const timing = await page.evaluate(() => {
@@ -35,19 +35,19 @@ test.describe('首页入场', () => {
     await expect(root).not.toHaveAttribute('data-arriving');
     await expect(page.locator('.demo')).toHaveCSS('opacity', '1');
     await page.locator('header [data-site-language]').click();
-    await expect(page).toHaveURL('./');
+    await expect(page).toHaveURL('./en/');
     await expect(root).not.toHaveAttribute('data-arriving');
     for (let i = 0; i < 2; i++) {
       await page.reload();
       await expect(root).toHaveAttribute('data-arriving', '');
     }
     await page.locator('header [data-site-language]').click();
-    await expect(page).toHaveURL('./zh/');
+    await expect(page).toHaveURL('./');
     await expect(root).not.toHaveAttribute('data-arriving');
   });
 
   test('首个 Z 飘起时两侧字母让位，两个小 Z 依次跟上，字标占位和文本不变', async ({ page }) => {
-    await page.goto('./zh/');
+    await page.goto('./');
     await page.evaluate(() => document.fonts.ready);
     const frames = await page.locator('.sleepcat').evaluate(mark => {
       const letters = mark.querySelector('.letters')!;
@@ -103,7 +103,7 @@ test.describe('首页入场', () => {
 
   test('掠过任一小 Z 时两个小 Z 顺势偏移后回到呼吸原位，大 Z 和猫耳不动', async ({ page }) => {
     await page.setViewportSize({ width: 1728, height: 878 });
-    await page.goto('./zh/');
+    await page.goto('./');
     await page.keyboard.press('Escape');
     const mark = page.locator('.sleepcat');
     await mark.evaluate(async mark => {
@@ -155,7 +155,7 @@ test.describe('首页入场', () => {
   });
 
   test('鼠标在小 Z 内连续反向时从当前位置跟随，不等待上一轮结束', async ({ page }) => {
-    await page.goto('./zh/');
+    await page.goto('./');
     await page.keyboard.press('Escape');
     const mark = page.locator('.sleepcat');
     await mark.evaluate(async mark => {
@@ -187,7 +187,7 @@ test.describe('首页入场', () => {
   });
 
   test('入场、滚动和归位时小 Z 不响应鼠标，滚动或减少动态效果立即中断偏移', async ({ page }) => {
-    await page.goto('./');
+    await page.goto('./en/');
     const mark = page.locator('.sleepcat');
     const brush = async () => {
       const [, point] = await mark.evaluate(zCenters);
@@ -217,7 +217,7 @@ test.describe('首页入场', () => {
   });
 
   test('入场、滚动和归位期间摸猫不触发抖耳或摆尾，开启减少动态效果立即中断', async ({ page }) => {
-    await page.goto('./zh/');
+    await page.goto('./');
     await page.evaluate(() => document.fonts.ready);
     const cat = page.locator('.mascot');
     const stroke = async () => {
@@ -251,7 +251,7 @@ test.describe('首页入场', () => {
   });
 
   test('睡猫入场时前爪落地、回弹、再次落地并趴稳', async ({ page }) => {
-    await page.goto('./zh/');
+    await page.goto('./');
     const [landing, rebound, touch, rest] = await page.locator('.mascot .art').evaluate((art, phases) => {
       const arrival = art.getAnimations().find(a => a.effect!.getTiming().iterations === 1)!;
       return phases.map(phase => {
@@ -268,7 +268,7 @@ test.describe('首页入场', () => {
   });
 
   test('从指南返回及点击返回顶部跳过整段入场，刷新 #top 重播', async ({ page }) => {
-    await page.goto('./zh/#top');
+    await page.goto('./#top');
     await expect(page.locator('html')).toHaveAttribute('data-arriving', '');
     await page.locator('.guide-link').click();
     await page.getByRole('link', { name: 'lazyclash 首页' }).click();
@@ -276,7 +276,7 @@ test.describe('首页入场', () => {
     await expect(root).not.toHaveAttribute('data-arriving');
     await page.evaluate(() => scrollTo({ top: 360, behavior: 'instant' }));
     await page.locator('.nav-cat').click();
-    await expect(page).toHaveURL('./zh/#top');
+    await expect(page).toHaveURL('./#top');
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await expect(root).not.toHaveAttribute('data-arriving');
     await page.reload();
@@ -284,7 +284,7 @@ test.describe('首页入场', () => {
   });
 
   test('轻微滚动立即结束入场，回到顶部不重播字标', async ({ page }) => {
-    await page.goto('./');
+    await page.goto('./en/');
     await expect(page.locator('html')).toHaveAttribute('data-arriving', '');
     await page.evaluate(() => scrollTo({ top: 12, behavior: 'instant' }));
     await expect(page.locator('html')).not.toHaveAttribute('data-arriving');
@@ -327,7 +327,7 @@ test.describe('首页入场', () => {
   for (const [width, height] of [[1728, 878], [390, 844]]) {
     test(`Z 随滚动离开字标，跟向猫耳后淡出，停住时保持进度（${width}px）`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await page.goto('./zh/');
+      await page.goto('./');
       await page.keyboard.press('Escape');
       const frames = await page.locator('.sleepcat').evaluate(sampleZs, [0, .09, .2, .25, .25, .31, .38, .08]);
       const [start, fading, drop, follow, stop, fade, gone, back] = frames;
@@ -351,7 +351,7 @@ test.describe('首页入场', () => {
   }
 
   test('Z 退到一半就折返时继续收拢，睡猫归位前不会倒飞回字标', async ({ page }) => {
-    await page.goto('./zh/');
+    await page.goto('./');
     const frames = await page.locator('.sleepcat').evaluate(sampleZs, [.23, .17, .07, 0]);
     const [out, turn, near, rest] = frames;
     expect(turn.gap).toBeLessThan(out.gap);
@@ -364,7 +364,7 @@ test.describe('首页入场', () => {
 
   test('慢滑返回时保持 layclash，停顿或反向滑动都等睡猫归位才飘出 Z', async ({ page }) => {
     await page.setViewportSize({ width: 1728, height: 878 });
-    await page.goto('./zh/');
+    await page.goto('./');
     const frames = await page.locator('.sleepcat').evaluate(async mark => {
       await document.fonts.ready;
       const z = mark.querySelector('.sleep-z')!;
@@ -397,7 +397,7 @@ test.describe('首页入场', () => {
   });
 
   test('睡猫从导航栏返回时 Z 再次飘入，反向滚动立即恢复完整字标', async ({ page }) => {
-    await page.goto('./zh/');
+    await page.goto('./');
     const mark = page.locator('.sleepcat');
     const frames = await mark.evaluate(async mark => {
       await document.fonts.ready;
@@ -432,7 +432,7 @@ test.describe('首页入场', () => {
   });
 
   test('直接访问和刷新安装区都跳过入场', async ({ page }) => {
-    await page.goto('./zh/#install');
+    await page.goto('./#install');
     await expect(page.locator('html')).not.toHaveAttribute('data-arriving');
     await expect(page.locator('#install')).toBeInViewport();
     await page.reload();
@@ -443,7 +443,7 @@ test.describe('首页入场', () => {
 
 test('页脚返回箭头随视口显现，悬停只移动图标，点击后睡猫归位', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./zh/');
+  await page.goto('./');
   const arrow = page.locator('.back-top');
   const fades = await page.evaluate(() => CSS.supports('animation-timeline: view()'));
   await expect(arrow).toHaveCSS('opacity', fades ? '0' : '1');
@@ -462,7 +462,7 @@ test('页脚返回箭头随视口显现，悬停只移动图标，点击后睡�
 
 test('首页和指南初始配色直接就绪，切换时图标与背景渐变，连点可反向', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
-  for (const path of ['./zh/', './zh/guide/start/']) {
+  for (const path of ['./', './guide/start/']) {
     await page.goto(path);
     const root = page.locator('html');
     const button = page.locator('header .theme-toggle');
@@ -485,7 +485,7 @@ test('首页和指南初始配色直接就绪，切换时图标与背景渐变�
     });
     expect(motion.halfway).not.toBe(motion.before);
     for (const icon of motion.icons) expect(icon).toEqual(expect.arrayContaining(['opacity', 'transform']));
-    if (path === './zh/') expect(motion.demo).toBe(true);
+    if (path === './') expect(motion.demo).toBe(true);
     await expect(root).toHaveAttribute('data-theme', 'dark');
     await expect(root).not.toHaveAttribute('data-theme-shift');
     await expect(page.locator('body')).toHaveCSS('background-color', motion.before);
@@ -496,7 +496,7 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]]) {
   test(`睡猫沿弧线缩入导航，反向滚动沿原路返回（${width}px）`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('./zh/');
+    await page.goto('./');
     const frames = await page.evaluate(async () => {
       await document.fonts.ready;
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
@@ -552,7 +552,7 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]]) {
 
 test('睡猫落地后轻弹一次并飘出小 Z，反向滚动立即停止，落点附近不反复触发', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./zh/');
+  await page.goto('./');
   const landing = await page.evaluate(async phases => {
     await document.fonts.ready;
     const link = document.querySelector('.nav-cat')!;
@@ -597,7 +597,7 @@ test('睡猫落地后轻弹一次并飘出小 Z，反向滚动立即停止，落
 
 test('两只睡猫滑得越快压得越低、弹得越高、归位越快，快速滑动时有上限', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./zh/');
+  await page.goto('./');
   const samples = await page.evaluate(async ([contact, rebound]) => {
     await document.fonts.ready;
     const end = Math.ceil(document.querySelector('.mascot')!.getBoundingClientRect().bottom -
@@ -643,7 +643,7 @@ test('两只睡猫滑得越快压得越低、弹得越高、归位越快，快�
 
 test('大睡猫归位时保持可见，复用入场回弹，反向滚动立即接管', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./zh/');
+  await page.goto('./');
   const result = await page.locator('.mascot .art').evaluate(async (art, phases) => {
     await document.fonts.ready;
     const scroll = async (top: number) => {
@@ -680,7 +680,7 @@ test('大睡猫归位时保持可见，复用入场回弹，反向滚动立即�
 
 test('大睡猫随滚动方向倾斜，回到顶部后两个 Z 依次浮现，轻拍接管摆尾', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./zh/');
+  await page.goto('./');
   const result = await page.locator('.sleepcat').evaluate(async mark => {
     await document.fonts.ready;
     const cat = mark.querySelector<HTMLElement>('.mascot')!;
@@ -713,7 +713,7 @@ test('大睡猫随滚动方向倾斜，回到顶部后两个 Z 依次浮现，�
 
 test('两个小 Z 在呼吸后半程继续回落，离开首屏后呼吸和小 Z 一同暂停', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./zh/');
+  await page.goto('./');
   const cat = page.locator('.sleepcat');
   const states = () => cat.evaluate(mark => mark.getAnimations({ subtree: true }).map(a => a.playState));
   await expect.poll(states).toEqual(['running', 'running', 'running']);
@@ -733,7 +733,7 @@ test('两个小 Z 在呼吸后半程继续回落，离开首屏后呼吸和小 Z
 
 test('睡猫随滚动交接，导航和日月共享湖景过渡，减少动态效果时立即换色', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./zh/');
+  await page.goto('./');
   await page.evaluate(async () => {
     await document.fonts.ready;
     const cat = document.querySelector('.mascot')!.getBoundingClientRect();
@@ -770,27 +770,27 @@ test('睡猫随滚动交接，导航和日月共享湖景过渡，减少动态�
 
 test('手动离开原锚点后切换语言，按当前章节的阅读比例恢复位置', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./zh/guide/start/#安装-lazyclash');
+  await page.goto('./guide/start/#安装-lazyclash');
   await page.evaluate(async () => {
     await document.fonts.ready;
     const top = (id: string) => document.getElementById(id)!.getBoundingClientRect().top;
     scrollBy(0, (top('安装位置与-path') + top('升级客户端')) / 2);
   });
   await page.locator('header [data-site-language]').click();
-  await expect(page).toHaveURL(/\/\/guide\/start\/#install-location-and-path$/);
+  await expect(page).toHaveURL(/\/en\/guide\/start\/#install-location-and-path$/);
   await expect.poll(() => page.evaluate(() => {
     const top = (id: string) => document.getElementById(id)!.getBoundingClientRect().top;
     return Math.abs(top('install-location-and-path') + top('update-the-client'));
   })).toBeLessThan(4);
-  await page.goto('./zh/#demo');
+  await page.goto('./#demo');
   await page.locator('#install').evaluate(el => el.scrollIntoView());
   await page.locator('header [data-site-language]').click();
-  await expect(page).toHaveURL(/\/\/#install$/);
+  await expect(page).toHaveURL(/\/en\/#install$/);
 });
 
 test('湖边换色先恢复安装区的对比度，天空继续经过黄昏', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
-  await page.goto('./zh/#lake');
+  await page.goto('./#lake');
   const toggle = page.locator('[data-sky-toggle]');
   await expect(toggle).toBeInViewport();
   await expect(page.locator('.topbar')).toHaveAttribute('data-lake', '');
@@ -810,7 +810,7 @@ test('湖边换色先恢复安装区的对比度，天空继续经过黄昏', as
 test('从首屏开始演示时逐步滚动，滚轮接管后不会继续模拟操作', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('./zh/');
+  await page.goto('./');
   const entry = await page.evaluate(async () => {
     await document.fonts.ready;
     const demo = document.querySelector<HTMLElement>('#demo')!;
@@ -831,7 +831,7 @@ test('首次引导的湖水跟随播放，暂停和减少动态效果时保持�
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install({ time: new Date('2026-12-01T10:00:00Z') });
   await page.clock.pauseAt(new Date('2026-12-01T10:00:01Z'));
-  await page.goto('./zh/#demo/start');
+  await page.goto('./#demo/start');
   await page.clock.runFor(850);
   const lake = page.locator('.first-lake');
   await expect(lake).toBeInViewport();
@@ -863,7 +863,7 @@ test('首次引导的湖水跟随播放，暂停和减少动态效果时保持�
 test('窄屏演示任务可中途反向，折叠后恢复完整的按钮和焦点', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('./zh/');
+  await page.goto('./');
   const toggle = page.locator('.tour-toggle');
   const toolbar = page.locator('.window-bar');
   const height = await toolbar.evaluate((el: HTMLElement) => el.offsetHeight);
@@ -895,7 +895,7 @@ test('窄屏演示任务可中途反向，折叠后恢复完整的按钮和焦�
 test('湖景在关键帧之间绘制水波和渐变，低动态模式下立即静止', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
-  await page.goto('./zh/#lake');
+  await page.goto('./#lake');
   await expect(page.locator('.land canvas')).toBeInViewport();
   await page.clock.pauseAt(new Date('2026-01-01T00:00:10Z'));
   await page.clock.runFor(64);

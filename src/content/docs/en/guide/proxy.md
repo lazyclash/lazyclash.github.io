@@ -29,7 +29,7 @@ You can also enable it in the interface:
 2. Turn on **Terminal Proxy** under **Overview → Proxy Settings**. If Mihomo is stopped, choose **Start and enable**.
 3. If activation is needed, choose **Copy and quit**, then paste and run the `source` command in the same shell.
 
-![Overview with the Proxy Settings card. Terminal Proxy is independent of System Proxy.](../../../assets/guides/proxy-en.png)
+![Overview with the Proxy Settings card. Terminal Proxy is independent of System Proxy.](../../../../assets/guides/proxy-en.png)
 
 Over SSH, the switch affects the current shell on the remote host. Local terminals and other SSH sessions stay unchanged. To enable the proxy in new terminals, open **Settings → Proxy Settings → Terminal Proxy** and turn on the default for new terminals.
 

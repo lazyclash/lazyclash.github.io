@@ -20,7 +20,7 @@ lazyclash 目前支持 Linux amd64 和 arm64。Windows 和 macOS 支持正在准
 
 <InstallCommands />
 
-从源码构建时，以下示例中的 `lazyclash` 都换成 `./bin/`。如果终端找不到命令，请先查看[安装位置与 PATH](#安装位置与-path)。
+从源码构建时，以下示例中的 `lazyclash` 都换成 `./bin/lazyclash`。如果终端找不到命令，请先查看[安装位置与 PATH](#安装位置与-path)。
 
 ## 安装内核
 
@@ -118,7 +118,7 @@ fish_add_path --path --append "$HOME/.local/bin"
 
 ### 离线安装
 
-从 [GitHub Releases](https://github.com//releases) 下载对应架构的发行包和同版本 SHA256 校验清单，将两份文件传到目标主机。
+从 [GitHub Releases](https://github.com/lazyclash/lazyclash/releases) 下载对应架构的发行包和同版本 SHA256 校验清单，将两份文件传到目标主机。
 
 核对发行包校验值，解压到空目录，然后运行：
 
@@ -126,4 +126,4 @@ fish_add_path --path --append "$HOME/.local/bin"
 ./install.sh
 ```
 
-普通用户安装后运行 `~/.local/bin/ --lang zh-Hans`。为所有用户安装时，在受保护的目录中完成核验并解压，再运行 `sudo ./install.sh`，然后使用 `/usr/local/bin/ --lang zh-Hans` 启动。
+普通用户安装后运行 `~/.local/bin/lazyclash --lang zh-Hans`。为所有用户安装时，在受保护的目录中完成核验并解压，再运行 `sudo ./install.sh`，然后使用 `/usr/local/bin/lazyclash --lang zh-Hans` 启动。

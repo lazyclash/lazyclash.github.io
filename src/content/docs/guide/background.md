@@ -5,7 +5,7 @@ description: 退出界面后让 Mihomo 继续运行，了解服务托管、开�
 
 按 `q` 只退出界面，不会停止 Mihomo。关闭终端或断开 SSH 后，systemd 可能因最后一个登录会话结束而停止用户服务。重新打开 lazyclash 也不会自动启动已停止的内核。
 
-本页命令假设 `lazyclash` 已加入 `PATH`。从源码构建时，请使用 `./bin/`。
+本页命令假设 `lazyclash` 已加入 `PATH`。从源码构建时，请使用 `./bin/lazyclash`。
 
 ## 内核由谁托管
 

@@ -3,11 +3,11 @@ title: Permissions and instances
 description: Understand user and system instances, TUN scope and the permissions lazyclash needs.
 ---
 
-The account that installs lazyclash determines the binary location. The account that runs it determines the instance. A regular user running `/usr/local/bin/` still uses that user’s data. `sudo /usr/local/bin/` opens root’s separate instance.
+The account that installs lazyclash determines the binary location. The account that runs it determines the instance. A regular user running `/usr/local/bin/lazyclash` still uses that user’s data. `sudo /usr/local/bin/lazyclash` opens root’s separate instance.
 
 | | User instance | System instance |
 | --- | --- | --- |
-| Open | `lazyclash` | `sudo /usr/local/bin/` |
+| Open | `lazyclash` | `sudo /usr/local/bin/lazyclash` |
 | Data directory | `~/.local/share/` | `/var/lib/-mihomo` |
 | Mihomo runs as | The current user | A dedicated non-root account |
 | Local HTTP and SOCKS proxies | Supported | Supported |
@@ -23,7 +23,7 @@ A local proxy port is not isolated by user. Other accounts on the same host may 
 
 ## System instance
 
-`sudo /usr/local/bin/` opens root’s own data and service. It does not read, copy or take over a regular user’s profiles and settings. Install the core and import a profile for the system instance separately.
+`sudo /usr/local/bin/lazyclash` opens root’s own data and service. It does not read, copy or take over a regular user’s profiles and settings. Install the core and import a profile for the system instance separately.
 
 - Both instances can run together when they use different ports.
 - Mihomo runs as a dedicated non-login, non-root account.
@@ -50,7 +50,7 @@ Turning TUN off keeps the authorization. To remove it, open **Settings → Proxy
 Run the protected installation:
 
 ```sh
-sudo /usr/local/bin/
+sudo /usr/local/bin/lazyclash
 ```
 
 Turn on **TUN Mode** under **Overview → Proxy Settings**. The confirmation explains that other accounts and system services may be affected. The dedicated Mihomo account keeps its original route. Only one instance can own TUN, so turn it off in the original instance before switching.

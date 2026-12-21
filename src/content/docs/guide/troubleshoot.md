@@ -68,7 +68,7 @@ lazyclash status
 lazyclash doctor
 ```
 
-`status` 显示内核状态、当前订阅和代理地址。`doctor` 检查服务和控制 API。从源码构建时，把命令换成 `./bin/`。注销后内核停止时，参见[后台运行](../background/#注销后继续运行)。
+`status` 显示内核状态、当前订阅和代理地址。`doctor` 检查服务和控制 API。从源码构建时，把命令换成 `./bin/lazyclash`。注销后内核停止时，参见[后台运行](../background/#注销后继续运行)。
 
 ## 安装或授权失败
 

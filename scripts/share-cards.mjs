@@ -10,7 +10,7 @@ export async function renderShareCard(browser, site, lang) {
     locale: lang === 'zh' ? 'zh-CN' : 'en-US',
   });
   try {
-    const response = await page.goto(new URL(lang === 'zh' ? 'zh/' : './', site).href);
+    const response = await page.goto(new URL(lang === 'zh' ? './' : 'en/', site).href);
     if (!response.ok()) throw new Error(response.statusText());
     const overview = await readFile(new URL(`../src/assets/share/overview-${lang}.png`, import.meta.url));
     await page.evaluate(async (data) => {
@@ -69,9 +69,14 @@ if (import.meta.main) {
   try {
     for (const lang of ['zh', 'en']) {
       const card = await renderShareCard(browser, site, lang);
-      const folder = new URL(lang === 'zh' ? '../public/zh/' : '../public/', import.meta.url);
+      const folder = new URL(lang === 'zh' ? '../public/' : '../public/en/', import.meta.url);
       await mkdir(folder, { recursive: true });
       await writeFile(new URL('share.png', folder), card);
+      if (lang === 'zh') {
+        const legacyFolder = new URL('../public/zh/', import.meta.url);
+        await mkdir(legacyFolder, { recursive: true });
+        await writeFile(new URL('share.png', legacyFolder), card);
+      }
     }
   } finally {
     await browser.close();

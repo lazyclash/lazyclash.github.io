@@ -5,7 +5,7 @@ description: Keep Mihomo running after you leave the interface, log out or disco
 
 Pressing `q` leaves Mihomo running. Closing the terminal or disconnecting SSH can end your last login session and stop a systemd user service. Opening lazyclash again does not start a stopped core automatically.
 
-These commands assume `lazyclash` is in your `PATH`. For a source build, use `./bin/`.
+These commands assume `lazyclash` is in your `PATH`. For a source build, use `./bin/lazyclash`.
 
 ## Who runs the core
 

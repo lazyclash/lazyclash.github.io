@@ -3,11 +3,11 @@ title: 权限与系统实例
 description: 了解用户实例、系统实例和 TUN 授权的作用范围，按需授予和撤销权限。
 ---
 
-安装程序的账号决定文件位置，运行 lazyclash 的账号决定使用哪套实例。普通用户运行 `/usr/local/bin/`，仍然使用自己的配置。`sudo /usr/local/bin/` 使用 root 的独立实例。
+安装程序的账号决定文件位置，运行 lazyclash 的账号决定使用哪套实例。普通用户运行 `/usr/local/bin/lazyclash`，仍然使用自己的配置。`sudo /usr/local/bin/lazyclash` 使用 root 的独立实例。
 
 | | 用户实例 | 系统实例 |
 | --- | --- | --- |
-| 打开方式 | `lazyclash` | `sudo /usr/local/bin/` |
+| 打开方式 | `lazyclash` | `sudo /usr/local/bin/lazyclash` |
 | 数据目录 | `~/.local/share/` | `/var/lib/-mihomo` |
 | Mihomo 运行身份 | 当前用户 | 专用的非 root 账号 |
 | 本机 HTTP 和 SOCKS 代理 | 支持 | 支持 |
@@ -23,7 +23,7 @@ description: 了解用户实例、系统实例和 TUN 授权的作用范围，�
 
 ## 系统实例
 
-`sudo /usr/local/bin/` 打开 root 自己的数据和服务。它不会读取、复制或接管普通用户的订阅和设置，需要另行安装内核并导入配置。
+`sudo /usr/local/bin/lazyclash` 打开 root 自己的数据和服务。它不会读取、复制或接管普通用户的订阅和设置，需要另行安装内核并导入配置。
 
 - 两种实例可以并存，但必须使用不同端口。
 - Mihomo 由专用的非登录、非 root 账号运行。
@@ -50,7 +50,7 @@ description: 了解用户实例、系统实例和 TUN 授权的作用范围，�
 使用受保护的程序运行：
 
 ```sh
-sudo /usr/local/bin/
+sudo /usr/local/bin/lazyclash
 ```
 
 在「概览 → 代理设置」打开「虚拟网卡」。确认框会说明操作可能影响其他账号和系统服务。系统实例的专用 Mihomo 账号保留原路由。两个实例不能同时占用 TUN，切换前先关闭原实例的 TUN。

@@ -14,7 +14,8 @@ export default defineConfig({
   vite: { server: { fs: { allow: ['.', 'docs/images/overview.png'] } } },
   integrations: [
     sitemap({
-      i18n: { defaultLocale: 'zh-CN', locales: { en: 'en', zh: 'zh-CN' } },
+      i18n: { defaultLocale: 'zh', locales: { en: 'en', zh: 'zh-CN' } },
+      filter: (url) => !new URL(url).pathname.startsWith('/zh/'),
     }),
     starlight({
       title: 'lazyclash',

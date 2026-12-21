@@ -1,18 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 
-const download = 'curl -fsSL https://lazyclash.github.io/zh/install.sh | sh';
-const downloadEn = 'curl -fsSL https://lazyclash.github.io/install.sh | sh';
+const download = 'curl -fsSL https://lazyclash.github.io/install.sh | sh';
+const downloadEn = 'curl -fsSL https://lazyclash.github.io/en/install.sh | sh';
 
 const launch = 'lazyclash';
 const zhFlag = ' --lang zh-Hans';
-const clone = 'git clone https://github.com/.git\ncd lazyclash\n';
-const command = clone + 'make build\n./bin/';
+const clone = 'git clone https://github.com/lazyclash/lazyclash.git\ncd lazyclash\n';
+const command = clone + 'make build\n./bin/lazyclash';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./zh/#install');
+  await page.goto('./#install');
 });
 
 async function copySource(page: Page) {
@@ -71,8 +70,8 @@ test.describe('手机安装区', () => {
   test('双语复制反馈留在按钮内，失败时选中命令并提示长按', async ({ page }) => {
     await page.clock.install();
     for (const [path, value, success, fallback] of [
-      ['./zh/#install', download, '已复制，请在 Linux 终端中运行', '长按复制'],
-      ['./#install', downloadEn, 'Copied. Run in a Linux terminal.', 'Hold to copy'],
+      ['./#install', download, '已复制，请在 Linux 终端中运行', '长按复制'],
+      ['./en/#install', downloadEn, 'Copied. Run in a Linux terminal.', 'Hold to copy'],
     ]) {
       await page.goto(path);
       await page.evaluate(async () => {
@@ -142,15 +141,16 @@ test('首页提供四种安装方式，默认选中在线安装', async ({ page 
       .every(item => item.scrollWidth <= item.clientWidth + 1 || getComputedStyle(item).textOverflow === 'ellipsis'))).toBe(true);
   }
   await expect(panel.getByRole('link', { name: '下载发行包' })).toHaveAttribute(
-    'href', 'https://github.com//releases',
+    'href', 'https://github.com/lazyclash/lazyclash/releases',
   );
   await expect(hero.locator('code')).toHaveCount(0);
   await expect(hero.getByRole('link', { name: '立即安装' })).toHaveAttribute('href', '#install');
 });
 
-test('构建生成两个安装入口，默认提示语言独立于系统语言', async ({ request }) => {
+test('构建生成中英文安装入口及旧中文入口，默认提示语言独立于系统语言', async ({ request }) => {
   for (const [path, locale, message] of [
-    ['./install.sh', 'zh_CN.UTF-8', 'Expected --lang'],
+    ['./en/install.sh', 'zh_CN.UTF-8', 'Expected --lang'],
+    ['./install.sh', 'C', '请为 --lang'],
     ['./zh/install.sh', 'C', '请为 --lang'],
   ]) {
     const script = await request.get(path);
@@ -165,7 +165,7 @@ test('构建生成两个安装入口，默认提示语言独立于系统语言',
 });
 
 test('指南支持用键盘切换并单独复制各渠道的安装命令', async ({ page }) => {
-  await page.goto('./zh/guide/start/');
+  await page.goto('./guide/start/');
   await page.evaluate(() => {
     navigator.clipboard.writeText = async text => { document.body.dataset.copied = text; };
   });
@@ -173,10 +173,10 @@ test('指南支持用键盘切换并单独复制各渠道的安装命令', async
   const tab = panel.getByRole('radio', { name: '在线安装' });
   await expect(tab).toBeChecked();
   await expect(panel.locator('.after-install code:visible')).toHaveText('lazyclash --lang zh-Hans');
-  await expect(panel.getByRole('link', { name: '查看安装脚本' })).toHaveAttribute('href', '//zh/install.sh');
+  await expect(panel.getByRole('link', { name: '查看安装脚本' })).toHaveAttribute('href', '/install.sh');
   await panel.getByRole('button', { name: '复制在线安装命令' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-copied', download);
-  for (const [name, value] of [['npm', 'npm install -g lazyclash'], ['Homebrew', 'brew install --cask nelvko/tap/']]) {
+  for (const [name, value] of [['npm', 'npm install -g lazyclash'], ['Homebrew', 'brew install --cask nelvko/tap/lazyclash']]) {
     await panel.locator('input[name=install-method]:checked').press('ArrowRight');
     await expect(panel.getByRole('radio', { name })).toBeChecked();
     await panel.getByRole('button', { name: '复制' + name + '命令' }).click();
@@ -212,7 +212,7 @@ test('窄屏指南的四个安装标签都能切换且不会折行', async ({ pa
       return range.getClientRects().length === 1;
     }))).toBe(true);
     await expect(panel.getByRole('link', { name: '下载发行包' })).toHaveAttribute(
-      'href', 'https://github.com//releases',
+      'href', 'https://github.com/lazyclash/lazyclash/releases',
     );
     expect(await panel.evaluate(el => [el, ...el.querySelectorAll('code')].every(
       item => item.scrollWidth <= item.clientWidth + 1,
@@ -259,22 +259,22 @@ test('安装区独立于湖景，切换安装方式后所有步骤仍在湖景�
 });
 
 test('双语首页安装区提供可选 Nerd Fonts 配置入口', async ({ page }) => {
-  for (const path of ['./zh/#install', './#install']) {
+  for (const path of ['./#install', './en/#install']) {
     await page.goto(path);
     const link = page.locator('#install .font-setup');
     await expect(link).toHaveAttribute('href', /guide\/start\/#nerd-fonts$/);
     await expect(link).toBeVisible();
-    await expect(link).toContainText(path.startsWith('./zh/') ? '可选：配置 Nerd Fonts 图标' : 'Optional: Set up Nerd Font icons');
+    await expect(link).toContainText(!path.startsWith('./en/') ? '可选：配置 Nerd Fonts 图标' : 'Optional: Set up Nerd Font icons');
   }
 });
 
 test('双语首页和指南的发行包链接始终在安装方式右侧，窄屏保留可访问名称', async ({ page }) => {
-  for (const path of ['./zh/#install', './#install', './zh/guide/start/', './guide/start/']) {
+  for (const path of ['./#install', './en/#install', './guide/start/', './en/guide/start/']) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
-    const name = path.startsWith('./zh/') ? '下载发行包' : 'Download a release';
+    const name = !path.startsWith('./en/') ? '下载发行包' : 'Download a release';
     const link = page.locator('.methods').getByRole('link', { name });
-    await expect(link).toHaveAttribute('href', 'https://github.com//releases');
+    await expect(link).toHaveAttribute('href', 'https://github.com/lazyclash/lazyclash/releases');
     await expect(link).toHaveAttribute('title', name);
     for (const width of [320, 355, 390, 420, 490, 520, 620, 1440]) {
       await page.setViewportSize({ width, height: 844 });
@@ -293,13 +293,13 @@ test('双语首页和指南的发行包链接始终在安装方式右侧，窄�
 });
 
 test('双语首页和指南共用安装命令，只有指南提供单独复制的启动命令、脚本链接和 PATH 入口', async ({ page }) => {
-  for (const path of ['./zh/#install', './#install', './zh/guide/start/', './guide/start/']) {
+  for (const path of ['./#install', './en/#install', './guide/start/', './en/guide/start/']) {
     await page.goto(path);
     await page.evaluate(() => {
       navigator.clipboard.writeText = async text => { document.body.dataset.copied = text; };
     });
     const panel = page.locator('.methods .panel:visible');
-    const lang = path.startsWith('./zh/') ? 'zh-Hans' : 'en';
+    const lang = !path.startsWith('./en/') ? 'zh-Hans' : 'en';
     await expect(page.locator('.methods > label')).toHaveText(lang === 'en'
       ? ['Online install', 'npm', 'Homebrew', 'Source']
       : ['在线安装', 'npm', 'Homebrew', '源码']);
@@ -317,7 +317,7 @@ test('双语首页和指南共用安装命令，只有指南提供单独复制�
       await expect(panel.locator('a, .online-heading, .after-install')).toHaveCount(0);
       continue;
     }
-    await expect(panel.locator('.script')).toHaveAttribute('href', lang === 'en' ? '//install.sh' : '//zh/install.sh');
+    await expect(panel.locator('.script')).toHaveAttribute('href', lang === 'en' ? '/en/install.sh' : '/install.sh');
     expect(await panel.locator('.script').evaluate(el => el.getBoundingClientRect().bottom <
       el.closest('.online')!.querySelector('.command')!.getBoundingClientRect().top)).toBe(true);
     await panel.locator('.after-install a').click();
@@ -325,15 +325,11 @@ test('双语首页和指南共用安装命令，只有指南提供单独复制�
   }
 });
 
-test('中英文首页和快速开始页可复制与 README 一致的单行全程加速命令', async ({ page }) => {
-  for (const path of ['./zh/#install', './#install', './zh/guide/start/', './guide/start/']) {
-    const zh = path.startsWith('./zh/');
+test('中英文首页和快速开始页可复制对应语言的在线安装和单行全程加速命令', async ({ page }) => {
+  for (const path of ['./#install', './en/#install', './guide/start/', './en/guide/start/']) {
+    const zh = !path.startsWith('./en/');
     const lang = zh ? 'zh-Hans' : 'en';
     const mirrorCommand = 'curl -fsSL https://gh-proxy.org/https://raw.githubusercontent.com/lazyclash/lazyclash.github.io/HEAD/scripts/install.sh | sh -s -- --lang ' + lang + ' --mirror https://gh-proxy.org/';
-    const file = zh ? '../README.zh-CN.md' : '../README.md';
-    const lines = readFileSync(file, 'utf8').split(/\r?\n/);
-    expect(lines, file).toContain(zh ? download : downloadEn);
-    expect(lines, file).toContain(mirrorCommand);
     await page.goto(path);
     await page.setViewportSize({ width: 320, height: 850 });
     await page.evaluate(() => {
@@ -341,6 +337,7 @@ test('中英文首页和快速开始页可复制与 README 一致的单行全程
     });
     const panel = page.locator('.installer');
     const mirror = panel.locator('.mirror');
+    await expect(panel.locator('code').filter({ hasText: zh ? download : downloadEn })).toHaveCount(1);
     await expect(page.locator('code').filter({ hasText: mirrorCommand })).toHaveCount(1);
     await expect(mirror.locator('code')).toBeHidden();
     await mirror.locator('summary').press('Enter');

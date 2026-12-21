@@ -41,7 +41,7 @@ description: 用快捷键浏览页面、测速选节点和查看诊断信息，�
 
 ## 查看状态与诊断
 
-[安装](../start/)后，如果安装目录已加入 `PATH`，可直接运行 `lazyclash`。否则按安装范围使用 `~/.local/bin/` 或 `/usr/local/bin/`。从源码构建时，在项目目录运行 `./bin/`。
+[安装](../start/)后，如果安装目录已加入 `PATH`，可直接运行 `lazyclash`。否则按安装范围使用 `~/.local/bin/lazyclash` 或 `/usr/local/bin/lazyclash`。从源码构建时，在项目目录运行 `./bin/lazyclash`。
 
 ```sh
 lazyclash on                  # 开启当前终端代理

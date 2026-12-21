@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-async function open(page: Page, path = './zh/') {
+async function open(page: Page, path = './') {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install();
   await page.goto(path);
@@ -12,7 +12,7 @@ test('桌面跳转到安装区时导航不会截住上一段的链接', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const width of [1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('./zh/');
+    await page.goto('./');
     await page.evaluate(() => document.fonts.ready);
     await page.locator('.hero .primary').click();
     const bar = (await page.locator('.topbar').boundingBox())!;
@@ -62,7 +62,7 @@ test('聚焦演示后可直接用键盘跳到使用说明', async ({ page }) => 
 });
 
 test('从安装区播放首次使用引导，返回指南后可以再次体验', async ({ page }) => {
-  await open(page, './zh/#install');
+  await open(page, './#install');
   const link = page.getByRole('link', { name: '看完整演示', exact: true });
   await expect(link).toHaveAttribute('href', '#demo/start');
   await expect(link.locator('svg')).toBeVisible();
@@ -105,7 +105,7 @@ test('从安装区播放首次使用引导，返回指南后可以再次体验',
 });
 
 test('放大演示播放完成后可直接跳到安装区', async ({ page }) => {
-  await open(page, './zh/#demo');
+  await open(page, './#demo');
   await page.locator('#expand').click();
   await page.locator('[data-tour=trace]').click();
   await page.clock.runFor(1800);
@@ -121,16 +121,16 @@ test('测速演示可返回发起任务的快速开始或快捷键章节', async
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install();
   for (const [article, section] of [
-    ['zh/guide/start/', '启动并选择节点'],
-    ['guide/start/', 'start-and-select-a-node'],
-    ['zh/guide/shortcuts/', '按延迟选择节点'],
+    ['guide/start/', '启动并选择节点'],
+    ['en/guide/start/', 'start-and-select-a-node'],
+    ['guide/shortcuts/', '按延迟选择节点'],
   ]) {
     await page.goto('./' + article);
     await page.locator('a[href$="#demo/nodes"]').click();
     await expect(page.locator('.tours')).toHaveAttribute('data-playing', 'nodes');
     await page.clock.runFor(12000);
     await page.locator('[data-guide]').click();
-    expect(new URL(page.url()).pathname).toBe('//' + article);
+    expect(new URL(page.url()).pathname).toBe('/' + article);
     await expect(page.locator('h2[id="' + section + '"]')).toBeInViewport();
   }
 });
@@ -138,7 +138,7 @@ test('测速演示可返回发起任务的快速开始或快捷键章节', async
 test('打字中暂停并切换主题和窗口大小，继续后从原输入接着播放', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-01T10:00:00Z') });
   await page.clock.pauseAt(new Date('2026-12-01T10:00:01Z'));
-  await page.goto('./zh/#demo/trace');
+  await page.goto('./#demo/trace');
   await page.clock.runFor(2010);
   const search = page.getByRole('searchbox', { name: '搜索连接' });
   await expect(search).toHaveValue('gi');
@@ -155,7 +155,7 @@ test('打字中暂停并切换主题和窗口大小，继续后从原输入接�
 });
 
 test('演示暂停时冻结整组测速，继续后高亮目标，退出后清理待测读数', async ({ page }) => {
-  await open(page, './zh/#demo/nodes');
+  await open(page, './#demo/nodes');
   const pause = page.locator('[data-tour-pause]');
   const pending = page.locator('[data-pending]');
   await page.clock.runFor(2290);
@@ -184,7 +184,7 @@ test('演示暂停时冻结整组测速，继续后高亮目标，退出后清�
 });
 
 test('演示测速时单次点击取消不会重新开始', async ({ page }) => {
-  await open(page, './zh/#demo/nodes');
+  await open(page, './#demo/nodes');
   await page.clock.runFor(2590);
   const cancel = page.getByRole('button', { name: 'PROXY 取消延迟测试' });
   await expect(cancel).toBeVisible();
@@ -205,7 +205,7 @@ test('演示测速时单次点击取消不会重新开始', async ({ page }) => 
 });
 
 test('暂停后可以滚动阅读、切换窗口和点击空白，继续时保留进度', async ({ page }) => {
-  await open(page, './zh/#demo/trace');
+  await open(page, './#demo/trace');
   await page.clock.runFor(2250);
   const pause = page.locator('[data-tour-pause]');
   await pause.click();
@@ -224,7 +224,7 @@ test('暂停后可以滚动阅读、切换窗口和点击空白，继续时保�
 test('打字过程中接管终端会立即停止自动输入', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-01T10:00:00Z') });
   await page.clock.pauseAt(new Date('2026-12-01T10:00:01Z'));
-  await page.goto('./zh/#demo/trace');
+  await page.goto('./#demo/trace');
   await page.clock.runFor(2010);
   const search = page.getByRole('searchbox', { name: '搜索连接' });
   await expect(search).toHaveValue('gi');
@@ -284,7 +284,7 @@ test.describe('手机演示', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install({ time: new Date('2026-12-01T10:00:00Z') });
     await page.clock.pauseAt(new Date('2026-12-01T10:00:01Z'));
-    await page.goto('./zh/#demo/start');
+    await page.goto('./#demo/start');
     const demo = page.locator('#demo');
     const group = demo.locator('[data-px-profile="0"] [data-group-name="PROXY"]');
     const winner = group.locator('[data-name="东京 02"]');
@@ -316,7 +316,7 @@ test.describe('手机演示', () => {
   test('中英文安装区的完整演示链接窄屏单独换行，点按后直接播放湖景', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install();
-    for (const [path, name] of [['./zh/#install', '看完整演示'], ['./#install', 'Watch the full demo']]) {
+    for (const [path, name] of [['./#install', '看完整演示'], ['./en/#install', 'Watch the full demo']]) {
       for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390]]) {
         await page.setViewportSize({ width, height });
         await page.goto(path);
@@ -385,18 +385,18 @@ test.describe('手机演示', () => {
   });
 
   test('轻触接管不偏移节点、连接详情和引导的退出按钮', async ({ page }) => {
-    await open(page, './zh/#demo/nodes');
+    await open(page, './#demo/nodes');
     await page.clock.runFor(7300);
     const row = page.locator('.px-member[data-highlight]');
     await expect(row).toHaveAttribute('data-name', '香港 01');
     await row.locator('[data-px=choose]').tap();
     await expect(page.locator('#demo')).toHaveAttribute('data-node', '香港 01');
     await expect(page.locator('.tour-caption')).toBeHidden();
-    await page.goto('./zh/#demo/trace');
+    await page.goto('./#demo/trace');
     await page.clock.runFor(7500);
     await page.locator('.sheet-actions button').first().tap();
     await expect(page.locator('.demo-overlay')).toBeHidden();
-    await page.goto('./zh/#demo/start');
+    await page.goto('./#demo/start');
     await page.clock.runFor(1100);
     await page.getByRole('button', { name: '退出引导', exact: true }).tap();
     await expect(page.locator('.demo-overlay')).toBeHidden();
@@ -404,7 +404,7 @@ test.describe('手机演示', () => {
   });
 
   test('接管排序后只打开当前代理组的菜单，不会误点代理集合', async ({ page }) => {
-    await open(page, './zh/#demo/nodes');
+    await open(page, './#demo/nodes');
     await page.clock.runFor(5900);
     const order = page.locator('.px-head [data-px=more][data-highlight]');
     await expect(order).toHaveText('ms');
@@ -419,12 +419,12 @@ test.describe('手机演示', () => {
 
   test('横屏在内嵌窗口内显示首次引导、测速和切换结果', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
-    await open(page, './zh/#demo/start');
+    await open(page, './#demo/start');
     await page.clock.runFor(1100);
     for (const target of ['.sheet-body', '.sheet-actions button', '.touch-nav', '.tour-caption']) {
       await expect(page.locator(target)).toBeInViewport({ ratio: 1 });
     }
-    await page.goto('./zh/#demo/nodes');
+    await page.goto('./#demo/nodes');
     await page.clock.runFor(2600);
     await expect(page.locator('.px-grid[data-highlight] [data-name="香港 01"]')).toBeInViewport({ ratio: 1 });
     await page.clock.runFor(9500);
@@ -434,7 +434,7 @@ test.describe('手机演示', () => {
   });
 
   test('播放中从竖屏旋到横屏，顶部导航不会挡住演示工具栏', async ({ page }) => {
-    await open(page, './zh/#demo/trace');
+    await open(page, './#demo/trace');
     await page.clock.runFor(2300);
     await page.setViewportSize({ width: 844, height: 390 });
     const pause = page.locator('[data-tour-pause]');
@@ -450,7 +450,7 @@ test.describe('手机演示', () => {
 
   test('平板旋转时保留演示工具栏，暂停后移到其他内容不会被拉回', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
-    await open(page, './zh/#demo/nodes');
+    await open(page, './#demo/nodes');
     await page.clock.runFor(2100);
     await page.locator('[data-tour-pause]').tap();
     await page.setViewportSize({ width: 1180, height: 820 });
@@ -469,7 +469,7 @@ test.describe('手机演示', () => {
 
   test('小尺寸英文横屏仍可在同一屏查看代理链、规则和导航', async ({ page }) => {
     await page.setViewportSize({ width: 568, height: 320 });
-    await open(page, './#demo/trace');
+    await open(page, './en/#demo/trace');
     await page.clock.runFor(7000);
     for (const selector of ['.tour-result', '.touch-nav', '.sheet-actions']) {
       await expect(page.locator(selector)).toBeInViewport({ ratio: 1 });
@@ -481,7 +481,7 @@ test.describe('手机演示', () => {
 
   test('宽屏触摸设备也能轻触测速、排序、节点读数和暂停', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 1366 });
-    await open(page, './zh/#demo/nodes');
+    await open(page, './#demo/nodes');
     await page.clock.runFor(2500);
     const group = page.locator('.px-group:visible').first();
     for (const control of [group.locator('[data-px=test]'), group.locator('[data-px=sort]'),
@@ -502,7 +502,7 @@ test.describe('手机演示', () => {
   test('竖屏平板按可用空间展开两组，保留底部导航', async ({ page }) => {
     for (const width of [768, 820, 834, 912]) {
       await page.setViewportSize({ width, height: 1100 });
-      await page.goto('./zh/#demo');
+      await page.goto('./#demo');
       await page.evaluate(() => document.fonts.ready);
       await expect(page.locator('.px-grid:visible')).toHaveCount(2);
       await expect(page.locator('.px-group:visible')).toHaveCount(4);
@@ -518,7 +518,7 @@ test.describe('手机演示', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const width of [320, 375, 390]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
-      await page.goto('./zh/#demo/nodes');
+      await page.goto('./#demo/nodes');
       await page.clock.runFor(12000);
       await page.locator('[data-next]').tap();
       const height = () => page.locator('.window-bar').evaluate(el => el.clientHeight);
@@ -535,7 +535,7 @@ test.describe('手机演示', () => {
 
   test('直接浏览时优先滚动网页，进入演示后才滚动节点，离屏恢复预览', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('./zh/');
+    await page.goto('./');
     const screen = page.locator('.screen');
     await page.locator('#demo').scrollIntoViewIfNeeded();
     await expect(screen).toHaveCSS('overflow-y', 'hidden');
@@ -604,7 +604,7 @@ test.describe('手机演示', () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install();
-    await page.goto('./zh/guide/troubleshoot/');
+    await page.goto('./guide/troubleshoot/');
     await page.locator('a[href$="#demo/trace"]').click();
     await page.clock.runFor(4200);
     const caption = page.locator('.tour-caption');

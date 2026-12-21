@@ -37,11 +37,11 @@ You can click a node in a manual group or test latency first.
 
 Set the test URL and per-node timeout under **Settings → General → Advanced Settings → Proxy Latency Test**.
 
-![PROXY group results showing 38 ms for HK 02 and a timeout for SG 01](../../../assets/guides/shortcuts-en.png)
+![PROXY group results showing 38 ms for HK 02 and a timeout for SG 01](../../../../assets/guides/shortcuts-en.png)
 
 ## Status and diagnostics
 
-After [installation](../start/), run `lazyclash` when it is in your `PATH`. Otherwise use `~/.local/bin/` for a user install, `/usr/local/bin/` for a system install or `./bin/` from the project directory for a source build.
+After [installation](../start/), run `lazyclash` when it is in your `PATH`. Otherwise use `~/.local/bin/lazyclash` for a user install, `/usr/local/bin/lazyclash` for a system install or `./bin/lazyclash` from the project directory for a source build.
 
 ```sh
 lazyclash on                  # Enable the proxy in this shell
