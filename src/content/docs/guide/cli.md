@@ -1,64 +1,64 @@
 ---
-title: Command-line reference
-description: Use lazyclash from scripts, an interactive shell or a service manager.
+title: 命令行参考
+description: 通过脚本、交互式 Shell 或服务管理器使用 lazyclash。
 ---
 
-Run `lazyclash --help` for the command tree. The bare command opens the TUI when both standard input and output are terminals. Add `--lang auto`, `--lang en` or `--lang zh-Hans` to choose the interface language for that invocation.
+执行 `lazyclash --help` 查看命令树。标准输入和输出都是终端时，直接运行 `lazyclash` 会打开 TUI。可以用 `--lang auto`、`--lang en` 或 `--lang zh-Hans` 指定本次运行的界面语言。
 
-## Automation commands
+## 适合自动化的命令
 
-These commands are useful in scripts and health checks.
+以下命令适合脚本和健康检查。
 
-| Command | Purpose |
+| 命令 | 用途 |
 | --- | --- |
-| `lazyclash status` | Print the current instance, Mihomo, proxy and TUN state. |
-| `lazyclash status --json` | Print the same snapshot as JSON. |
-| `lazyclash doctor` | Diagnose service, local control API and TUN problems. |
-| `lazyclash about` | Print client version and project information. |
-| `lazyclash --help` | Show commands and global flags. |
+| `lazyclash status` | 输出当前实例、Mihomo、代理和 TUN 状态。 |
+| `lazyclash status --json` | 以 JSON 输出同一份状态快照。 |
+| `lazyclash doctor` | 诊断服务、本机控制 API 和 TUN 问题。 |
+| `lazyclash about` | 输出客户端版本和项目信息。 |
+| `lazyclash --help` | 显示命令和全局选项。 |
 
-`status` and `doctor` do not require an interactive TUI. Their output follows the selected language. A non-zero exit status indicates that the command could not complete or found a reported problem.
+`status` 和 `doctor` 不需要交互式 TUI。输出跟随本次选择的语言。命令无法完成或发现已报告的问题时会返回非零退出状态。
 
-## Terminal proxy
+## 终端代理
 
-In an interactive Bash, Zsh or Fish shell, run `lazyclash on` to enable the terminal proxy for that shell. Mihomo starts automatically when it is stopped. Run `lazyclash off` to clear the variables managed by lazyclash. Use `lazyclash off --stop` when the same action should also stop Mihomo for the instance.
+在交互式 Bash、Zsh 或 Fish 中执行 `lazyclash on`，为当前 Shell 开启终端代理。Mihomo 已停止时会自动启动。执行 `lazyclash off` 清除由 lazyclash 管理的变量。如果还要停止当前实例的 Mihomo，可执行 `lazyclash off --stop`。
 
-The command updates the shell at the next prompt through the installed integration. If the shell has not loaded the integration, lazyclash prints a `source` command. Run it in the same terminal before using the proxy. Commands in the same shell line after `lazyclash on` still see the old environment.
+命令会通过已安装的 Shell 集成，在下一个提示符更新环境。当前 Shell 尚未加载集成时，lazyclash 会打印 `source` 命令。请在同一终端执行它，再使用代理。同一行中写在 `lazyclash on` 后面的命令仍会读到旧环境。
 
-`on` and `off` are session actions. They do not switch the system proxy, enable TUN or change the default for new terminals. Use the TUI's Proxy Settings page for those controls.
+`on` 和 `off` 只作用于当前会话，不会切换系统代理、启用 TUN 或改变新终端默认值。需要这些设置时，请打开 TUI 的「代理设置」。
 
-## Core management
+## 内核管理
 
-The `core` group manages Mihomo and its service.
+`core` 命令组负责管理 Mihomo 和它的服务。
 
-| Command | Purpose |
+| 命令 | 用途 |
 | --- | --- |
-| `lazyclash core start` | Start Mihomo for the current instance. |
-| `lazyclash core stop` | Stop Mihomo and disconnect its clients. |
-| `lazyclash core restart` | Restart Mihomo and disconnect its clients. |
-| `lazyclash core enable` | Enable systemd autostart when the scope supports it. |
-| `lazyclash core disable` | Disable systemd autostart. |
+| `lazyclash core start` | 启动当前实例的 Mihomo。 |
+| `lazyclash core stop` | 停止 Mihomo，并断开它管理的连接。 |
+| `lazyclash core restart` | 重启 Mihomo，并断开它管理的连接。 |
+| `lazyclash core enable` | 在支持的作用域中启用 systemd 自启。 |
+| `lazyclash core disable` | 关闭 systemd 自启。 |
 
-Starting or stopping the core does not change the terminal proxy request, system proxy, TUN preference or selected profile. The built-in supervisor is used on hosts without systemd. Autostart is unavailable for that backend.
+启停内核不会改变终端代理请求、系统代理、TUN 偏好或当前订阅。没有 systemd 的主机会使用内置监护进程。该托管方式不提供自启开关。
 
-## Installation and updates
+## 安装与升级
 
-Use `lazyclash core install` to install or update Mihomo without restarting a running service. Add `--core-version vX.Y.Z` to choose a stable version, `--bin /absolute/path/to/mihomo` to install a local executable, or `--dry-run` to inspect the plan without writing files.
+执行 `lazyclash core install` 安装或更新 Mihomo，不重启正在运行的服务。可以添加 `--core-version vX.Y.Z` 选择稳定版，添加 `--bin /绝对路径/mihomo` 安装本地可执行文件，或添加 `--dry-run` 只查看计划而不写入文件。
 
-Use `lazyclash core upgrade --check` to query the installed and available versions. Run `lazyclash core upgrade --yes` in automation to confirm the upgrade and the restart of an active service. Without `--yes`, an interactive upgrade asks for confirmation. A stopped service remains stopped after the upgrade.
+执行 `lazyclash core upgrade --check` 查询已安装和可用版本。在自动化环境中执行 `lazyclash core upgrade --yes`，确认升级以及运行中服务的重启。不带 `--yes` 时，交互式升级会请求确认。停止状态的服务升级后仍保持停止。
 
-Use `lazyclash core uninstall` after stopping Mihomo and disabling autostart. Uninstall removes the core and its service registration for the current instance while keeping saved profiles and general preferences.
+停止 Mihomo 并关闭自启后，可以执行 `lazyclash core uninstall`。卸载只移除当前实例的内核和服务注册，保留已保存的订阅和通用偏好。
 
-`lazyclash upgrade --check` and `lazyclash upgrade --yes` update the lazyclash client. This command is separate from `lazyclash core upgrade`.
+`lazyclash upgrade --check` 和 `lazyclash upgrade --yes` 用于升级 lazyclash 客户端，与 `lazyclash core upgrade` 相互独立。
 
-## Status and diagnostics
+## 状态与诊断
 
-Use `status` first when a page reports an unexpected state. It shows the instance scope, service backend, installed and running versions, proxy address, control API state, active profile, routing mode, TUN state and terminal proxy state when those values are available.
+页面显示异常时先执行 `status`。它会在信息可用时输出实例作用域、服务托管方式、已安装和正在运行的版本、代理地址、控制 API 状态、当前订阅、路由模式、TUN 状态和终端代理状态。
 
-Use `doctor` when Mihomo is marked failed, the local control API cannot be reached, TUN authorization failed or a systemd user service may stop after logout. On a systemd host, inspect the service journal with the client account after `doctor` identifies a service failure.
+当 Mihomo 显示失败、本机控制 API 无法访问、TUN 授权失败，或 systemd 用户服务可能在注销后停止时，执行 `doctor`。如果 `doctor` 报告 systemd 服务失败，请使用客户端账号查看服务日志。
 
-## Non-interactive use
+## 非交互使用
 
-Commands that change a service or install files keep confirmation boundaries in non-interactive environments. Prefer `--check` for a read-only update query and `--yes` only when the restart or replacement is part of the intended automation.
+在非交互环境中，涉及服务或文件的命令仍保留确认边界。可以用 `--check` 做只读版本查询。只有在自动化流程明确包含重启或替换时，才使用 `--yes`。
 
-All commands operate on the current instance. A command run with `sudo` uses the independent system instance and does not read the invoking user's profiles or preferences. Use `--help` on the exact command to see its flags and current defaults.
+所有命令都作用于当前实例。使用 `sudo` 执行命令时，操作的是独立的系统实例，不会读取调用用户的订阅和偏好。执行具体命令的 `--help` 可以查看当前选项和默认值。

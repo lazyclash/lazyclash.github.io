@@ -11,7 +11,7 @@ const zh = baseFor('zh-CN');
 const en = baseFor('en');
 ---
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="zh-CN" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -21,8 +21,8 @@ const en = baseFor('en');
     <link rel="icon" type="image/svg+xml" sizes="any" href={base + 'sleepcat.svg'} />
     <ThemeProvider />
     <!-- GitHub Pages serves this same file for missing URLs in both languages. -->
-    <script is:inline define:vars={{ zh }}>
-      if (location.pathname.startsWith(zh)) document.documentElement.lang = 'zh-CN';
+    <script is:inline define:vars={{ en }}>
+      if (location.pathname.startsWith(en)) document.documentElement.lang = 'en';
     </script>
   </head>
   <body>

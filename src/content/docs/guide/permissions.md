@@ -1,64 +1,64 @@
 ---
-title: Permissions and instances
-description: Understand user and system instances, TUN scope and the permissions lazyclash needs.
+title: 权限与系统实例
+description: 了解用户实例、系统实例和 TUN 授权的作用范围，按需授予和撤销权限。
 ---
 
-The account that installs lazyclash determines the binary location. The account that runs it determines the instance. A regular user running `/usr/local/bin/` still uses that user’s data. `sudo /usr/local/bin/` opens root’s separate instance.
+安装程序的账号决定文件位置，运行 lazyclash 的账号决定使用哪套实例。普通用户运行 `/usr/local/bin/`，仍然使用自己的配置。`sudo /usr/local/bin/` 使用 root 的独立实例。
 
-| | User instance | System instance |
+| | 用户实例 | 系统实例 |
 | --- | --- | --- |
-| Open | `lazyclash` | `sudo /usr/local/bin/` |
-| Data directory | `~/.local/share/` | `/var/lib/-mihomo` |
-| Mihomo runs as | The current user | A dedicated non-root account |
-| Local HTTP and SOCKS proxies | Supported | Supported |
-| TUN | Authorized traffic from the current user | Local traffic across the host after explicit confirmation |
+| 打开方式 | `lazyclash` | `sudo /usr/local/bin/` |
+| 数据目录 | `~/.local/share/` | `/var/lib/-mihomo` |
+| Mihomo 运行身份 | 当前用户 | 专用的非 root 账号 |
+| 本机 HTTP 和 SOCKS 代理 | 支持 | 支持 |
+| 虚拟网卡 | 授权后接管当前用户的本机流量 | 明确确认后接管整机本地流量 |
 
-## User instance
+## 用户实例
 
-- Regular proxy use, profiles and core updates need no sudo.
-- Mihomo runs with regular user privileges. Profiles and settings stay under your home directory.
-- HTTP and SOCKS proxies share the mixed port. The default is 7897 and listens on the local host.
+- 普通代理、订阅和内核更新不需要 sudo。
+- Mihomo 以普通用户权限运行，配置和订阅保存在你的主目录中。
+- HTTP 和 SOCKS 代理共用混合端口，默认只监听本机，端口为 7897。
 
-A local proxy port is not isolated by user. Other accounts on the same host may connect to it. To restrict access, enable **User Authentication** under **Settings → Core Settings → Ports & Access**.
+本机代理端口不按用户隔离。同一主机上的其他账号可能连接到该端口。需要限制访问时，在「设置 → 内核配置 → 端口与访问」启用用户验证。
 
-## System instance
+## 系统实例
 
-`sudo /usr/local/bin/` opens root’s own data and service. It does not read, copy or take over a regular user’s profiles and settings. Install the core and import a profile for the system instance separately.
+`sudo /usr/local/bin/` 打开 root 自己的数据和服务。它不会读取、复制或接管普通用户的订阅和设置，需要另行安装内核并导入配置。
 
-- Both instances can run together when they use different ports.
-- Mihomo runs as a dedicated non-login, non-root account.
-- The root lazyclash process handles downloads, configuration and deployment. Install it in a protected location such as `/usr/local/bin` before using sudo.
+- 两种实例可以并存，但必须使用不同端口。
+- Mihomo 由专用的非登录、非 root 账号运行。
+- root 运行的 lazyclash 负责下载、配置和部署。请先把程序安装到 `/usr/local/bin` 等受保护的位置。
 
-## TUN
+## 虚拟网卡
 
-For a terminal or desktop app, use the [terminal or system proxy](../proxy/). Enable the virtual network interface only when you need to route new local connections from the current account.
+只需要让终端或桌面应用使用代理时，请使用[终端或桌面代理](../proxy/)。需要接管当前账号新建的本地连接时，再开启虚拟网卡。
 
-### Enable user TUN
+### 用户首次开启
 
-1. Run `lazyclash` and turn on **TUN Mode** under **Overview → Proxy Settings**.
-2. Review the scope and choose **Install, authorize and enable**. If the helper already exists, choose **Authorize and enable**.
-3. Complete the system sudo prompt and confirm the status in Overview.
+1. 运行 `lazyclash`，在「概览 → 代理设置」打开「虚拟网卡」。
+2. 核对影响范围，选择「安装、授权并启用」。系统已安装辅助程序时，选择「授权并启用」。
+3. 按系统 sudo 提示验证身份，回到概览确认状态。
 
-The first authorization needs one sudo prompt. Later toggles, restarts and core updates reuse it. lazyclash does not read or save the sudo password. Confirm only when you trust the running build.
+首次开启只需要一次 sudo。之后切换开关、重启或更新 Mihomo 都会复用授权。lazyclash 不会读取或保存 sudo 密码，请只在信任当前程序时确认。
 
-While TUN is active, the helper manages the interface, routes and filtering rules. It exits when TUN is turned off. The host needs dual-stack networking, `/dev/net/tun`, iproute2, nftables and pidfd support. Release builds fetch the matching checksum from GitHub and stop on a failed verification. Development builds have no official checksum, so use a trusted build.
+辅助程序在 TUN 开启期间管理网卡、路由和过滤规则，关闭后退出。主机需要 `/dev/net/tun`、iproute2、nftables、双栈网络和 pidfd 支持。正式版会从 GitHub 获取同版本校验摘要，校验失败时停止安装。开发版没有官方摘要，请只使用可信构建。
 
-Turning TUN off keeps the authorization. To remove it, open **Settings → Proxy Settings → TUN Mode** and choose **Revoke access**. Revoke access before uninstalling. A new installation needs authorization again.
+关闭虚拟网卡不会撤销授权。要彻底移除权限，请打开「设置 → 代理设置 → 虚拟网卡」，选择「撤销授权」。建议在卸载前完成撤销，重新安装后需要再次授权。
 
-### Enable host TUN as root
+### root 开启整机 TUN
 
-Run the protected installation:
+使用受保护的程序运行：
 
 ```sh
 sudo /usr/local/bin/
 ```
 
-Turn on **TUN Mode** under **Overview → Proxy Settings**. The confirmation explains that other accounts and system services may be affected. The dedicated Mihomo account keeps its original route. Only one instance can own TUN, so turn it off in the original instance before switching.
+在「概览 → 代理设置」打开「虚拟网卡」。确认框会说明操作可能影响其他账号和系统服务。系统实例的专用 Mihomo 账号保留原路由。两个实例不能同时占用 TUN，切换前先关闭原实例的 TUN。
 
-### Verify and troubleshoot
+### 生效与排查
 
-- With the core running, changes apply immediately. Turning TUN off can interrupt current connections.
-- With the core stopped, the setting applies on the next start.
-- An existing TUN, conflicting routes or firewall conntrack zones can block activation. Check other VPN and firewall settings first.
-- Mihomo handles port 53 DNS requests that enter TUN. System DNS settings stay unchanged.
-- `tun.enable` in a profile does not grant permission. If TUN is inactive, open its details and run `lazyclash doctor`.
+- 内核运行时，切换会立即生效。关闭 TUN 可能中断已有连接。
+- 内核停止时，设置会保存，在下次启动时生效。
+- 网络命名空间已有 TUN、路由冲突或防火墙使用 conntrack zone 时，程序会拒绝接管。请先检查其他 VPN 和防火墙。
+- 进入 TUN 的 53 端口 DNS 请求由 Mihomo 处理，系统 DNS 设置保持不变。
+- 订阅中的 `tun.enable` 不能代替授权。状态显示「未生效」时，打开 TUN 详情查看原因，并运行 `lazyclash doctor`。

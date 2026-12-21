@@ -1,90 +1,90 @@
 ---
-title: Use a proxy
-description: Enable a terminal or desktop proxy, verify a request with curl and find out why it still connects directly.
+title: 使用代理
+description: 在终端和 Linux 桌面应用中启用 Mihomo 代理，并验证请求是否经过代理。
 ---
 
-On a new installation, [set up Mihomo](../start/) first.
+首次使用请先[安装并配置 Mihomo](../start/)。
 
-For the controls available on every TUI page, see the [page reference](../pages/). For listener, DNS and integration options, see the [settings reference](../settings/).
+所有 TUI 页面的操作入口见[页面与数据](../pages/)。监听、DNS 和代理集成设置见[设置参考](../settings/)。
 
-## Current shell
+## 当前终端
 
-In an interactive Bash, Zsh or Fish shell, run:
+在交互式 Bash、Zsh 或 Fish 中运行：
 
 ```sh
 lazyclash on
 ```
 
-If the core is stopped, the command starts Mihomo before enabling the proxy in this shell. On first use, lazyclash may install Shell Integration. If you see a `source` command, run it in **the same shell**.
+如果内核未运行，命令会先启动 Mihomo，再开启当前终端的代理。首次使用时，lazyclash 可能会安装 Shell 集成。看到 `source` 命令时，请在**同一终端**执行它。
 
-Wait for the next prompt before running `curl` or `lazyclash status`. Do not chain them as `lazyclash on && curl …`, because the second command keeps the old environment.
+等提示符重新出现后，再运行 `curl` 或 `lazyclash status`。不要把它写成 `lazyclash on && curl …`，后面的命令仍会使用原来的环境。
 
-To start Mihomo without changing this shell’s proxy settings, run `lazyclash core start`.
+只启动 Mihomo、不修改当前终端时，运行 `lazyclash core start`。
 
-[Try enabling the terminal proxy](../../#demo/shell)
+[演示如何开启终端代理](../../#demo/shell)
 
-You can also enable it in the interface:
+也可以在界面中开启：
 
-1. Run `lazyclash` from an interactive Bash, Zsh or Fish shell.
-2. Turn on **Terminal Proxy** under **Overview → Proxy Settings**. If Mihomo is stopped, choose **Start and enable**.
-3. If activation is needed, choose **Copy and quit**, then paste and run the `source` command in the same shell.
+1. 在交互式 Bash、Zsh 或 Fish 中运行 `lazyclash`。
+2. 打开「概览 → 代理设置」，启用「终端代理」。内核停止时，选择「启动并开启」。
+3. 如果需要激活 Shell 集成，选择「复制并退出」，在同一终端粘贴并执行 `source` 命令。
 
-![Overview with the Proxy Settings card. Terminal Proxy is independent of System Proxy.](../../../assets/guides/proxy-en.png)
+![概览中的代理设置卡片，终端代理开关独立于系统代理](../../../assets/guides/proxy-zh-Hans.png)
 
-Over SSH, the switch affects the current shell on the remote host. Local terminals and other SSH sessions stay unchanged. To enable the proxy in new terminals, open **Settings → Proxy Settings → Terminal Proxy** and turn on the default for new terminals.
+通过 SSH 操作时，开关只影响远端的当前 Shell。本地终端和其他 SSH 会话不会改变。要让新终端自动开启代理，请在「设置 → 代理设置 → 终端代理」打开「新终端默认启用」。
 
-### Turn off the shell proxy
+### 关闭当前终端代理
 
-In the current shell, run:
+在当前终端运行：
 
 ```sh
 lazyclash off
 ```
 
-This clears the proxy variables set by lazyclash. Mihomo keeps running for other terminals and apps. To stop the core as well, run `lazyclash off --stop`. This interrupts every terminal and app using the instance.
+该命令只清除 lazyclash 设置的代理变量，Mihomo 继续运行。需要同时停止内核时，运行 `lazyclash off --stop`，所有使用该实例的终端和应用都会断开。
 
-Proxy variables that existed before activation are not restored automatically. Manual changes made after activation are kept.
+开启代理前已有的代理变量不会自动恢复。开启后手动修改过的变量会保留。
 
-## Verify a request
+## 验证请求
 
-Run this command in the same shell:
+在刚才的终端运行：
 
 ```sh
 curl -sS -o /dev/null -w '%{remote_ip}:%{remote_port}\n' https://example.com
 ```
 
-The default result is `127.0.0.1:7897`. If you changed the mixed port, expect that port instead.
+默认应看到 `127.0.0.1:7897`。改过混合端口时，输出中的端口应与当前设置一致。
 
-**Overview → Exit IP** shows the public IP, location, ISP and autonomous system number (ASN) seen by `ipwho.is` through Mihomo. In rule mode, different sites can take different routes.
+「概览 → 出口 IP」显示 `ipwho.is` 看到的公网地址、归属地、服务商和自治系统号（ASN）。规则模式下，不同网站可能走不同线路。
 
-To see the route used by a request, open lazyclash in a second terminal and press `4` for **Connections**. Search for the domain and open its details. A short request can finish between samples.
+要查看请求最终使用的节点，请在另一个终端打开 lazyclash，按 `4` 进入「连接」，搜索域名并打开详情。短连接可能在列表采样前就已结束。
 
-## Desktop apps
+## 桌面应用
 
-In a supported local graphical session, turn on **System Proxy** under **Overview → Proxy Settings**. It affects new connections from apps that follow the current user’s desktop proxy settings. The switch is unavailable over SSH.
+在受支持的 Linux 图形会话中，打开「概览 → 代理设置 → 系统代理」。只有跟随当前用户桌面代理设置的应用，会对新连接使用该代理。SSH 会话无法使用系统代理。
 
-The terminal and system proxies share a mixed port and have independent switches. To change it, open **Settings → Core Settings → Ports & Access → Proxy Ports**.
+终端代理和系统代理共用混合端口，开关彼此独立。要修改端口，请打开「设置 → 内核配置 → 端口与访问 → 代理端口」。
 
-**Shared rules** apply to both proxies. Expand **Terminal proxy only** or **System proxy only** to add hosts, domain suffixes, IPs or CIDRs for one proxy. Separate entries with commas or new lines, check the merged preview and save.
+「公共规则」同时用于两种代理。只想影响其中一种时，展开「终端代理专用」或「系统代理专用」，填写主机、域名后缀、IP 或 CIDR 网段。用逗号或换行分隔条目，检查预览后保存。
 
-## Common questions
+## 常见问题
 
-### Why does curl still connect directly?
+### 终端代理不生效，curl 仍显示远端地址
 
-Press `q` to return to the prompt, then run `lazyclash status` in the same shell.
+先按 `q` 退出界面，在同一终端运行 `lazyclash status`。
 
-- **Pending activation**: run the `source` command shown below the status.
-- **Core stopped**: run `lazyclash on`.
-- **Bypass all**: check `no_proxy`, `NO_PROXY` and the terminal bypass list for `*`.
+- 显示「待激活」：执行状态下方的 `source` 命令。
+- 显示「内核未运行」：运行 `lazyclash on`。
+- 显示「全部绕过」：检查 `no_proxy`、`NO_PROXY` 和绕过规则中的 `*`。
 
-You can also check the destination under **Settings → Proxy Settings → Bypass Rules → Terminal proxy only**.
+仍未生效时，打开「设置 → 代理设置 → 绕过规则」，检查目标域名是否被列入「终端代理专用」。
 
-### What if the port is in use?
+### 端口被占用怎么办
 
-Choose the free port suggested at startup, or open **Settings → Core Settings → Ports & Access** and enter another port. Update the proxy address in apps that use a fixed address.
+在启动提示中选择空闲端口，或到「设置 → 内核配置 → 端口与访问」手动修改。使用固定代理地址的应用也要同步修改端口。
 
-### Does TUN affect other users?
+### 虚拟网卡会影响其他账号吗
 
-User TUN handles new local connections from the authorized account. Host TUN requires explicit confirmation by root in the system instance and may affect other users and services. Only one scope can be active at a time. See [TUN authorization and revocation](../permissions/#tun).
+普通用户的虚拟网卡只接管当前账号新建的本地连接。root 在独立系统实例中确认的整机 TUN 可能影响其他账号和系统服务，两种范围不能同时启用。详见[授权与撤销步骤](../permissions/#虚拟网卡)。
 
-If you still cannot connect, [run diagnostics](../shortcuts/#status-and-diagnostics) to check the core and control API.
+如果仍无法连接，可以用[命令行诊断](../shortcuts/)检查内核和控制 API。

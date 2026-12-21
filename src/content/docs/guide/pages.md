@@ -1,52 +1,52 @@
 ---
-title: Pages and data
-description: Learn what each lazyclash page shows, changes and keeps in memory.
+title: 页面与数据
+description: 了解 lazyclash 各页面显示、修改和保留的数据。
 ---
 
-The TUI is organized around seven pages. Press `1`–`7`, or open the sidebar and choose a page. A page reads the current instance through its local control socket. Opening a page does not change the core configuration.
+TUI 由七个页面组成。按 `1`–`7`，或打开侧栏选择页面。页面通过当前实例的本机控制 socket 读取状态，打开页面不会修改内核配置。
 
-## Overview
+## 概览
 
-Overview is the starting point for the current instance. It shows the Mihomo state, installed and running versions, selected profile, routing mode, proxy groups, traffic, active connections and the status of the terminal proxy, system proxy and TUN.
+概览是当前实例的入口。这里显示 Mihomo 状态、已安装和正在运行的版本、当前订阅、路由模式、代理组、流量、活动连接，以及终端代理、系统代理和 TUN 的状态。
 
-Use the cards to start, stop or restart Mihomo, switch the routing mode, choose a proxy group, open settings and run site latency checks. When the core is stopped, the page keeps saved choices visible and explains which actions become available after startup.
+可以在卡片中启动、停止或重启 Mihomo，切换路由模式，选择代理组，打开设置和测试站点延迟。内核停止时，页面仍保留已保存的选择，并说明哪些操作需要启动后才能使用。
 
-## Proxies
+## 代理
 
-Proxies lists the groups and members returned by Mihomo. A vertical marker identifies the member selected by the core. Selecting a member is available for `Selector` groups. `URLTest`, `Fallback` and `LoadBalance` groups keep their selection logic in Mihomo.
+代理页列出 Mihomo 返回的代理组和成员。竖线表示内核确认的当前成员。`Selector` 组可以手动选择成员，`URLTest`、`Fallback` 和 `LoadBalance` 组继续由 Mihomo 决定选路。
 
-Use `/` to search groups, types, protocols or members. Press `t` to test the focused member and `T` to test every testable member in a group. The page also exposes proxy providers when the active configuration has them. Provider updates do not edit the saved profile source.
+按 `/` 搜索组名、类型、协议或成员。按 `t` 测试当前节点，按 `T` 测试组内所有可测试成员。活动配置有代理集合时，代理页也提供集合入口。更新集合不会改写已保存的订阅原文。
 
-## Profiles
+## 订阅
 
-Profiles stores remote subscriptions and local Mihomo YAML files. Each profile keeps its source, validation state, traffic and expiry information when available. Select a profile to make it the active configuration, or open its settings to update, rename, remove or customize it.
+订阅页保存远程订阅和本地 Mihomo YAML 文件。每个订阅保留来源、校验状态，以及服务器提供的流量和到期日信息。选择订阅可将它作为当前配置，打开设置可以更新、改名、删除或自定义。
 
-Overrides are built on top of the source. They can add nodes, groups and rules, or change managed settings without rewriting the subscription. A profile that has not passed validation remains saved, but it cannot become the active configuration.
+覆写建立在原文之上，可以添加节点、代理组和规则，也可以修改受管理的设置，而不改写订阅原文。尚未通过校验的订阅会保留，但不能成为当前配置。
 
-## Connections
+## 连接
 
-Connections has **Active** and **Closed** views. Active connections come from Mihomo. lazyclash compares successive samples and keeps up to 500 recently observed closed records in memory for the current session.
+连接页分为「活动中」和「已关闭」。活动连接来自 Mihomo。lazyclash 比较连续采样，最多在本次会话的内存中保留 500 条最近观察到的已关闭记录。
 
-Press `/` to search target, protocol, process, rule, proxy chain or connection ID. Use `s` to change the sort field and `S` to reverse it. Open a row for details. Closing one connection or all active connections requests a disconnect from Mihomo. The **Close all** action includes connections outside the current filter.
+按 `/` 搜索目标、协议、进程、规则、代理链或连接 ID。按 `s` 更换排序字段，按 `S` 反转顺序。打开一行查看详情。关闭单条连接或全部活动连接都会向 Mihomo 请求断开。「关闭全部」包含当前筛选之外的连接。
 
-Press `p` to pause the displayed snapshot. Background sampling continues, and `p` returns to the latest data. Clearing closed history removes the local records and does not affect active connections.
+按 `p` 暂停当前画面。后台仍会采样，按 `p` 恢复到最新数据。清空已关闭历史只删除本地记录，不影响活动连接。
 
-## Rules
+## 规则
 
-Rules shows the order returned by Mihomo. The page is read-only, so browsing and searching do not change routing. A `MATCH` rule means that the remaining traffic matched after earlier rules were checked.
+规则页按 Mihomo 返回的顺序显示规则。页面只读，浏览和搜索不会改变路由。`MATCH` 表示前面的规则都未命中，当前流量匹配了剩余项。
 
-Search by condition, type, target, displayed number or API index. Press `Enter` to expand a long rule. When a target is an available proxy group, open it to inspect that group and return to the original rule with its search and scroll position preserved.
+可以按条件、类型、目标、显示序号或 API 索引搜索。按 `Enter` 展开较长规则。目标是可访问的代理组时，可以跳到代理页查看，再带着原来的搜索和滚动位置返回规则。
 
-The **Rule providers** panel shows provider metadata and lets you update sources that Mihomo marks as updateable. It shares the update queue with proxy providers.
+「规则集合」面板显示集合元数据，并更新 Mihomo 标记为可更新的来源。它与代理集合共用更新队列。
 
-## Logs
+## 日志
 
-Logs follows the Mihomo event stream for the current session. It keeps up to 200 redacted records in memory. The cache is not written to disk and cannot restore events from before the current session.
+日志页跟随当前会话的 Mihomo 事件流，内存中最多保留 200 条脱敏记录。缓存不会写入磁盘，也无法补回本次会话之前的事件。
 
-Press `f` to pause the view, `/` to search, `l` to choose a log level and `v` to toggle wrapping. `End` returns to the newest record. `Ctrl+L` clears the local cache without stopping collection. If the stream drops, lazyclash reconnects with backoff. It does not change Mihomo's configured log level while you read the page.
+按 `f` 暂停画面，按 `/` 搜索，按 `l` 选择日志级别，按 `v` 切换换行。按 `End` 回到最新记录。按 `Ctrl+L` 清空本地缓存，但不会停止采集。连接中断时，lazyclash 会逐步重试。浏览日志不会修改 Mihomo 已配置的日志级别。
 
-## Settings
+## 设置
 
-Settings is divided into General, Proxy Settings, Core Settings and Core Management. General stores the language, start page, theme, icon style, editor and download preferences. Proxy Settings controls terminal and system proxy integration, TUN and bypass rules. Core Settings controls ports, access, DNS, runtime behavior and resources. Core Management handles versions, service ownership, autostart and removal.
+设置分为「通用设置」「代理设置」「内核配置」和「内核管理」。通用设置保存语言、启动页面、主题、图标样式、编辑器和下载偏好。代理设置管理终端代理、系统代理、TUN 和绕过规则。内核配置管理端口、访问控制、DNS、运行行为和资源。内核管理负责版本、托管方式、自启和卸载。
 
-Settings belong to the selected instance. A user instance and a system instance have separate profiles, ports, service state and preferences. The next page explains each group and the safety checks applied when a running listener or service must change.
+设置属于当前实例。用户实例和系统实例分别拥有自己的订阅、端口、服务状态和偏好。下一页会逐项说明各分区，以及运行中修改监听或服务时执行的安全检查。

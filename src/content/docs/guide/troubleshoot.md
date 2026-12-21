@@ -1,78 +1,78 @@
 ---
-title: Troubleshoot connections
-description: Use rules, proxy chains, node latency and logs to find out why a site is slow or unreachable.
+title: 排查连接
+description: 从规则、代理链、节点延迟和日志入手，定位网站打不开或连接缓慢的原因。
 ---
 
-## Cannot reach a site?
+## 网站连不上怎么办
 
-Confirm that Overview shows **Running**. If every site fails, [verify that requests reach the proxy](../proxy/#verify-a-request). If only one site fails, send another request from the affected app and follow the steps below.
+先在「概览」确认内核状态为「运行中」。如果所有网站都打不开，先[验证请求是否经过代理](../proxy/#验证请求)。如果只有一个网站异常，请让对应程序重新发起请求，再按下面的顺序检查。
 
-The [page reference](../pages/) explains what Connections, Rules and Logs retain during diagnosis.
+排查时可先查看[页面与数据](../pages/)，了解连接、规则和日志页各自保留哪些信息。
 
-## Check site latency
+## 站点多久能响应
 
-**Overview → Site Latency** lists GitHub, Google, Cloudflare and Bilibili by default. Click the lightning icon or the previous result under a site name to test it with the current routing.
+「概览 → 站点延迟」默认列出 GitHub、Google、Cloudflare 和 Bilibili。点击站名下的闪电图标或上次读数，可以按当前路由测试该站点。
 
-Use **＋** on the card to add a target. Click **⚡︎** in the header to test every site. The measurement ends when the first HTTP response headers arrive, so an HTTP error such as 403 or 500 still produces a time in milliseconds.
+点击卡头的 `＋` 添加目标，点击 `⚡︎` 测试全部站点。测量在收到第一个 HTTP 响应头时结束，因此即使返回 403 或 500，也会显示耗时。
 
-To compare nodes against one URL, [test a node in Proxies](#test-a-node).
+要比较不同节点访问同一地址的表现，请在「代理」页[单独测试节点](#节点本身通不通)。
 
-## Trace a connection
+## 查看规则和代理链
 
-[Try tracing a GitHub connection](../../#demo/trace)
+[演示如何排查 GitHub 连接](../../#demo/trace)
 
-1. Press `4` for **Connections**.
-2. Press `/` and enter part of the domain, such as `github`. You can also search by IP, port, process name or rule.
-3. Press `Enter` to return to the list and press it again to open the connection details.
+1. 按 `4` 打开「连接」。
+2. 按 `/`，输入域名的一部分，例如 `github`。也可以搜索 IP、端口、进程名或规则。
+3. 按 `Enter` 回到列表，再按一次打开连接详情。
 
-The details show the matching rule and proxy chain. Follow the chain through each proxy group to the final node.
+详情会列出命中的规则和代理链。沿着代理组向下查看，就能知道请求最终经过哪个节点。
 
-![Connection details for api.github.com showing RuleSet(github) and the route through PROXY to HK 01](../../../assets/guides/troubleshoot-en.png)
+![搜索 github 后打开连接详情，示例请求命中 RuleSet(github)，通过 PROXY 组的 HK 01 节点](../../../assets/guides/troubleshoot-zh-Hans.png)
 
-| Problem | What to try |
+| 现象 | 处理方式 |
 | --- | --- |
-| The connection disappeared | Press `v` for **Closed** and search again |
-| The list changes too fast | Press `p` to pause, then press it again to resume |
-| Neither list shows the request | Retry the request and [check your terminal or system proxy](../proxy/) |
+| 连接一闪而过 | 按 `v` 切换到「已关闭」后再搜索 |
+| 列表变化太快 | 按 `p` 暂停显示，检查完成后再按一次恢复 |
+| 两个列表都找不到 | 重新发起请求，再检查[终端代理或系统代理](../proxy/) |
 
-Closed history keeps up to 500 recent entries since the interface opened. Very short connections can end between samples.
+「已关闭」只保留本次打开界面以来最近的 500 条记录。极短的连接可能在两次采样之间结束。
 
-## Check the matching rule
+## 规则为什么这样匹配
 
-1. Press `5` for **Rules**. The first match from the top wins.
-2. Press `/` to search by domain, rule type or target.
-3. Press `→` on the rule to inspect its target group and active node. Press `Backspace` to return.
+1. 按 `5` 打开「规则」。规则从上到下匹配，先命中的规则生效。
+2. 按 `/` 搜索域名、规则类型或目标。
+3. 在规则上按 `→` 查看它指向的代理组和当前节点。按 `Backspace` 返回规则列表。
 
-The Rules page is read-only. To route a domain through another group, add a rule at the beginning of [profile overrides](../subscriptions/#customize-a-profile-with-overrides).
+规则页是只读的。要让某个域名改走另一组，请在[订阅覆写](../subscriptions/#用覆写调整配置)中添加前置规则。
 
-## Test a node
+## 节点本身通不通
 
-Press `2` for **Proxies**. Press `Shift+T` on a group to test all members, or `t` on one node. If a node times out, switch to another and retry.
+按 `2` 打开「代理」。在代理组上按 `Shift+T` 测试整组，在节点上按 `t` 只测试该节点。节点超时时，换一个节点重试。
 
-## Read the logs
+## 查看日志
 
-Press `6` for **Logs**.
+按 `6` 打开「日志」。
 
-- Press `/` to search for a domain.
-- Press `l` to filter warnings or errors.
-- Press `f` to pause the display and `End` to return to the latest entry.
+- 按 `/` 搜索域名。
+- 按 `l` 只查看警告或错误。
+- 按 `f` 暂停显示，按 `End` 回到最新记录。
 
-The interface collects logs only while open and keeps the last 200 entries. Subscription URLs and keys are masked. Review domains and addresses before sharing logs.
+日志只在界面打开期间收集，保留最近 200 条。订阅地址和密钥会在显示前隐藏，但域名和地址仍可能出现在日志中。分享前请先检查内容。
 
-## The core will not start
+## 内核启动不了
 
-Exit the interface and run:
+退出界面，运行：
 
 ```sh
 lazyclash status
 lazyclash doctor
 ```
 
-`status` reports the core state, active profile and proxy address. `doctor` checks the service and control API. For a source build, use `./bin/`. If Mihomo stops when you log out, see [Keep running after logout](../background/#keep-running-after-logout).
+`status` 显示内核状态、当前订阅和代理地址。`doctor` 检查服务和控制 API。从源码构建时，把命令换成 `./bin/`。注销后内核停止时，参见[后台运行](../background/#注销后继续运行)。
 
-## Installation or authorization fails
+## 安装或授权失败
 
-- Check GitHub Releases for a stable build for your architecture. On restricted networks, try [offline installation](../start/#offline-installation). If verification fails, download the archive and matching checksums again.
-- For a port conflict, use `ss -lntup` to identify the listener, then choose a free port in Settings.
-- On systemd hosts, run `systemctl --user status` as the client user. Hosts booted without systemd use the [built-in supervisor](../background/).
-- If TUN authorization fails, check [permissions](../permissions/), `/dev/net/tun`, iproute2 and nftables. You can still use the regular proxy.
+- 下载失败时，确认 GitHub Releases 中有对应架构的稳定版。网络受限时，可用[离线安装](../start/#离线安装)。校验失败时，重新下载发行包和同版本校验清单，不要跳过核验。
+- 端口冲突时，用 `ss -lntup` 找出监听者，再到设置中选择空闲端口。
+- 使用 systemd 时，以运行客户端的账号检查 `systemctl --user status`。没有 systemd 的主机使用[内置托管](../background/)。
+- TUN 授权失败时，检查[权限要求](../permissions/)、`/dev/net/tun`、iproute2 和 nftables。普通代理不依赖 TUN，可以继续使用。

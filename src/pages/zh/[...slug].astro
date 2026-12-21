@@ -1,0 +1,21 @@
+---
+const legacyGuidePaths = [
+  'guide/background',
+  'guide/cli',
+  'guide/pages',
+  'guide/permissions',
+  'guide/proxy',
+  'guide/settings',
+  'guide/shortcuts',
+  'guide/start',
+  'guide/subscriptions',
+  'guide/troubleshoot',
+];
+
+export function getStaticPaths() {
+  return legacyGuidePaths.map((slug) => ({ params: { slug } }));
+}
+
+const target = `/${Astro.params.slug}/`;
+return Astro.redirect(target, 308);
+---

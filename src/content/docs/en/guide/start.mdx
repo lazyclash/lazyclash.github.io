@@ -1,0 +1,129 @@
+---
+title: Get started
+description: Install lazyclash on Linux, configure Mihomo, import a profile and enable the proxy.
+---
+
+import InstallCommands from '../../../components/InstallCommands.astro';
+
+<div class="demo-intro">
+  <a href="../../#demo/start">Try the first run demo</a>
+  Use a sample profile to install the core, import a profile, test latency and enable the proxy. The demo downloads nothing and does not change your network.
+</div>
+
+For a map of every TUI page, see the [page reference](../pages/).
+
+## Install lazyclash
+
+lazyclash currently supports Linux amd64 and arm64. Windows and macOS support is in progress.
+
+Run the install command on the machine that will run Mihomo. If you use SSH, run it on the remote host. Prepare a Mihomo subscription URL or a local YAML configuration.
+
+<InstallCommands />
+
+For a source build, replace `lazyclash` with `./bin/` in the examples below. If the command is missing, check [Install location and PATH](#install-location-and-path).
+
+## Install the core
+
+Run `lazyclash` to open the installer.
+
+1. In **Overview**, wait for the version lookup.
+2. Choose **Download and install**. If you already have a trusted Mihomo executable, choose **Local file** and enter its absolute path.
+3. The core stays stopped after installation so you can import a profile first.
+
+The bottom bar provides the language control the first time you open the installer. Press `L` or click the language name to switch between English and Chinese. The app remembers your choice.
+
+## Import a profile
+
+Choose **Import a profile** or press `3` for **Profiles**. Paste a subscription URL that returns a complete Mihomo configuration, or enter a local YAML path such as `~/config.yaml`, then press `Enter`.
+
+The first profile that passes validation becomes active. Later imports are saved without changing the current selection. Click a card to switch profiles, or press `Enter` for profile settings. See [Manage profiles](../subscriptions/) for updates, overrides and removal.
+
+If import fails, check that the URL serves Mihomo YAML. A web page, empty response or list of individual node links cannot be imported as a complete profile.
+
+## Start and select a node
+
+[Try testing and switching nodes](../../#demo/nodes)
+
+1. Press `1` for **Overview**, then choose **Start** on the core card.
+2. When the status reads **Running**, press `2` for **Proxies** and find a manual selection group of type `Selector`.
+3. Press `Shift+T` on the group name to test all members. Press `s` to sort by latency, choose a node with the arrow keys and press `Enter`. Press `f` to locate the current node.
+
+You can also switch from **Overview → Routing Mode**. Click a group name to inspect other groups, or click `AUTO` to search its members. Press `Esc` to cancel.
+
+![The lazyclash Overview showing core status, routing mode and sample traffic](../../../assets/overview-en.png)
+
+You can start or restart Mihomo without enabling lingering. A systemd user service may stop when your last login session ends. See [Keep running after logout](../background/#keep-running-after-logout).
+
+## Verify the proxy
+
+Under **Overview → Proxy Settings**, turn on **Terminal Proxy** and press `q`. Mihomo keeps running. If the interface prints a `source` command, run it in **the same shell**.
+
+Wait for the next prompt, then run:
+
+```sh
+curl -sS -o /dev/null -w '%{remote_ip}:%{remote_port}\n' https://example.com
+```
+
+The default result is `127.0.0.1:7897`, which means curl connected to the local mixed port. If you changed the port, expect that value instead. For another result, see [Verify a request](../proxy/#verify-a-request).
+
+To see which route handled the request, open lazyclash in a second terminal, press `4` for **Connections**, search for the domain and open its details. For other options, see [Set up your terminal or desktop proxy](../proxy/).
+
+## Nerd Fonts
+
+The client uses **Basic** icons by default and needs no extra font. To use the full icon set, press `7` and open **Settings → General → Icon Style → Nerd Fonts**. Preview it, then choose **Use Nerd Fonts**.
+
+If icons appear as boxes, disappear or overlap, configure the font on the **computer displaying the terminal**. You do not need to install fonts on a remote SSH host.
+
+1. Download JetBrainsMono (v3) from [Nerd Fonts](https://www.nerdfonts.com/font-downloads). Extract the `.ttf` files with `NerdFontMono` in their names.
+2. Install the files for your system.
+   - Linux — Copy them to `~/.local/share/fonts/`, then run `fc-cache -f`.
+   - macOS — Open them in Font Book and install them.
+   - Windows — Right-click the files and choose **Install**.
+3. Select **JetBrainsMono Nerd Font Mono** in your terminal profile. Open a new terminal and check the preview again.
+
+The [homepage demo](../../#demo/7) uses built-in SVG icons and needs no local font. Its icon style control does not change the client setting.
+
+## Installation notes
+
+The online installer identifies your CPU architecture, downloads the latest stable release and verifies it. The default command downloads the installer from the official site and the archive from GitHub. If a download is slow or fails, expand the mirror option under **Online install** or use [offline installation](#offline-installation).
+
+The installer supports retrying an interrupted download. It resumes only when the version, architecture and SHA256 checksum match, then verifies the complete archive before installing. Partial downloads are stored under `~/.cache/installer/`.
+
+### Install location and PATH
+
+Choose one installation method. Use the same channel for upgrades, or uninstall the old version before changing channels.
+
+| Account | Install location | Scope |
+| --- | --- | --- |
+| Regular user | `~/.local/bin` | The current user keeps their own profiles and settings |
+| root or `sudo sh` | `/usr/local/bin` | Every account can find the binary, while data stays separate |
+
+The installer does not change `PATH`. Run `command -v lazyclash` to check the command. To add a user installation for the current shell:
+
+```sh
+export PATH="$PATH:$HOME/.local/bin"
+```
+
+Fish users can run:
+
+```fish
+fish_add_path --path --append "$HOME/.local/bin"
+```
+
+The installer uses POSIX `sh`. Linux needs `curl`, `tar`, `sha256sum` and common command-line tools. Check the script and release source before installing as root.
+
+### Update the client
+
+Press `U` in **About**, or run `lazyclash upgrade --check` to check for an update. Confirm with `lazyclash upgrade`. System installations require an administrator. Update the Mihomo core separately with `lazyclash core upgrade`.
+
+### Offline installation
+
+Download the release archive for your Linux architecture and the matching SHA256 checksums from [GitHub Releases](https://github.com//releases). Transfer both files to the target host.
+
+Verify the archive checksum, extract it into an empty directory and run:
+
+```sh
+./install.sh
+```
+
+For a user installation, run `~/.local/bin/ --lang en`. For all users, verify and extract the release in a protected directory, run `sudo ./install.sh` and start `/usr/local/bin/ --lang en`.

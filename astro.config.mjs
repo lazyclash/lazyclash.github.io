@@ -14,12 +14,12 @@ export default defineConfig({
   vite: { server: { fs: { allow: ['.', 'docs/images/overview.png'] } } },
   integrations: [
     sitemap({
-      i18n: { defaultLocale: 'en', locales: { en: 'en', zh: 'zh-CN' } },
+      i18n: { defaultLocale: 'zh-CN', locales: { en: 'en', zh: 'zh-CN' } },
     }),
     starlight({
       title: 'lazyclash',
       disable404Route: true,
-      locales: { root: { label: 'English', lang: 'en' }, zh: { label: '简体中文', lang: 'zh-CN' } },
+      locales: { root: { label: '简体中文', lang: 'zh-CN' }, en: { label: 'English', lang: 'en' } },
       favicon: '/icon.png',
       expressiveCode: { defaultProps: { wrap: true } },
       sidebar: [

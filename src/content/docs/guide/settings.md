@@ -1,62 +1,62 @@
 ---
-title: Settings reference
-description: Configure the current lazyclash instance without editing generated files by hand.
+title: 设置参考
+description: 在不手动编辑生成文件的情况下配置当前 lazyclash 实例。
 ---
 
-Press `7` or choose **Settings** from the sidebar. The page keeps separate sections for client preferences, proxy integration, Mihomo configuration and core management. A change is saved only after its validation and, when needed, its safety review succeed.
+按 `7` 或从侧栏选择「设置」。页面分开管理客户端偏好、代理集成、Mihomo 配置和内核管理。修改会在校验通过，并在需要时完成安全确认后保存。
 
-## General preferences
+## 通用偏好
 
-General settings control lazyclash itself. You can choose the language, start page, light or dark theme, icon style and shortcut hints. The external editor is used for YAML editing. Leave it blank to try `$VISUAL`, `$EDITOR`, `nano`, `vi`, `nvim` and `vim` in that order.
+通用设置控制 lazyclash 本身。可以选择语言、启动页面、浅色或深色主题、图标样式和快捷键提示。外部编辑器用于编辑 YAML。留空时依次尝试 `$VISUAL`、`$EDITOR`、`nano`、`vi`、`nvim` 和 `vim`。
 
-**Advanced Settings** contains the default User-Agent and timeout for remote profile downloads. It also contains the URL and timeout used by manual proxy latency tests. A profile-specific User-Agent takes priority over the default. These values do not change Mihomo's health-check configuration.
+「高级设置」包含远程订阅下载的默认 User-Agent 和超时，也包含手动代理延迟测试使用的地址和超时。订阅单独设置的 User-Agent 优先于默认值。这些设置不会改动 Mihomo 的健康检查配置。
 
-The resource download method applies to Mihomo, GEO data and client update checks. Choose a direct connection, a GitHub accelerator or a specified proxy. A saved proxy URL can contain credentials for the current test, so avoid sharing screenshots of the dialog.
+资源下载方式适用于 Mihomo、GEO 数据和客户端更新检查。可以选择直连、GitHub 加速或指定代理。保存的代理地址可能含有本次测试使用的凭据，请不要分享弹窗截图。
 
-## Core configuration
+## 内核配置
 
-Core Settings has three tabs. **Ports & Access** covers proxy listeners, user authentication, LAN access and the optional HTTP(S) control listener. **Connections & DNS** covers IPv6, DNS override, TCP concurrency, keep-alive and process matching. **Runtime & Resources** covers log level, ETag support, GEO updates, GEO loading mode and Fake-IP mapping cache.
+内核配置分为三个标签。「端口与访问」管理代理入站、用户验证、局域网访问和可选的 HTTP(S) 控制监听。「连接与 DNS」管理 IPv6、DNS 覆写、TCP 并发、Keep Alive 和进程匹配。「运行与资源」管理日志级别、ETag 支持、GEO 更新、GEO 加载模式和 Fake-IP 映射缓存。
 
-Most settings are stored as managed values on top of the active profile. Applying another profile does not silently erase the instance's managed listener or access settings. The page reports whether a value is inherited from the profile or overridden by the instance.
+大多数设置以当前配置为基础，作为实例托管值保存。应用其他订阅不会悄悄删除实例的监听或访问设置。页面会标明当前值来自订阅继承，还是已由实例覆写。
 
-## Ports and access
+## 端口与访问
 
-The proxy port is the mixed port used by the terminal and system proxy integrations. Set it to `0` to disable it. User authentication is shared by HTTP(S), SOCKS and mixed listeners. When authentication is enabled, the copied proxy address includes the selected username and password.
+代理端口是终端代理和系统代理共用的混合端口。填 `0` 可以停用。HTTP(S)、SOCKS 和混合监听共用用户验证账号。开启验证后，复制的代理地址会包含选定的用户名和密码。
 
-**Allow LAN** exposes the proxy listener on the saved bind address. A bind address of `*` listens on all interfaces. Source IP restrictions and user authentication can narrow access, but opening a listener on a LAN still exposes a service to other devices on that network.
+「允许局域网」会把代理监听开放到保存的绑定地址。绑定地址为 `*` 时监听所有接口。来源 IP 限制和用户验证可以进一步收窄访问，但局域网监听仍会把服务暴露给同一网络中的其他设备。
 
-The optional HTTP(S) listener exposes Mihomo's external control API. The local management socket remains available when this listener is disabled. Use a separate port for each listener and keep the API bound to a trusted address. Changes to an active external listener restart the managed core and interrupt active connections. Port and access changes are checked again at apply time, and a failed change restores the previous configuration.
+可选的 HTTP(S) 监听用于暴露 Mihomo 的外部控制 API。关闭它后，本机管理 socket 仍然可用。每个监听都要使用不同端口，并尽量绑定到可信地址。运行中修改外部监听会重启受管内核并中断活动连接。应用时会再次检查端口和访问设置，失败后恢复旧配置。
 
-## Connections and DNS
+## 连接与 DNS
 
-DNS Override applies one managed DNS block to every profile in the current instance. Turn it off to restore each profile's original DNS settings. IPv6 controls the core's IPv6 support. TUN requires IPv6 and can force it on while TUN is active.
+DNS 覆写会为当前实例的所有订阅应用同一份受管 DNS 配置。关闭后恢复各订阅的原始 DNS。IPv6 控制内核的 IPv6 支持。TUN 需要 IPv6，启用 TUN 时可能强制开启。
 
-TCP Concurrency lets Mihomo try resolved addresses in parallel. TCP Keep Alive periodically probes idle connections. Process Matching controls whether Mihomo looks up the local process behind a connection. Unified Delay changes how manual latency tests account for handshake time. ETag Support lets external resource requests skip unchanged downloads.
+TCP 并发让 Mihomo 并行尝试解析出的地址。TCP Keep Alive 定期探测空闲连接。进程匹配控制内核是否查询连接对应的本地进程。统一延迟调整手动测速对握手时间的处理。ETag 支持让外部资源请求跳过未变化的下载。
 
-These options describe the value sent to Mihomo. They do not guarantee that a remote server supports IPv6, that a process can be identified or that a DNS response will be reachable from the selected route.
+这些选项描述发送给 Mihomo 的配置值，并不保证远端服务器支持 IPv6、一定能识别本地进程，或 DNS 响应一定能通过当前路由访问。
 
-## Runtime and resources
+## 运行与资源
 
-Log Level controls the events Mihomo sends to the log stream. It does not change the number of records already kept by the Logs page. GEO auto-update downloads GEO files at the configured interval. The GEO loading mode trades memory use against the standard loading behavior.
+日志级别控制 Mihomo 发送到日志流的事件，不会改变日志页已经保留的记录数量。GEO 自动更新按设置的时间间隔下载 GEO 文件。GEO 加载模式在内存占用和标准加载行为之间取舍。
 
-Fake-IP mapping cache stores domain-to-Fake-IP mappings for reuse after a restart when the active profile uses Fake-IP. GEO update scheduling takes effect at the next core start. A resource download failure keeps the last usable file and reports the reason in the result.
+Fake-IP 映射缓存会在当前订阅使用 Fake-IP 时保存域名与 Fake-IP 的对应关系，供重启后继续使用。GEO 更新计划在下次启动内核时生效。资源下载失败时保留最后一份可用文件，并在结果中报告原因。
 
-## Proxy integration
+## 代理集成
 
-Proxy Settings contains the terminal proxy, system proxy, TUN and bypass rules. The terminal proxy writes variables in the current Bash, Zsh or Fish session. The system proxy updates the supported desktop session. TUN handles new local connections according to the current instance scope.
+代理设置包含终端代理、系统代理、TUN 和绕过规则。终端代理把变量写入当前 Bash、Zsh 或 Fish 会话。系统代理更新受支持的桌面会话。TUN 按当前实例作用域接管新的本机连接。
 
-Terminal and system proxy are independent switches. Bypass rules have a shared list plus terminal-specific and system-specific lists. Existing shell sessions update at their next prompt after a saved change. Manual connections must use the newly copied command or address.
+终端代理和系统代理是两个独立开关。绕过规则分为公共规则、终端代理专用规则和系统代理专用规则。保存修改后，已接管的 Shell 会在下一个提示符同步。手动接入需要重新复制命令或地址。
 
-TUN authorization is scoped to the user or system instance. A user instance handles new connections from the current account. The root system instance can handle the whole host after explicit confirmation. See [permissions and TUN](../permissions/).
+TUN 授权属于用户实例或系统实例。用户实例只处理当前账号的新连接。root 系统实例在明确确认后可以处理整台主机。详见[权限与 TUN](../permissions/)。
 
-## Downloads and updates
+## 下载与更新
 
-The same download method is used by the installation wizard and later resource updates. `lazyclash core install` installs Mihomo without changing the current service state. `lazyclash core upgrade` checks a reviewed release and asks before restarting an active service. The Settings page shows installed and running versions separately.
+安装向导和后续资源更新共用下载方式。`lazyclash core install` 安装 Mihomo，不改变当前服务状态。`lazyclash core upgrade` 检查经过审阅的版本，运行中的服务需要确认后才会重启。设置页分别显示已安装版本和正在运行的版本。
 
-Client updates are separate from Mihomo updates. Open **About** and choose **Check for updates** to inspect a lazyclash release. Updating either component does not change saved profiles or general preferences.
+客户端更新独立于 Mihomo 更新。打开「关于」并选择「检查更新」即可查询 lazyclash 版本。更新任一组件都不会改动已保存的订阅和通用偏好。
 
-## User and system instances
+## 用户实例与系统实例
 
-The user instance lives in the invoking user's data and service scope. The system instance is a separate root-managed service with its own data, settings and profile store. Running `sudo lazyclash` does not select or copy the user's instance.
+用户实例使用调用者的数据目录和服务作用域。系统实例是独立的 root 管理服务，拥有自己的数据、设置和订阅。执行 `sudo lazyclash` 不会选择或复制用户实例。
 
-Use the same scope for daily operations. Check the current scope in the page header or with `lazyclash status`. If a proxy, profile or TUN state appears to be missing, first confirm that the command and TUI are using the intended instance.
+日常操作应始终使用同一个作用域。可以查看页头，或执行 `lazyclash status` 确认当前作用域。如果代理、订阅或 TUN 状态突然消失，请先确认命令和 TUI 是否连接到了预期实例。

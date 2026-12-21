@@ -1,71 +1,71 @@
 ---
-title: Manage profiles
-description: Add, switch and update Mihomo profiles. Use overrides to keep changes to rules, nodes and proxy groups.
+title: 管理订阅
+description: 添加、切换和更新 Mihomo 订阅，用覆写长期调整规则、节点和代理组。
 ---
 
-Press `3` for **Profiles**. Each card represents a complete Mihomo configuration from a subscription URL or a local YAML file. A vertical bar marks the active profile.
+按 `3` 打开「订阅」。每张卡片代表一份完整的 Mihomo 配置，可以来自远程订阅或本地 YAML。带竖条的卡片是当前选用的配置。
 
-## Add a profile
+## 添加订阅
 
-1. Press `a` to focus the input.
-2. Paste a subscription URL or enter a local YAML path. Absolute paths, relative paths and paths beginning with `~/` all work.
-3. Press `Enter`.
+1. 按 `a` 聚焦输入框。
+2. 粘贴订阅链接，或输入本地 YAML 路径。路径可以是绝对路径、相对路径或 `~/` 路径。
+3. 按 `Enter`。
 
-Choose **New** when you need to set a name, description or download User-Agent during import.
+需要同时填写名称、描述或下载用的 User-Agent 时，选择「新建」。
 
-The first profile that passes validation becomes active. Later imports are saved without changing the current selection.
+第一份通过校验的配置会自动选用。之后添加的配置只会保存，不改变当前选择。
 
-lazyclash accepts complete Mihomo YAML and YAML wrapped in one layer of Base64. A web page, empty response or list of individual node links cannot be imported as a profile. You can paste individual links into the [node overrides](#customize-a-profile-with-overrides) for an existing profile.
+lazyclash 接受完整 Mihomo YAML，也接受外面包了一层 Base64 的 YAML。网页、空内容和逐行排列的节点分享链接不能直接导入。只有节点分享链接时，可以粘贴到现有订阅的[节点覆写](#用覆写调整配置)中。
 
-After saving, the card shows the validation status. If Mihomo rejects the configuration, the card stays in place. Fix the source and choose **Retry**.
+保存后，卡片会显示配置校验状态。校验失败时卡片仍会保留，修正来源后选择「重试」即可。
 
-## Select, update or delete a profile
+## 选用、更新和删除
 
-[Try switching profiles](../../#demo/profile)
+[演示如何切换订阅](../../#demo/profile)
 
-![Profiles with Everyday.yaml active on the left and the unvalidated travel profile on the right](../../../assets/guides/subscriptions-en.png)
+![订阅页示例，左侧为当前订阅，右侧订阅尚未校验](../../../assets/guides/subscriptions-zh-Hans.png)
 
-| Task | Action |
+| 目的 | 操作 |
 | --- | --- |
-| Switch profiles | Click a card, or focus it and press `m` → **Use** |
-| Update a profile | Choose `↻` on its card or **Update** in its menu |
-| Update every profile | Choose `↻` in the page header |
-| Change the name, description or URL | Focus the card and press `Enter` for profile settings |
-| Reorder cards | Drag the card title |
-| Inspect the effective configuration | Choose `▤` in the page header |
-| Delete a profile | Choose **Delete** in the menu and confirm |
+| 切换订阅 | 点击卡片，或聚焦后按 `m`，选择「选用」 |
+| 更新一份订阅 | 点击卡片上的 `↻`，或在菜单中选择「更新」 |
+| 更新全部订阅 | 点击页头的 `↻` |
+| 修改名称、描述或地址 | 聚焦卡片后按 `Enter` 打开订阅设置 |
+| 调整顺序 | 拖动卡片标题 |
+| 查看最终配置 | 点击页头的 `▤` |
+| 删除订阅 | 在菜单中选择「删除…」并确认 |
 
-Arrow keys move focus without switching profiles. Before switching, lazyclash asks Mihomo to validate the new configuration. The active marker moves only after validation succeeds. A running core reloads when possible. A stopped core stays stopped. If an update fails, the previous working version remains available.
+方向键只移动焦点，不会切换配置。切换前，lazyclash 会先让 Mihomo 校验新配置。校验通过后才更新当前标记。运行中的内核会尽量热加载，停止的内核保持停止。更新失败时，上一份可用配置仍会保留。
 
-When deleting the active profile, choose a replacement in the same dialog or continue without one. Traffic may connect directly when no profile is selected.
+删除当前订阅时，可以在同一个对话框选择替代项，或继续不使用订阅。没有选用的配置时，流量可能直连。
 
-Usage and expiry values on a card come from the provider. They are blank for local files and when the provider omits them. lazyclash manages **Proxy Ports**, **Allow LAN**, **External Control (API)** and TUN locally. Those settings take precedence over the same fields in a profile.
+卡片上的流量和到期日期来自服务商。服务商没有提供时留空，本地文件不会显示这些信息。代理端口、允许局域网、外部控制和虚拟网卡由 lazyclash 管理，不会被订阅中的同名字段覆盖。
 
-## Hidden subscription URLs
+## 订阅地址默认隐藏
 
-Remote addresses stay hidden in profile settings until you click the address field or focus it and press `Enter`. Moving focus away hides the URL again.
+远程地址在订阅设置中默认显示为「已隐藏」。点击地址框，或聚焦后按 `Enter`，才能查看完整地址。焦点移开后会再次隐藏。
 
-If a name contains a URL or local path, cards, menus and notifications display a number instead. Profile settings still show the original name.
+如果订阅名称包含网址或本地路径，卡片、菜单和通知会改用编号显示。订阅设置中仍保留原名称。
 
-## Customize a profile with overrides
+## 用覆写调整配置
 
-An update replaces the downloaded source. Save lasting changes as overrides so they apply again after each update. Press `m` on a card and open its overrides.
+订阅更新时，下载的原文会被替换。需要长期保留的修改，请写入覆写。
 
-| Option | Purpose |
+| 入口 | 用途 |
 | --- | --- |
-| Rules, nodes and proxy groups | Add or disable entries with a form, or paste node links directly |
-| YAML override | Merge a YAML fragment into this profile |
-| Global override | Apply a YAML fragment to every profile |
-| Preview | Inspect the final configuration and its differences from the source |
+| 规则、节点、代理组 | 用表单添加或停用条目，也可以粘贴节点分享链接 |
+| YAML 覆写 | 只对当前订阅合并一段 Mihomo YAML |
+| 全局覆写 | 对所有订阅合并一段 Mihomo YAML |
+| 配置预览 | 查看最终配置及其与原文的差异 |
 
-YAML overrides merge mappings recursively and replace entire lists or scalar values. To add one rule, use the Rules form so the existing `rules` list stays intact.
+YAML 覆写会递归合并映射，列表和单个值会整体替换。只添加一条规则时，优先使用「规则」表单，避免覆盖完整的 `rules` 列表。
 
-When new entries reference each other, save nodes first, then proxy groups, then rules.
+新增内容互相引用时，请按节点、代理组、规则的顺序保存。
 
-A confirmation that changes were saved and applied means the running configuration changed. If the message only confirms a save, the change takes effect when you start the core or select the profile again.
+提示「已保存并生效」表示运行中的配置已经更新。只提示「已保存」时，改动会在下次启动内核或选用该订阅时生效。
 
-## Edit the source
+## 直接编辑原文
 
-**Edit** opens the full YAML. Press `Ctrl+S` to save. **Edit externally** uses the editor configured under **Settings → General → External Editor**. If the field is empty, lazyclash tries `$VISUAL`, `$EDITOR`, `nano`, `vi`, `nvim` and `vim` in order.
+菜单中的「编辑」打开完整 YAML，按 `Ctrl+S` 保存。「外部编辑」使用系统编辑器。编辑器可在「设置 → 通用设置 → 外部编辑器」中指定，留空时依次尝试 `$VISUAL`、`$EDITOR`、`nano`、`vi`、`nvim` 和 `vim`。
 
-The next successful remote update replaces edits to the source. Put changes you want to keep in overrides.
+远程订阅下一次更新成功后，会替换手动编辑的原文。需要长期保留的改动，请写入覆写。

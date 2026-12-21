@@ -1,58 +1,58 @@
 ---
-title: Shortcuts and CLI
-description: Use keyboard shortcuts to browse pages, test nodes and inspect diagnostics. Manage Mihomo from the command line.
+title: 快捷键与命令行
+description: 用快捷键浏览页面、测速选节点和查看诊断信息，也可以用命令行管理 Mihomo。
 ---
 
-Use number keys to open pages. Move between controls with `Tab` and `Shift+Tab`, use the arrow keys to move, press `Enter` to confirm and `Esc` to go back. When editing text, press `Esc` before using page shortcuts.
+数字键可以直接进入页面。`Tab` 和 `Shift+Tab` 用于前后移动焦点，方向键用于移动，`Enter` 确认，`Esc` 返回。编辑文字时，先按 `Esc` 结束输入，再使用页面快捷键。
 
-Click the **lazyclash** logo at the top of the sidebar to see the client version and project link. On narrow screens, open the menu first. You can also press **A** with navigation focused. In **About**, press **U** to check for a client update. Press **Q** or `Esc` to return. Mihomo version and updates are under **Settings → Core Management → Core Version**.
+点击侧栏顶部的 **lazyclash** 标识，可以查看客户端版本和项目链接。窄屏先打开菜单，也可以聚焦导航区后按 **A**。在「关于」中按 **U** 检查客户端更新，按 **Q** 或 `Esc` 返回。Mihomo 的版本和更新位于「设置 → 内核管理 → 内核版本」。
 
-## Page reference
+## 页面速查
 
-| Key | Page | Common actions |
+| 按键 | 页面 | 常用操作 |
 | --- | --- | --- |
-| `1` | Overview | Start or stop the core, change routing mode and view Live Traffic |
-| `2` | Proxies | `/` searches, `t` tests a node, `Shift+T` tests a group and `s` sorts |
-| `3` | Profiles | `m` opens the menu and `Enter` opens profile settings |
-| `4` | Connections | `/` searches, `p` pauses and `v` switches active or closed connections |
-| `5` | Rules | `/` filters rules and `→` opens the target proxy group |
-| `6` | Logs | `/` searches, `f` pauses or resumes and `End` goes to the latest entry |
-| `7` | Settings | Configure ports, DNS, language and theme |
+| `1` | 概览 | 启停内核、切换路由模式、查看实时流量 |
+| `2` | 代理 | `/` 搜索，`t` 测试节点，`Shift+T` 测试整组，`s` 排序 |
+| `3` | 订阅 | `m` 打开菜单，`Enter` 打开订阅设置 |
+| `4` | 连接 | `/` 搜索，`p` 暂停，`v` 切换活动和已关闭的连接 |
+| `5` | 规则 | `/` 筛选，`→` 跳到对应代理组 |
+| `6` | 日志 | `/` 搜索，`f` 暂停或恢复，`End` 回到最新记录 |
+| `7` | 设置 | 修改端口、DNS、语言和主题 |
 
-Scroll down in Overview with the mouse wheel or `PgDn`. Press `End` to jump to **Live Traffic**. The graph shows the last 60 seconds. Upload and download readings are current rates. Session totals reset when Mihomo restarts.
+在概览中用滚轮或 `PgDn` 向下滚动，按 `End` 可以跳到「实时流量」。曲线显示最近 60 秒的速率变化。上传和下载速率是当前值，累计流量从本次 Mihomo 启动开始统计，重启后清零。
 
-Before installing the core for the first time, press `L` or click the language name in the bottom bar. After installation, change the language under **Settings → General → Language**. Press `S` to switch between day and night and `Z` to pet the cat. Both keys also work in **About**, `lazyclash about` and `lazyclash cat`. During setup, press `M` for the minimal view and `D` for file details during a download.
+首次安装内核前，按 `L` 或点击底栏语言名切换中英文。安装后，在「设置 → 通用设置 → 语言」中修改。按 `S` 切换昼夜，按 `Z` 轻拍睡猫。这两个按键在「关于」、`lazyclash about` 和 `lazyclash cat` 中也可使用。安装时按 `M` 切换精简视图，下载时按 `D` 查看文件详情。
 
-Shortcut hints follow the focused control. Press `Ctrl+T` to hide or show the bottom bar, or toggle **Settings → General → Shortcut Hints**.
+快捷键提示会随焦点显示。按 `Ctrl+T` 可以隐藏或恢复底栏，也可以在「设置 → 通用设置 → 快捷键提示」中切换。
 
-## Choose a node by latency
+## 按延迟选择节点
 
-You can click a node in a manual group or test latency first.
+想快速切换节点，可以直接选择代理组中的节点，也可以先测速。
 
-[Try testing and switching nodes](../../#demo/nodes)
+[演示如何测速换节点](../../#demo/nodes)
 
-1. Press `2` for **Proxies**, then press `Shift+T` on a manual group of type `Selector`.
-2. When the test finishes, press `s` to sort by latency. The button shows `ms`, or a speedometer with Nerd Fonts enabled.
-3. Choose a node with the arrow keys and press `Enter`. Press `f` to locate the current node.
+1. 按 `2` 打开「代理」，在手动选择组（Selector）上按 `Shift+T`。
+2. 测试完成后按 `s` 切换到延迟排序。排序按钮会显示 `ms`，使用 Nerd Fonts 时会显示仪表盘图标。
+3. 用方向键选中节点，按 `Enter` 选用。按 `f` 可以定位当前节点。
 
-Set the test URL and per-node timeout under **Settings → General → Advanced Settings → Proxy Latency Test**.
+测速地址和单节点超时可在「设置 → 通用设置 → 高级设置 → 代理延迟测试」中设置。
 
-![PROXY group results showing 38 ms for HK 02 and a timeout for SG 01](../../../assets/guides/shortcuts-en.png)
+![PROXY 组测速结果示例，HK 02 延迟为 38 毫秒，SG 01 超时](../../../assets/guides/shortcuts-zh-Hans.png)
 
-## Status and diagnostics
+## 查看状态与诊断
 
-After [installation](../start/), run `lazyclash` when it is in your `PATH`. Otherwise use `~/.local/bin/` for a user install, `/usr/local/bin/` for a system install or `./bin/` from the project directory for a source build.
+[安装](../start/)后，如果安装目录已加入 `PATH`，可直接运行 `lazyclash`。否则按安装范围使用 `~/.local/bin/` 或 `/usr/local/bin/`。从源码构建时，在项目目录运行 `./bin/`。
 
 ```sh
-lazyclash on                  # Enable the proxy in this shell
-lazyclash off                 # Disable the proxy in this shell
-lazyclash status              # Core, profile and proxy address
-lazyclash status --json       # JSON for scripts
-lazyclash doctor              # Check the service and control API
-lazyclash core upgrade --check # Check for Mihomo updates
-lazyclash --help              # List commands
+lazyclash on                  # 开启当前终端代理
+lazyclash off                 # 关闭当前终端代理
+lazyclash status              # 查看内核、订阅和代理地址
+lazyclash status --json       # 输出 JSON，供脚本读取
+lazyclash doctor              # 诊断服务和控制 API
+lazyclash core upgrade --check # 检查 Mihomo 更新
+lazyclash --help              # 查看全部命令
 ```
 
-## Start and stop the core
+## 启停内核
 
-Press `q` to leave the interface. The core keeps running. To stop it, choose **Stop** in Overview or run `lazyclash core stop`. Start it with `lazyclash core start`, or restart it with `lazyclash core restart`. Restarting interrupts current connections.
+按 `q` 只退出界面，不会停止内核。要停止内核，可以在「概览」选择「停止」，或运行 `lazyclash core stop`。再次启动运行 `lazyclash core start`，重启运行 `lazyclash core restart`。重启会中断活动连接。

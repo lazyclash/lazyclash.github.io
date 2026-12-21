@@ -1,11 +1,11 @@
 export type Locale = 'zh-CN' | 'en';
 
 export function localeOf(url: URL): Locale {
-  return url.pathname.startsWith(baseFor('zh-CN')) ? 'zh-CN' : 'en';
+  return url.pathname.startsWith(baseFor('en')) ? 'en' : 'zh-CN';
 }
 
 export function baseFor(lang: Locale) {
-  return import.meta.env.BASE_URL + (lang === 'zh-CN' ? 'zh/' : '');
+  return import.meta.env.BASE_URL + (lang === 'en' ? 'en/' : '');
 }
 
 export function translator<T extends Record<string, string>>(messages: T, lang: Locale) {
