@@ -52,7 +52,17 @@ const { t, guide, base } = siteText(Astro.url);
     .after-install a { width: 100%; margin-left: 0; }
     .launch > :global(.command) { padding-inline: .6rem; }
   }
+  /* On phones the copy target can share the heading with the script link,
+     leaving the full line for the host name. */
+  @container (max-width: 27rem) {
+    .online { position: relative; }
+    .online-heading { min-height: 44px; padding-inline-end: 2.75rem; margin-bottom: .4rem; }
+    .online > :global(.command > [data-install-copy]) { position: absolute; top: 0; right: -.4rem; margin: 0; }
+    .online-heading strong { font-size: .82rem; }
+    .online-heading a { min-height: 44px; font-size: .79rem; }
+  }
   @container (max-width: 21rem) {
+    .online-heading:lang(en) strong { display: none; }
     .after-install { display: grid; gap: .1rem; }
     .after-install :global(.command) { justify-self: start; }
   }

@@ -6,17 +6,23 @@ const { lang, t } = siteText(Astro.url);
 
 interface Props {
   command: string;
-  /** Completes the button's name: 复制{name}命令. */
   name: string;
+  mirrorAddress?: boolean;
 }
 
-const { command, name } = Astro.props;
-// Wrap at the URL path or before the language option without changing copied text.
-const parts = command.match(/^((?:curl .*?|git clone )https:\/\/[^/]+\/)(.+)([\s\S]*)$/) ?? command.match(/^(\S+ )(--lang \S+)$/);
+const { command, name, mirrorAddress = false } = Astro.props;
+const copyLabel = mirrorAddress
+  ? (lang === 'en' ? `Copy ${name} mirror URL` : `复制 ${name} 镜像地址`)
+  : (lang === 'en' ? `Copy ${name} command` : `复制${name}命令`);
+// Keep the path together. If even the host won't fit next to the copy
+// button, allow a break between domain labels without inserting whitespace.
+const url = command.match(/^((?:curl .*?|git clone )https:\/\/)([^./]+)([^/]*)(\/.+)([\s\S]*)$/);
+const launch = command.match(/^(\S+ )(--lang \S+)$/);
 ---
 <div class="command">
-  <code>{parts ? <>{parts[1]}<span>{parts[2]}</span>{parts[3]}</> : command}</code>
-  <button type="button" hidden data-install-copy aria-label={lang === 'en' ? `Copy ${name} command` : `复制${name}命令`} title={t('复制命令')}>
+  <code>{url ? <>{url[1]}<wbr />{url[2]}<wbr />{url[3]}<span>{url[4]}</span>{url[5]}</> :
+    launch ? <>{launch[1]}<span>{launch[2]}</span></> : command}</code>
+  <button type="button" hidden data-install-copy aria-label={copyLabel} title={mirrorAddress ? copyLabel : t('复制命令')}>
     <Copy class="copy" size={16} aria-hidden="true" />
     <Check class="check" size={17} aria-hidden="true" />
     <span role="status"></span>

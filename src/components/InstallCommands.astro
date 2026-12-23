@@ -1,6 +1,7 @@
 ---
 import { Download, ExternalLink } from '@lucide/astro';
 import Command from './Command.astro';
+import FontNotice from './FontNotice.astro';
 import InstallLaunch from './InstallLaunch.astro';
 import InstallMirror from './InstallMirror.astro';
 import { repository, siteText } from '../i18n/site';
@@ -46,12 +47,7 @@ make build
             <>
               {method.note && <p>{method.note}</p>}
               <Command command={method.command} name={method.name} />
-              {!method.source && (
-                <div class="launch-line">
-                  <span class="launch-hint">{t('安装后运行')} <code>{launch}</code></span>
-                  {method.script && <InstallMirror />}
-                </div>
-              )}
+              {method.script && <InstallMirror />}
             </>
           ) : <InstallLaunch method={method} launch={launch} />}
         </div>
@@ -64,6 +60,7 @@ make build
     </a>
   </div>
 </section>
+<FontNotice />
 <script>
   import { restoreMethod } from '../scripts/language-state';
   restoreMethod();
@@ -227,14 +224,6 @@ make build
   .compact label:not(:has(:checked)) + .panel { display: none; }
   .compact .panel p { margin-bottom: .45rem; }
   .compact .panel p + :global(.command code) { line-height: 1.55; }
-  .launch-line {
-    display: flow-root;
-    margin-top: .55rem;
-    color: var(--subtle);
-    font-size: clamp(.79rem, 3.4cqi, .85rem);
-  }
-  .launch-hint { float: left; margin-right: .65rem; padding-block: .3rem; }
-  .launch-hint code { color: var(--ink); font: .98em var(--mono); }
   @container (width <= 30rem) {
     .compact .panel { min-height: 6rem; }
   }

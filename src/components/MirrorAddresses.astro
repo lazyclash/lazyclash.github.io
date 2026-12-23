@@ -1,0 +1,33 @@
+---
+import { siteText } from '../i18n/site';
+import { mirrors } from '../install';
+import Command from './Command.astro';
+
+const { t } = siteText(Astro.url);
+---
+<div class="mirror-addresses not-content" role="group" aria-label={t('候选镜像地址')}>
+  <p>{t('在客户端选择「GitHub 加速」，将复制的地址粘贴到「加速地址」。')}</p>
+  <div class="addresses">
+    {mirrors.map(url => <Command command={url} name={new URL(url).hostname} mirrorAddress />)}
+  </div>
+  <p class="note">{t('镜像由第三方运营，可用性因网络而异。请只使用你信任的镜像。')}</p>
+</div>
+<style>
+  .mirror-addresses p { margin: 0; }
+  .addresses {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: .625rem;
+    margin: .75rem 0 .5rem;
+  }
+  .addresses :global(.command) {
+    align-items: center;
+    padding: .25rem .375rem .25rem .875rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 9px;
+    background: var(--sl-color-gray-6);
+  }
+  .addresses :global(code) { min-width: 0; }
+  .addresses :global(button) { margin: 0; }
+  .note { color: var(--sl-color-gray-2); font-size: .875rem; line-height: 1.6; }
+</style>

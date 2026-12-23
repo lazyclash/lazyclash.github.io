@@ -1,0 +1,48 @@
+---
+import { ArrowRight, Type } from '@lucide/astro';
+import { siteText } from '../i18n/site';
+
+const { guide, t } = siteText(Astro.url);
+---
+<a class="font-setup not-content" href={guide('start', 'nerd-fonts')}>
+  <Type size={18} aria-hidden="true" />
+  <span class="message">
+    <strong>{t('推荐使用 Nerd Fonts')}</strong>
+    <span>{t('让客户端显示与演示相同的图标。')}</span>
+  </span>
+  <span class="cta">{t('配置本地终端字体')}<ArrowRight size={15} aria-hidden="true" /></span>
+</a>
+
+<style>
+  .font-setup {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .25rem .75rem;
+    margin-top: .85rem;
+    padding: .85rem 1rem;
+    min-height: 3.25rem;
+    color: var(--brand-link);
+    font-size: .88rem;
+    line-height: 1.5;
+    text-decoration: none;
+    background: color-mix(in srgb, var(--brand) 7%, var(--sl-color-black));
+    border: 1px solid color-mix(in srgb, var(--brand) 20%, transparent);
+    border-radius: .75rem;
+    transition: var(--control-motion);
+  }
+  .font-setup:is(:hover, :focus-visible) {
+    border-color: var(--brand);
+    background-color: color-mix(in srgb, var(--brand) 10%, var(--sl-color-black));
+  }
+  .message { display: flex; align-items: baseline; flex-wrap: wrap; gap: .12rem .65rem; color: var(--sl-color-gray-3); }
+  strong { font-weight: 620; color: var(--sl-color-white); }
+  .cta { display: inline-flex; align-items: center; gap: .35rem; font-weight: 550; white-space: nowrap; }
+  .font-setup:hover .cta { text-decoration: underline; text-underline-offset: .24em; }
+  @media (width < 40rem) {
+    .font-setup { grid-template-columns: auto minmax(0, 1fr); padding: .65rem .75rem; gap: .2rem .6rem; font-size: .85rem; }
+    .font-setup > :global(svg) { align-self: start; margin-top: .1rem; }
+    .message { display: grid; }
+    .cta { grid-column: 2; }
+  }
+</style>

@@ -1,32 +1,52 @@
 ---
+import { ChevronDown, Zap } from '@lucide/astro';
 import { mirrorInstaller } from '../install';
 import Command from './Command.astro';
 import { siteText } from '../i18n/site';
 
 const { lang, t, cliLang } = siteText(Astro.url);
-const prompt = t('下载慢或失败？试试加速安装');
 ---
 <details class="mirror">
-  <summary aria-label={prompt}>
-    <span class="full">{prompt}</span>
-    <span class="short">{lang === 'en' ? 'Mirror' : t('加速安装')}</span>
+  <summary>
+    <Zap size={16} aria-hidden="true" />
+    <strong>{lang === 'en' ? 'Use a mirror' : t('加速安装')}</strong>
+    <span>{t('下载慢或失败时使用')}</span>
+    <ChevronDown class="chevron" size={16} aria-hidden="true" />
   </summary>
   <Command command={mirrorInstaller(cliLang)} name={t('加速安装')} />
 </details>
 <style>
   .mirror { margin: .55rem 0 0; border: 0; padding: 0; font-size: .83rem; }
-  .mirror summary { color: var(--highlight); cursor: pointer; font-weight: 500; padding: .3rem 0; }
-  .mirror summary:hover { text-decoration: underline; text-underline-offset: .2em; }
-  .short { display: none; }
-  :global(.compact) .mirror { margin: 0; font-size: inherit; }
-  :global(.compact) summary { width: fit-content; margin-left: auto; }
-  @container (max-width: 33rem) {
-    :global(.compact) summary:lang(en) .full { display: none; }
-    :global(.compact) summary:lang(en) .short { display: inline; }
+  .mirror summary {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: .5rem .75rem;
+    color: var(--highlight);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 9px;
+    list-style: none;
+    cursor: pointer;
   }
-  @container (max-width: 25rem) {
-    :global(.compact) .full { display: none; }
-    :global(.compact) .short { display: inline; }
+  .mirror summary::-webkit-details-marker { display: none; }
+  .mirror summary:is(:hover, :focus-visible), .mirror[open] summary {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    border-color: color-mix(in srgb, currentColor 55%, transparent);
+  }
+  .mirror strong { color: inherit; font-size: .875rem; font-weight: 650; }
+  .mirror span { color: var(--subtle); font-size: .8rem; }
+  .mirror :global(.chevron) { margin-left: auto; }
+  .mirror[open] :global(.chevron) { rotate: 180deg; }
+  @media (prefers-reduced-motion: no-preference) {
+    .mirror :global(.chevron) { transition: rotate var(--hover-time) ease; }
+  }
+  @container (width < 19rem) {
+    .mirror span { display: none; }
+  }
+  @container (width < 27rem) {
+    .mirror span:lang(en) { display: none; }
   }
   .mirror :global(.command) { margin-top: .35rem; padding: .75rem; border: 1px solid var(--border); border-radius: 9px; }
   .mirror :global(code) { min-width: 0; }

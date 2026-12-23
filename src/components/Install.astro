@@ -1,13 +1,14 @@
 ---
 import { ArrowRight, Play } from '@lucide/astro';
 import InstallCommands from './InstallCommands.astro';
+import PixelIcon from './PixelIcon.astro';
 import { siteText } from '../i18n/site';
 
 const { t, guide } = siteText(Astro.url);
 ---
 <section id="install" class="wrap setup" tabindex="-1" aria-labelledby="setup-title">
   <header>
-    <h2 id="setup-title">{t('安装 lazyclash')}</h2>
+    <h2 id="setup-title"><PixelIcon name="install" />{t('安装 lazyclash')}</h2>
     <dl class="platforms">
       <div>
         <dt>
@@ -23,7 +24,7 @@ const { t, guide } = siteText(Astro.url);
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg>
           Windows
         </dt>
-        <dd>{t('即将支持')}</dd>
+        <dd>{t('计划支持')}</dd>
       </div>
       <div>
         <dt>
@@ -32,14 +33,13 @@ const { t, guide } = siteText(Astro.url);
           </svg>
           macOS
         </dt>
-        <dd>{t('即将支持')}</dd>
+        <dd>{t('计划支持')}</dd>
       </div>
     </dl>
     <p>{t('通过 SSH 使用时，请在远端安装。')}</p>
   </header>
   <div class="instructions">
     <InstallCommands compact />
-    <a class="font-setup" href={guide('start', 'nerd-fonts')}>{t('可选：配置 Nerd Fonts 图标')}</a>
     <nav class="steps" aria-label={t('安装后的步骤')}>
       <div class="guides">
         <a href={guide('start', '安装内核')}>{t('安装内核')}</a><ArrowRight size={15} aria-hidden="true" />
@@ -59,9 +59,8 @@ const { t, guide } = siteText(Astro.url);
     column-gap: var(--column-gap);
     margin-top: var(--section-gap);
     padding-top: var(--section-gap);
-    background: linear-gradient(90deg, transparent, var(--rule) 15% 85%, transparent) top / 100% 1px no-repeat;
+    border-top: 1px solid var(--rule);
   }
-  h2 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 2rem); letter-spacing: -.025em; color: var(--title); }
   .platforms { display: grid; gap: .5rem; margin: 1rem 0 .75rem; font-size: .9rem; color: var(--muted); }
   .platforms > div { display: flex; align-items: center; gap: .85rem; }
   dt { display: flex; align-items: center; gap: .5rem; min-width: 6.5rem; font-weight: 550; }
@@ -89,14 +88,6 @@ const { t, guide } = siteText(Astro.url);
   .steps { flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-top: .65rem; color: var(--muted); font-weight: 500; }
   .guides { display: flex; align-items: center; gap: .55rem; }
   .guides > :global(svg) { opacity: .65; }
-  .font-setup {
-    display: inline-flex;
-    margin-top: .45rem;
-    min-height: 32px;
-    align-items: center;
-    font-size: .82rem;
-    font-weight: 450;
-  }
   @container (width < 35rem) {
     .guides { flex-basis: 100%; }
   }
@@ -119,7 +110,6 @@ const { t, guide } = siteText(Astro.url);
   }
   @media (max-width: 22.4rem) {
     .setup { padding-top: 1rem; scroll-margin-top: calc(var(--anchor-inset) - 1rem); }
-    h2 { font-size: 1.22rem; }
     p { margin-bottom: .6rem; line-height: 1.55; }
   }
 </style>

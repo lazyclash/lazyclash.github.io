@@ -1,0 +1,195 @@
+---
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import { Download, Monitor } from '@lucide/astro';
+import { localeOf } from '../i18n/locale';
+
+const en = localeOf(Astro.url) === 'en';
+const upstream = 'https://github.com/ryanoasis/nerd-fonts';
+const version = 'v3.5.1';
+const filename = 'JetBrainsMonoNerdFontMono-Regular.ttf';
+const download = `${upstream}/raw/refs/tags/${version}/patched-fonts/JetBrainsMono/Ligatures/${filename}`;
+const archive = `${upstream}/releases/download/${version}/JetBrainsMono.zip`;
+const family = 'JetBrainsMono Nerd Font Mono';
+const platforms = [
+  {
+    label: 'Linux',
+    select: en
+      ? 'In GNOME Terminal, open Preferences → your profile → Text → Custom font.'
+      : '以 GNOME 终端为例，打开「首选项 → 当前配置文件 → 文本 → 自定义字体」。',
+  },
+  {
+    label: 'macOS',
+    install: en
+      ? 'Double-click the downloaded .ttf file and choose Install in Font Book.'
+      : '双击下载的 .ttf 文件，在「字体册」中点击「安装」。',
+    select: en
+      ? 'In Terminal, open Settings → Profiles → your profile → Text → Font → Change.'
+      : '以系统「终端」为例，打开「设置 → 描述文件」，选中当前描述文件，在「文本 → 字体」中点「更改」。',
+  },
+  {
+    label: 'Windows',
+    install: en
+      ? 'Right-click the downloaded .ttf file and choose Install. On Windows 11 you may need Show more options.'
+      : '右键点击下载的 .ttf 文件，选择「安装」。Windows 11 上可以先点「显示更多选项」。',
+    select: en
+      ? 'In Windows Terminal, open Settings → your profile → Appearance → Font face.'
+      : '在 Windows 终端的「设置」中选中当前配置文件，打开「外观 → 字体」。',
+  },
+];
+---
+<div class="font-instructions not-content">
+  <div class="local-device">
+    <Monitor size={18} aria-hidden="true" />
+    <p>{en ? 'Install on the ' : '字体装在'}<strong>{en ? 'computer displaying your terminal' : '显示终端的电脑'}</strong>{en ? '. Over SSH, skip the remote host.' : '上。使用 SSH 时，远端主机无需安装。'}</p>
+  </div>
+  <Tabs>
+    {platforms.map(({ label, install, select }) => (
+      <TabItem label={label}>
+        <strong class="platform-name">{label}</strong>
+        <ol>
+          <li>
+            <div class="font-file">
+              <a class="download" href={download} download={filename}>
+                <Download size={16} aria-hidden="true" />{en ? 'Download font (.ttf)' : '下载字体（.ttf）'}
+              </a>
+              <span translate="no">{family} · Regular</span>
+            </div>
+          </li>
+          <li>
+            <strong>{en ? 'Install the font' : '安装字体'}</strong>
+            {install ? <p>{install}</p> : (
+              <p>{en ? 'Copy the .ttf file to ' : '将 .ttf 文件复制到 '}<code>~/.local/share/fonts/</code>{en ? ' (create it if needed), then run ' : '（目录不存在时先创建），再运行 '}<code>fc-cache -f</code>{en ? '.' : '。'}</p>
+            )}
+          </li>
+          <li>
+            <strong>{en ? 'Select the font in your terminal' : '在终端里选用字体'}</strong>
+            <p>
+              {select} {en ? 'Select ' : '选择 '}<b class="family" translate="no">{family}</b>{label === 'Windows' &&
+                (en ? ' (sometimes shown as JetBrainsMono NFM)' : '（有时显示为 JetBrainsMono NFM）')}{en ? '.' : '。'}
+            </p>
+          </li>
+        </ol>
+      </TabItem>
+    ))}
+  </Tabs>
+  <details>
+    <summary>{en ? 'Need bold or italic styles?' : '需要粗体或斜体？'}</summary>
+    <p>
+      <a href={archive}>{en ? 'Download the complete font family (ZIP)' : '下载完整字体包（ZIP）'}</a>{en
+        ? <> and install the matching <code>NerdFontMono</code> files from the archive.</>
+        : <>，解压后安装文件名含 <code>NerdFontMono</code> 的对应字重或斜体。</>}
+    </p>
+  </details>
+</div>
+
+<script>
+  import { localFontPlatform } from '../scripts/language-state';
+
+  // Use Starlight's passive tab switch so a platform hint never moves focus
+  // or scrolls someone reading an earlier step of the quick start.
+  type FontTabs = HTMLElement & {
+    switchTab(tab: HTMLAnchorElement, index: number, sync: boolean): void;
+  };
+  customElements.whenDefined('starlight-tabs').then(() => {
+    const tabs = document.querySelector<FontTabs>('.font-instructions starlight-tabs');
+    if (!tabs) return;
+    tabs.querySelector('[role="tablist"]')?.setAttribute('aria-label',
+      document.documentElement.lang === 'en' ? 'Local operating system' : '本地操作系统');
+    const choices = [...tabs.querySelectorAll<HTMLAnchorElement>('[role="tab"]')];
+    const os = localFontPlatform();
+    const index = choices.findIndex(tab => tab.textContent?.trim() === os);
+    if (index > 0) tabs.switchTab(choices[index], index, false);
+  });
+</script>
+
+<style>
+  .font-instructions {
+    border: 1px solid var(--guide-border);
+    border-radius: .85rem;
+    overflow: clip;
+    font-size: .95rem;
+    line-height: 1.7;
+    color: var(--sl-color-gray-2);
+    container-type: inline-size;
+    --inset: clamp(.9rem, 3cqi, 1.35rem);
+  }
+  .local-device {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    padding: .85rem var(--inset);
+    background: color-mix(in srgb, var(--brand) 8%, var(--sl-color-black));
+  }
+  .local-device :global(svg) { margin-top: .22rem; flex: none; color: var(--brand-link); }
+  p { margin: 0; text-wrap: pretty; }
+  strong, .family { font-weight: 620; color: var(--sl-color-white); }
+  .family, code { user-select: all; overflow-wrap: anywhere; }
+  code { font: .9em var(--sl-font-mono); color: var(--sl-color-white); }
+  .font-instructions :global([role='tablist']) { margin: 0; padding: 0; border-color: var(--guide-border); }
+  .font-instructions :global(.tab) { flex: 1; }
+  .font-instructions :global([role='tab']) {
+    flex: 1;
+    justify-content: center;
+    min-height: 46px;
+    padding-inline: .2rem;
+    font-size: .93rem;
+    box-shadow: none;
+    border-bottom: 2px solid transparent;
+  }
+  .font-instructions :global([role='tab'][aria-selected='true']) {
+    border-color: var(--brand);
+    color: var(--brand-link);
+  }
+  .font-instructions :global([role='tabpanel']) { margin: 0; }
+  ol { margin: 0; padding: .9rem var(--inset) 1.2rem; list-style: none; counter-reset: font-step; }
+  li { position: relative; padding-inline-start: 2.3rem; counter-increment: font-step; }
+  li + li { margin-top: 1rem; }
+  li::before {
+    content: counter(font-step) / '';
+    position: absolute;
+    left: 0;
+    top: .05rem;
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    font: 600 .82rem var(--sl-font-mono);
+    color: var(--brand-link);
+    border-radius: 50%;
+    background: var(--sl-color-gray-6);
+  }
+  li:first-child::before { top: .56rem; }
+  li p { margin-top: .25rem; }
+  .font-file { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; }
+  .font-file span { color: var(--sl-color-gray-3); font-size: .875rem; }
+  .download {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .48rem .9rem;
+    gap: .5rem;
+    border-radius: .6rem;
+    text-decoration: none;
+    font-size: .9rem;
+    font-weight: 620;
+    line-height: 1.4;
+    color: var(--sl-color-black);
+    background: var(--brand);
+  }
+  .download:is(:hover, :focus-visible) { background: var(--brand-hover); }
+  .download :global(svg) { flex: none; }
+  details { padding-inline: var(--inset); border-top: 1px solid var(--guide-border); font-size: .88rem; }
+  summary { padding-block: .65rem; cursor: pointer; min-height: 44px; color: var(--sl-color-gray-3); }
+  summary:hover, details a { color: var(--brand-link); }
+  details p { padding-bottom: 1rem; }
+  .platform-name { display: none; }
+  @container (width < 25rem) {
+    li { padding-inline-start: 2rem; }
+    .download { padding-inline: .6rem; gap: .35rem; font-size: .82rem; }
+  }
+  @media (scripting: none), print {
+    .font-instructions :global(.tablist-wrapper) { display: none; }
+    .font-instructions :global([role='tabpanel'][hidden]) { display: block !important; }
+    .platform-name { display: block; padding: .8rem var(--inset) 0; border-top: 1px solid var(--guide-border); }
+  }
+</style>
