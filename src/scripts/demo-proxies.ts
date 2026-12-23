@@ -1,4 +1,4 @@
-import { glyph } from './demo-icons';
+import { glyph, loading } from './demo-icons';
 import { t } from '../i18n/client';
 import { schedule } from './demo-timer';
 import { showSheet } from './demo-ui';
@@ -85,7 +85,9 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
   function paintDelay(b: HTMLButtonElement) {
     if (b.disabled) return;
     const ms = b.dataset.ms;
-    glyph(b, b.dataset.pending ? '…' : ms ? ms + 'ms' : '⚡︎');
+    if (b.dataset.pending === 'queued') b.textContent = '·';
+    else if (b.dataset.pending) loading(b);
+    else glyph(b, ms ? ms + 'ms' : '⚡︎');
     b.classList.toggle('slow', Number(ms) >= 150);
     b.title = t('延迟测试') + ' (t)';
   }
@@ -152,8 +154,8 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
     backButton.hidden = !solo;
     if (solo) {
       const previous = path.at(filter?.scope ? -2 : -1)?.view;
-      const label = previous?.group || previous?.filter ? t('‹ 返回') : t('‹ 代理组');
-      glyph(backButton, '‹', { suffix: label.slice(1) });
+      const label = previous?.group || previous?.filter ? t('← 返回') : t('← 代理组');
+      glyph(backButton, '←', { suffix: label.slice(1) });
     }
     button(pane, 'fold').hidden = !!solo || !expanded;
     input.placeholder = filter?.scope ? t('搜索组内节点…') : t('搜索代理组或节点…');
@@ -258,13 +260,15 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
     if (!single) show(group);
     const queue = (single ? [single] : members(group).map(m => button(m, 'delay'))).filter(b => !b.disabled);
     for (const b of queue) {
-      b.dataset.pending = 'true';
+      b.dataset.pending = 'queued';
       paintDelay(b);
     }
     const test = button(group, 'test');
     let done = 0;
     function next() {
       if (done === queue.length) return stop(group);
+      queue[done].dataset.pending = 'testing';
+      paintDelay(queue[done]);
       if (!single) {
         test.setAttribute('aria-busy', 'true');
         test.setAttribute('aria-label', group.dataset.groupName + t(' 取消延迟测试'));
@@ -359,7 +363,7 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
       else items.push(t('/ 搜索'));
     }
     if (member && action !== 'jump' && button(member, 'jump')) items.push(t('o 进入组'));
-    items.push(expanded && !member && !path.length ? t('Esc 收起组') : t('Esc 返回'), t('? 说明'));
+    items.push(expanded && !path.length ? t('Esc 收起组') : t('Esc 返回'), t('? 说明'));
     if (!narrow) items.push(t('↑↓ 移动'));
     if (group) {
       if (member && !testing && !button(member, 'delay').disabled && action !== 'delay') items.push(t('t 延迟测试'));
@@ -385,14 +389,15 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
       } else return false;
       return true;
     }
-    const group = active.closest<HTMLElement>('.px-group') ?? visible()[0];
+    const group = active.closest<HTMLElement>('.px-group');
     const member = active.closest<HTMLElement>('.px-member');
     if (k === '/') search();
     else if (k === 'Escape' && path.length) back();
     else if (!group) return false;
-    else if (k === 'Escape' && member) locate(button(group, 'expand'));
     else if (k === 'Escape' && button(group, 'expand').getAttribute('aria-expanded') === 'true') button(group, 'expand').click();
-    else if (k === 'T' || (k === 't' && event.shiftKey)) button(group, 'test').click();
+    else if (k === 'T' || (k === 't' && event.shiftKey)) {
+      if (!event.repeat) button(group, 'test').click();
+    }
     else if (k === 't' && member) button(member, 'delay').click();
     else if (k === 's') button(group, 'sort').click();
     else if (k === 'f' && current(group)) button(group, 'find').click();
@@ -425,6 +430,17 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
       if (rows[row]) locate(rows[row][Math.max(0, Math.min(col, rows[row].length - 1))]);
     } else return false;
     return true;
+  }
+
+  // Unwind nested searches without moving focus back into a page being hidden.
+  function leave() {
+    for (const group of tests.keys()) stop(group);
+    const first = path.findIndex((_, i) => (path[i + 1]?.view ?? view).filter);
+    if (first < 0) return;
+    const [saved] = path.splice(first);
+    view = saved.view;
+    sync();
+    return saved;
   }
 
   // A guided tour starts from the collapsed directory, whatever was open before.
@@ -493,5 +509,5 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
     else tests.get(group)?.[action]();
   }
 
-  return { sync, key, open, focus, hints, reset, selection, options, choose, controlMeasurement };
+  return { sync, key, open, focus, hints, reset, leave, selection, options, choose, controlMeasurement };
 }

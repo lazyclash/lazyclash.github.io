@@ -4,7 +4,7 @@ import { demo, terminal, showSheet, dismissContextMenu, dismissSheet, notify } f
 import { initOverview } from './demo-overview';
 import { initProxies } from './demo-proxies';
 import { initSubscriptions, initConnections } from './demo-records';
-import { initTools } from './demo-tools';
+import { initTools, ruleHints } from './demo-tools';
 import { restoreDemo } from './language-state';
 import { initTours } from './tours';
 import { glyph, initIcons } from './demo-icons';
@@ -31,12 +31,21 @@ function hideIconFontNote() {
   window.clearTimeout(iconFontNoteTimer);
   if (iconFontNote) iconFontNote.hidden = true;
 }
+function scheduleFontNoteDismissal() {
+  window.clearTimeout(iconFontNoteTimer);
+  if (!iconFontNote || iconFontNote.hidden) return;
+  iconFontNoteTimer = window.setTimeout(() => {
+    if (!iconFontNote.matches(':focus-within') && !iconFontNote.querySelector('a:hover')) hideIconFontNote();
+  }, 4200);
+}
 function showIconFontNote() {
   if (!iconFontNote) return;
-  window.clearTimeout(iconFontNoteTimer);
   iconFontNote.hidden = false;
-  iconFontNoteTimer = window.setTimeout(() => { iconFontNote.hidden = true; }, 4200);
+  scheduleFontNoteDismissal();
 }
+// Give people time to follow the link without taking focus from the demo.
+iconFontNote?.addEventListener('focusout', scheduleFontNoteDismissal);
+iconFontNote?.querySelector('a')?.addEventListener('pointerleave', scheduleFontNoteDismissal);
 function syncIconStyleToggle() {
   if (!iconStyleToggle || !iconStyleLabel) return;
   const mdi = demo.dataset.icons === 'mdi';
@@ -59,21 +68,19 @@ function closeIconStyleMenu(focus = false) {
 function toggleIconStyleMenu() {
   if (!iconStylePopover || !iconStyleToggle) return;
   const open = iconStylePopover.hidden;
+  if (open) hideIconFontNote();
   iconStylePopover.hidden = !open;
   iconStyleToggle.setAttribute('aria-expanded', String(open));
   if (open) iconChoices.find(choice => choice.getAttribute('aria-checked') === 'true')?.focus({ preventScroll: true });
 }
 function chooseIconStyle(style: 'basic' | 'mdi') {
-  const changed = demo.dataset.icons !== style;
-  if (changed) demo.dataset.icons = style;
-  if (changed && style === 'mdi') showIconFontNote();
+  if (demo.dataset.icons !== style) demo.dataset.icons = style;
+  // Nerd Fonts is already selected on first visit. Allow it to reveal setup too.
+  if (style === 'mdi') showIconFontNote();
   closeIconStyleMenu(true);
 }
 iconChoices.forEach(choice => choice.addEventListener('click', () => chooseIconStyle(choice.dataset.iconChoice as 'basic' | 'mdi')));
-demo.addEventListener('click', event => {
-  if (!(event.target as HTMLElement).closest('[data-setting="icons"]')) return;
-  window.setTimeout(() => { if (demo.dataset.icons === 'mdi') showIconFontNote(); });
-});
+demo.addEventListener('show-icon-note', showIconFontNote);
 document.addEventListener('click', event => {
   if (iconStylePopover && !iconStylePopover.hidden && !iconStyleMenu?.contains(event.target as Node)) closeIconStyleMenu();
 });
@@ -89,7 +96,10 @@ demo.addEventListener('keydown', activate);
 document.querySelector('.hero [href="#demo"]')!.addEventListener('click', activate);
 let inView = false;
 new IntersectionObserver(([entry]) => {
-  if (inView && !entry.isIntersecting && !dialog.open) demo.classList.remove('interactive');
+  if (inView && !entry.isIntersecting && !dialog.open) {
+    demo.classList.remove('interactive');
+    dismissContextMenu(false);
+  }
   inView = entry.isIntersecting;
   demo.toggleAttribute('data-offscreen', !inView);
 }).observe(demo);
@@ -102,6 +112,12 @@ demo.querySelector('.px-pane .page-actions')!.prepend(returnRule);
 let rule: HTMLElement | null = null;
 const initialPage = Number(terminal.dataset.page);
 let page = initialPage;
+let fromOverview = false;
+const views = new Map<number, { control?: HTMLElement; scroll: number }>();
+screen.addEventListener('focusin', event => {
+  const control = event.target as HTMLElement;
+  if (panes[page - 1].contains(control)) views.set(page, { control, scroll: screen.scrollTop });
+});
 
 const proxies = initProxies(demo, updateHints);
 const toolsKey = initTools(demo, showSheet);
@@ -126,6 +142,7 @@ function resetDemo() {
   // Each pane owns its sample data, pending measurements and filters.
   demo.dispatchEvent(new Event('demo-reset'));
   connections.reset();
+  views.clear();
   showPage(initialPage);
   notify(t('演示已重置'));
 }
@@ -144,24 +161,42 @@ function navigate() {
 
 function showPage(number: number, content = true, focus = true) {
   dismissContextMenu(false);
+  const playing = !!demo.querySelector('.tours[data-playing]');
+  const previous = views.get(page);
+  if (previous) previous.scroll = screen.scrollTop;
+  if (number !== page) {
+    const saved = page === 2 ? proxies.leave() : undefined;
+    if (saved && previous) {
+      previous.scroll = saved.scroll;
+      previous.control = saved.from ?? undefined;
+    }
+    returnRule.hidden = true;
+  }
+  fromOverview = false;
   page = number;
   setMenu(!content && !!menu.offsetWidth);
   terminal.dataset.page = String(number);
   jumps.forEach(button => button.setAttribute('aria-pressed',
     String(button.dataset.jump === 'more' ? number > 4 : button.dataset.jump === String(number))));
-  returnRule.hidden = true;
   panes.forEach((pane, i) => { pane.hidden = i !== page - 1; });
   pages.forEach((button, i) => {
     button.setAttribute('aria-pressed', String(i === page - 1));
     button.tabIndex = i === page - 1 ? 0 : -1;
   });
-  screen.scrollTop = 0;
+  if (page === 4) connections.sync();
+  const saved = playing ? undefined : views.get(page);
+  screen.scrollTop = saved?.scroll ?? 0;
   if (!focus) return updateHints();
   if (!content) return pages[page - 1].focus({ preventScroll: true });
+  const control = saved?.control;
+  if (control?.getClientRects().length && !control.matches(':disabled')) {
+    control.focus({ preventScroll: true });
+    return updateHints();
+  }
   if (page === 1) overview.focus();
   if (page === 2) proxies.focus();
   if (page === 3) subscriptions.focus();
-  if (page === 4) { connections.sync(); connections.focus(); }
+  if (page === 4) connections.focus();
   if (page >= 5) {
     const target = panes[page - 1].querySelector<HTMLElement>(
       '.tool-row:not([hidden]) .demo-rule, .demo-log-list, [data-setting="language"]');
@@ -226,6 +261,9 @@ function help() {
     ['f / s', t('定位当前成员或切换排序')],
     [t('订阅卡片'), t('单击选用，Enter 打开设置，m 打开菜单')],
     ['p / v', t('暂停连接列表或切换已关闭的连接')],
+    ['c', t('查看连接')],
+    ['g', t('刷新概览、订阅、规则或设置')],
+    ['PgUp / PgDn', t('列表翻页')],
     ['Ctrl+T', t('切换快捷键提示')],
     ['q', t('退出演示，回到首页')],
   ], [{ label: t('返回') }, {
@@ -241,10 +279,15 @@ function quit() {
   if (dialog.open) restore();
   else document.querySelector<HTMLHeadingElement>('.hero h1')!.focus();
 }
+function openSettings(field: 'version' | 'proxy') {
+  showPage(7, true, false);
+  fromOverview = true;
+  demo.querySelector<HTMLElement>(`[data-setting="${field}"]`)!.focus();
+}
 const actions: Record<string, () => void> = {
-  manage: () => { showPage(7); demo.querySelector<HTMLElement>('[data-setting="version"]')!.focus(); },
+  manage: () => openSettings('version'),
   icons: toggleIconStyleMenu,
-  network: () => { showPage(7); demo.querySelector<HTMLElement>('[data-setting="proxy"]')!.focus(); },
+  network: () => openSettings('proxy'),
   profiles: () => showPage(3),
   proxies: () => {
     const group = overview.group();
@@ -303,7 +346,6 @@ function setExpanded(value: boolean) {
   screen.scrollTop = scrollTop;
   if (value || document.activeElement !== document.getElementById('install')) {
     (activeControl ?? expand).focus({ preventScroll: true });
-    if (!value) demo.classList.add('engaged');
   }
 }
 demo.querySelector('[data-tour-install]')!.addEventListener('click', () => {
@@ -320,8 +362,8 @@ const shortcuts = [
   [t('Enter 控件'), t('↑↓ 卡片'), t('←/Esc 返回'), t('Tab 下一项')],
   proxies.hints,
   subscriptions.hints,
-  [t('Enter 详情'), t('/ 搜索'), t('↑↓ 选择'), t('Esc 导航'), t('Tab 控件'), t('v 已关闭'), t('s 排序'), t('p 暂停'), t('x 核对目标')],
-  [t('/ 搜索'), t('↑↓ 浏览'), t('←/Esc 返回')],
+  connections.hints,
+  ruleHints,
   (current: HTMLElement) => {
     const items = [t('/ 搜索'), t('↑↓ 浏览'), t('Esc 导航'), t('Tab 控件'), t('v 换行')];
     const pause = demo.querySelector<HTMLButtonElement>('[data-pause-logs]')!;
@@ -346,8 +388,8 @@ function updateHints() {
   if (heading) items = [(hovered ? t('单击') : 'Enter') + ' ' + (heading.getAttribute('data-hint') ?? heading.getAttribute('aria-label')), t('Tab 下一项'), t('Esc 返回')];
   else if (navigation) items = menu.offsetWidth && !terminal.classList.contains('menu-open')
     ? [t('Enter 菜单'), t('Tab 控件'), t('1–7 内容'), t('A 关于')] : [t('↑↓ 切页'), t('→/Enter 内容'), t('A 关于')];
-  else if (typeof pageHints === 'function') items = pageHints(current);
-  else items = editing ? [t('Enter 结果'), t('Esc 退出搜索')] : pageHints;
+  else if (editing && page !== 2) items = [t('Enter 结果'), t('Esc 退出搜索')];
+  else items = typeof pageHints === 'function' ? pageHints(current) : pageHints;
   const identity = page + items.join();
   if (identity === previousHints) return;
   previousHints = identity;
@@ -356,7 +398,7 @@ function updateHints() {
     const keys = item.slice(0, split);
     const key = keys === '/' ? keys : keys.split('/')[0];
     const label = item.slice(split + 1);
-    const clickable = ['/', '?', 'o', 't', 'T', 's', 'f', 'v', 'p', 'm', 'x', 'l', 'Esc', 'Enter'].includes(key);
+    const clickable = ['/', '?', '→', 'o', 't', 'T', 's', 'f', 'v', 'p', 'm', 'x', 'l', 'Esc', 'Enter'].includes(key);
     const el = document.createElement(clickable ? 'button' : 'span');
     const badge = document.createElement('kbd');
     badge.textContent = keys;
@@ -371,7 +413,7 @@ function updateHints() {
         const target = document.activeElement as HTMLElement;
         if (key === 'Enter' && target instanceof HTMLButtonElement && !hints.contains(target)) target.click();
         else target.dispatchEvent(new KeyboardEvent('keydown', {
-          key: key === 'Esc' ? 'Escape' : key, bubbles: true, cancelable: true,
+          key: key === 'Esc' ? 'Escape' : key === '→' ? 'ArrowRight' : key, bubbles: true, cancelable: true,
         }));
       });
     }
@@ -379,40 +421,21 @@ function updateHints() {
   }));
   hints.scrollLeft = 0;
 }
-// A pointer focuses on press. Resizing then can move the button before release.
-let resizePreview: Animation | undefined;
 quiet.addEventListener('change', () => {
   if (!quiet.matches) return;
-  resizePreview?.cancel();
   zoom?.cancel();
   if (dialog.hasAttribute('data-closing')) dialog.close();
 });
-function setEngaged(active: boolean) {
-  if (demo.classList.contains('engaged') === active) return;
-  const width = terminal.getBoundingClientRect().width;
-  resizePreview?.cancel();
-  demo.classList.toggle('engaged', active);
-  if (quiet.matches || dialog.open || !terminal.clientWidth) return;
-  // Only interpolate the difference. Scroll-driven scale stays independent.
-  const ratio = width / terminal.getBoundingClientRect().width;
-  if (Math.abs(1 - ratio) > .001) {
-    resizePreview = terminal.animate([{ transform: `scale(${ratio})` }, { transform: 'none' }],
-      { duration: 240, easing: settle });
-  }
-}
-function engage() {
-  setEngaged(demo.contains(document.activeElement));
-  updateHints();
+// Read :hover after the browser has updated the heading's pointer state.
+function updateHeadingHints() {
+  requestAnimationFrame(updateHints);
 }
 for (const heading of demo.querySelectorAll('button.ov-heading')) {
-  heading.addEventListener('pointerenter', updateHints);
-  heading.addEventListener('pointerleave', updateHints);
+  heading.addEventListener('pointerenter', updateHeadingHints);
+  heading.addEventListener('pointerleave', updateHeadingHints);
 }
 demo.addEventListener('focusin', updateHints);
-demo.addEventListener('click', engage);
-demo.addEventListener('focusout', event => {
-  if (!demo.contains(event.relatedTarget as Node | null)) setEngaged(false);
-});
+demo.addEventListener('click', updateHints);
 updateHints();
 
 function handleKey(event: KeyboardEvent): boolean {
@@ -428,6 +451,11 @@ function handleKey(event: KeyboardEvent): boolean {
   if (key === 'Tab' && target === demo) return false;
   const editing = target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
   const inMenu = terminal.classList.contains('menu-open');
+  if (key === 'Escape' && iconFontNote?.contains(target)) {
+    hideIconFontNote();
+    iconStyleToggle?.focus({ preventScroll: true });
+    return true;
+  }
   if (iconStylePopover && !iconStylePopover.hidden && iconStyleMenu?.contains(target)) {
     if (key === 'Escape') { closeIconStyleMenu(true); return true; }
     const index = iconChoices.indexOf(target as HTMLButtonElement);
@@ -445,21 +473,46 @@ function handleKey(event: KeyboardEvent): boolean {
     if (/^[1-7]$/.test(key)) { showPage(Number(key)); return true; }
     if (key === '?') { help(); return true; }
     if (key === 'q') { quit(); return true; }
-    if (key === 'Backspace' && !returnRule.hidden) { returnRule.click(); return true; }
-    if (inMenu && key === 'Escape') { toggleMenu(); return true; }
-    if (target === demo || target.closest('.sections, .menu-toggle')) {
+    // The hero links to the demo root. Keep its quick search available.
+    if (inMenu || (target === demo && key !== '/') || target.closest('.sections, .menu-toggle')) {
       if (key.toLowerCase() === 'a' || (key === 'Enter' && target.matches('.app-name'))) { about(); return true; }
-      if (key === 'Tab' && !event.shiftKey && target !== demo) { showPage(page); return true; }
+      if (inMenu && ['Escape', 'ArrowLeft', 'h'].includes(key)) { toggleMenu(); return true; }
+      if (key === 'Tab' && (inMenu || (!event.shiftKey && target !== demo))) { showPage(page); return true; }
       const step = key === 'ArrowDown' || key === 'j' ? 1 : key === 'ArrowUp' || key === 'k' ? -1 : 0;
-      if (step) {
-        showPage((page - 1 + step + pages.length) % pages.length + 1, false);
+      if (step || key === 'Home' || key === 'End') {
+        if (menu.offsetWidth && !inMenu) toggleMenu();
+        else {
+          const next = key === 'Home' ? 1 : key === 'End' ? pages.length : page + step;
+          showPage(Math.min(pages.length, Math.max(1, next)), false);
+        }
         return true;
       }
-      if (key === 'Enter' || key === 'ArrowRight' || key === 'l') {
+      if (['Enter', ' ', 'ArrowRight', 'l'].includes(key)) {
         if (menu.offsetWidth && !inMenu) toggleMenu();
         else showPage(page);
         return true;
       }
+      return inMenu && key !== 'Tab';
+    }
+    if (key === 'Backspace' && !returnRule.hidden) { returnRule.click(); return true; }
+    if (target.closest('.modes')) {
+      const direction = key === 'ArrowLeft' || key === 'h' ? -1 : key === 'ArrowRight' || key === 'l' ? 1 : 0;
+      if (direction) {
+        const buttons = [...target.closest('.modes')!.querySelectorAll<HTMLButtonElement>('button:enabled')];
+        const index = buttons.indexOf(target as HTMLButtonElement);
+        buttons[(index + direction + buttons.length) % buttons.length]?.focus();
+        return true;
+      }
+    }
+    if (key === 'c') { showPage(4); return true; }
+    if (key === 'g' && [1, 3, 5, 7].includes(page)) {
+      if (!event.repeat) {
+        if (page === 5 || page === 7) toolsKey(page, event);
+        else if (page === 3) subscriptions.sync();
+        else sync();
+        notify(t('已刷新示例数据'));
+      }
+      return true;
     }
   }
   if (page === 1 && overview.key(event)) return true;
@@ -468,14 +521,18 @@ function handleKey(event: KeyboardEvent): boolean {
   if (page === 4 && connections.key(event)) return true;
   if (page >= 5 && toolsKey(page, event)) return true;
   if (editing) return false;
-  if (key === 'Escape' && dialog.open) { restore(); return true; }
-  if (key === 'Escape' || key === 'ArrowLeft') { navigate(); return true; }
+  if (key === 'Escape' && dialog.open && !fromOverview) { restore(); return true; }
+  if (key === 'Escape' || key === 'ArrowLeft' || key === 'h') {
+    if (fromOverview) showPage(1);
+    else navigate();
+    return true;
+  }
   return false;
 }
 demo.addEventListener('keydown', event => {
   if (handleKey(event)) {
     event.preventDefault();
-    engage();
+    updateHints();
   }
 });
 
@@ -490,7 +547,7 @@ if (restored) {
 
 const tourFocus = initTours({
   refresh: sync, resetProxies: proxies.reset, resetConnections: connections.reset,
-  chooseProfile: subscriptions.choose,
+
   chooseProxy: name => proxies.choose('PROXY', name), controlMeasurement: proxies.controlMeasurement,
   showSelection: overview.showSelection, resetDemo,
 });

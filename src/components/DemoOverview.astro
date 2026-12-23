@@ -41,7 +41,9 @@ const sites = [
         <div class="ov-pair profile-info">
           <b data-subtitle></b>
           <span class="dim" data-source></span>
-          <span class="dim" data-age></span>
+          <span class="profile-stamp"><span class="dim" data-age></span>
+            <button type="button" data-refresh-profile aria-label={t('更新当前订阅')} title={t('更新当前订阅')} data-glyph>↻</button>
+          </span>
         </div>
         <div class="ov-pair"><span data-usage></span><span data-expires></span></div>
         <progress max="100" aria-label={t('已用流量')}></progress>
@@ -75,12 +77,15 @@ const sites = [
       <div class="routing">
         <DemoModes />
         <div class="group-info">
-          <button type="button" data-action="group" aria-haspopup="dialog" aria-expanded="false">AUTO</button>
+          <button type="button" data-action="group" aria-haspopup="menu" aria-expanded="false">AUTO</button>
           <span class="group-choice" role="group" aria-label={t('组内选择')}><button type="button" data-action="member" popovertarget="route-members" aria-haspopup="listbox" title={t('切换成员')} hidden></button><span data-route-via></span><b data-node></b></span>
         </div>
         <div id="route-members" popover="auto">
-          <input type="text" role="combobox" aria-label={t('搜索组内节点')} placeholder={t('搜索组内节点…')} autocomplete="off"
-            aria-controls="route-options" aria-autocomplete="list" aria-expanded="true" />
+          <div class="member-search">
+            <input type="text" role="combobox" aria-label={t('搜索组内节点')} placeholder={t('搜索组内节点…')} autocomplete="off"
+              aria-controls="route-options" aria-autocomplete="list" aria-expanded="true" />
+            <button type="button" data-clear-search aria-label={t('清空搜索')} tabindex="-1" data-glyph>x</button>
+          </div>
           <div id="route-options" role="listbox" aria-label={t('组内成员')}></div>
           <span class="dim" role="status" hidden></span>
         </div>
@@ -157,26 +162,13 @@ const sites = [
   [data-inline-name] { margin-right: auto; }
   [data-subtitle] { display: none; }
   [data-source], [data-subtitle] { overflow: hidden; text-overflow: ellipsis; }
-  [data-age] { flex: none; }
+  .profile-stamp { flex: none; display: inline-flex; align-items: center; gap: .5ch; }
+  [data-refresh-profile] { width: 3ch; color: var(--accent); }
   .quota progress { display: block; width: 100%; margin-top: calc(.5 * var(--row)); }
   .network {
-    --rail: #444c54;
-    --active-rail: #528ac3;
-    --rail-hover: #4f5f6d;
-    --active-rail-hover: #5b94d6;
-    --active-thumb: #f8fbff;
-    --disabled-thumb: #7b8896;
     display: grid; grid-template-columns: 1fr 1.2fr max-content; gap: 0 1ch;
     align-items: center; align-content: space-between; flex: 1; white-space: nowrap;
     margin-top: var(--row);
-  }
-  :global([data-theme='light']) .network {
-    --rail: #ccd5dd;
-    --active-rail: #6ba6d4;
-    --rail-hover: #d4e1ea;
-    --active-rail-hover: #509aca;
-    --active-thumb: var(--fg);
-    --disabled-thumb: #697885;
   }
   .network-row {
     display: grid;
@@ -184,17 +176,6 @@ const sites = [
     grid-column: 1 / -1;
     align-items: center;
   }
-  .network [role=switch] {
-    display: flex; justify-self: end; align-items: center; width: 5ch; height: .85em;
-    border-radius: 1em; padding: 0; background: var(--rail); color: var(--fg);
-  }
-  .network [role=switch]::before { content: ''; width: .85em; height: 100%; border-radius: 50%; background: currentColor; }
-  .network [role=switch][aria-checked=true] { justify-content: end; background: var(--active-rail); color: var(--active-thumb); }
-  @media (hover: hover) {
-    .network [role=switch]:enabled:hover { background: var(--rail-hover); color: var(--title); }
-    .network [role=switch][aria-checked=true]:enabled:hover { background: var(--active-rail-hover); color: var(--active-thumb); }
-  }
-  .network [role=switch]:disabled { background: var(--rail); color: var(--disabled-thumb); cursor: default; }
   :global(.demo[data-tun=true][data-running=true]) #demo-tun-status { color: var(--success); }
   .probe-actions { position: relative; display: flex; gap: 1ch; }
   .probe-actions button { min-width: 4ch; }
@@ -244,30 +225,29 @@ const sites = [
   .routing :global(.modes [aria-pressed=true]) { font-weight: bold; }
   .group-info { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1ch; }
   .group-choice::before { content: '→ '; color: var(--muted); }
-  :global(.demo[data-icons=basic]) .group-info button:enabled::after { content: ' ▾'; color: var(--accent); }
-  :global(.demo[data-icons=basic]) .group-info button:enabled[aria-expanded=true]::after,
-  :global(.demo[data-icons=basic]) .group-info:has(+ #route-members:popover-open) [data-action=member]::after { content: ' ▴'; }
+
   #route-members {
     position: fixed; inset: auto; margin: 0; padding: 0; box-sizing: border-box;
     width: min(35ch, 100vw - 2rem); border: 1px solid var(--border); border-radius: .45em;
     background: var(--raised); color: var(--fg); text-align: left; box-shadow: 0 6px 20px #0003;
   }
   #route-members:popover-open { display: flex; flex-direction: column; }
-  #route-members input {
-    width: 100%; padding: .4em 1ch; color: inherit; background: var(--panel);
-    border: 0; border-bottom: 1px solid var(--border);
+  .member-search {
+    display: flex; align-items: center; background: var(--panel); padding-inline-end: .5ch;
+    border-bottom: 1px solid var(--border);
   }
+  #route-members input { flex: 1; min-width: 0; padding: .4em 1ch; color: inherit; background: transparent; border: 0; }
   #route-members input::placeholder { color: var(--muted); }
   #route-options { overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
   #route-members span, #route-options :global([role=option]) { display: block; padding: .28em 1ch; }
   #route-options :global([role=option]) {
     display: grid; grid-template-columns: 1ch 1fr auto 1ch; gap: 1ch; align-items: center; cursor: pointer;
   }
-  #route-options :global([role=option]::before), #route-options :global([role=option]::after) { content: ''; }
+  #route-options :global([role=option]::before) { content: ''; }
   #route-options :global([role=option]:hover) { background: var(--hover); }
   #route-options :global(.active) { background: var(--selected); }
   #route-options :global(.active::before) { content: '›'; color: var(--focus); }
-  #route-options :global([aria-selected=true]::after) { content: '✓'; color: var(--accent); }
+  #route-options :global(.demo-symbol) { color: var(--accent); }
   #route-options :global(small) { font-size: inherit; color: var(--muted); }
   [data-route-via] { color: var(--muted); }
   /* Three heading rows, three nine-row pairs and two gutters. */
@@ -298,7 +278,7 @@ const sites = [
   }
   @container (width < 440px) {
     .network { grid-template-columns: max-content 1fr max-content; }
-    .network-status { text-align: center; }
+    .network-status { text-align: center; white-space: normal; }
     .routing :global(.modes button) { padding-inline: 1ch; }
     .ov-card { padding-inline: 1.5ch; }
     .ip-info, .probes { font-size: .95em; }
@@ -306,7 +286,7 @@ const sites = [
   @container (width < 345px) {
     .ov-heading:lang(en), .ov-heading:lang(en) button { letter-spacing: normal; }
     .ov-heading:lang(en) [data-core-stopped] { display: none; }
-    .network:lang(en) { column-gap: .5ch; }
+    .network:lang(en) { column-gap: .5ch; font-size: .93em; }
     .network-status:lang(en) { font-size: .94em; white-space: normal; }
   }
   /* Single-column TUI with fewer than 24 body rows, after the three-row heading. */
@@ -329,6 +309,8 @@ const sites = [
     button.ov-heading, .ov-heading button, [data-action=core], .routing button { min-height: 44px; }
     [data-action=core] { min-width: 64px; }
     .probe-actions button { min-width: 44px; }
+    [data-refresh-profile] { position: relative; }
+    [data-refresh-profile]::after { content: ''; position: absolute; inset: -8px 0 -8px -10px; }
     #route-options :global([role=option]) { min-height: 44px; }
     #route-members input { font-size: 16px; }
   }

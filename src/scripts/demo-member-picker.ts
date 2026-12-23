@@ -1,3 +1,4 @@
+import { symbol } from './demo-icons';
 import { t } from '../i18n/client';
 import type { initProxies } from './demo-proxies';
 
@@ -58,16 +59,21 @@ export function initMemberPicker(trigger: HTMLButtonElement, popup: HTMLElement,
       const delay = document.createElement('small');
       delay.textContent = item.ms ? item.ms + 'ms' : '';
       row.append(item.name, delay);
+      if (item.current) row.append(symbol('✓'));
       row.addEventListener('click', () => choose(i));
       return row;
     }));
     position();
     highlight(results.findIndex(item => item.current));
   }
+  // The deferred toggle event may arrive after the first keystroke.
+  popup.addEventListener('beforetoggle', event => {
+    if (event.newState !== 'open') return;
+    group = trigger.dataset.group!;
+    input.value = '';
+  });
   popup.addEventListener('toggle', () => {
     if (opened()) {
-      group = trigger.dataset.group!;
-      input.value = '';
       filter();
       input.focus({ preventScroll: true });
       window.addEventListener('resize', position);

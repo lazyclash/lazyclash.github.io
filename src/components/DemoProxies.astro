@@ -24,7 +24,7 @@ const groups = [
   <div class="page-heading">
     <b>{t('代理')}</b>
     <div class="page-actions">
-      <button type="button" data-px="back" hidden>{t('‹ 代理组')}</button>
+      <button type="button" data-px="back" hidden>{t('← 代理组')}</button>
       <button type="button" data-px="fold" hidden>{t('全部收起')}</button>
       <DemoModes />
       <button type="button" data-px="providers">{t('代理集合')}</button>
@@ -33,7 +33,7 @@ const groups = [
   <div class="px-search" hidden>
     <input type="search" aria-label={t('搜索代理组或节点')} placeholder={t('搜索代理组或节点…')} autocomplete="off" />
     <span></span>
-    <button type="button" data-px="dismiss" aria-label={t('清空搜索')} data-glyph>×</button>
+    <button type="button" data-px="dismiss" aria-label={t('清空搜索')} data-clear-search data-glyph>x</button>
   </div>
   {profiles.map((names, index) => {
     const choices = [

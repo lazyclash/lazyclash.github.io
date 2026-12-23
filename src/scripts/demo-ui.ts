@@ -1,4 +1,5 @@
 import { t } from '../i18n/client';
+import { symbol, type Mark } from './demo-icons';
 import { firstLake } from './first-lake';
 // Shared by the seven panes of the single, local-only terminal preview.
 export const demo = document.querySelector<HTMLElement>('#demo')!;
@@ -13,6 +14,7 @@ const contextMenu = demo.querySelector<HTMLElement>('.demo-context-menu')!;
 // Sheets cover the console. Playback, results and window controls stay reachable.
 const covered = [workspace, shortcuts, touchNav, ...demo.querySelectorAll<HTMLElement>('.tools [data-action=help]')];
 let returnTo: HTMLElement | null;
+let inspectingConnection = false;
 let timer: number;
 
 export function notify(text: string, duration = 2200) {
@@ -31,6 +33,7 @@ export type SheetBody = string | [label: string, value: string, emphasize?: bool
 type Action = { label: string; key?: string; run?: () => void; danger?: boolean };
 
 export type ContextAction = {
+  icon?: Mark;
   label: string;
   run?: () => void;
   danger?: boolean;
@@ -39,6 +42,11 @@ export type ContextAction = {
 };
 
 let contextReturnTo: HTMLElement | null = null;
+let menuAnchor: { element: HTMLElement; top: number } | undefined;
+
+function workspaceTop(element: HTMLElement) {
+  return element.getBoundingClientRect().top - workspace.getBoundingClientRect().top;
+}
 
 function closeContextMenu(focus = true) {
   if (contextMenu.hidden) return;
@@ -47,6 +55,7 @@ function closeContextMenu(focus = true) {
   contextMenu.removeAttribute('aria-activedescendant');
   const target = contextReturnTo;
   contextReturnTo = null;
+  menuAnchor = undefined;
   if (target?.matches('[aria-haspopup][aria-expanded]')) target.ariaExpanded = 'false';
   if (focus && target?.isConnected) target.focus({ preventScroll: true });
 }
@@ -59,6 +68,15 @@ function focusContextItem(index: number) {
   const next = index < -100 ? 0 : index > 100 ? items.length - 1 :
     (current < 0 ? 0 : (current + index + items.length) % items.length);
   items[next].focus({ preventScroll: true });
+  revealMenuItem(items[next]);
+}
+
+function revealMenuItem(item: HTMLElement) {
+  const top = item.offsetTop;
+  if (top < contextMenu.scrollTop) contextMenu.scrollTop = top;
+  else if (top + item.offsetHeight > contextMenu.scrollTop + contextMenu.clientHeight) {
+    contextMenu.scrollTop = top + item.offsetHeight - contextMenu.clientHeight;
+  }
 }
 
 function placeContextMenu(x: number, y: number) {
@@ -80,16 +98,22 @@ export function showContextMenu(actions: ContextAction[], position: { x: number;
   if (!overlay.hidden) closeSheet();
   const anchor = typeof position === 'object' && 'nodeType' in position ? position as HTMLElement : null;
   contextReturnTo = returnTo ?? anchor ?? document.activeElement as HTMLElement;
+  const trigger = anchor ?? contextReturnTo;
+  menuAnchor = { element: trigger, top: workspaceTop(trigger) };
   if (contextReturnTo?.matches('[aria-haspopup][aria-expanded]')) contextReturnTo.ariaExpanded = 'true';
   const buttons = actions.map((action, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.role = 'menuitem';
     button.textContent = action.label;
+    if (action.icon) button.prepend(symbol(action.icon));
     button.setAttribute('aria-label', action.label);
     if (action.disabled) button.disabled = true;
     if (action.danger) button.dataset.danger = '';
-    if (action.checked) button.setAttribute('aria-checked', 'true');
+    if (action.checked) {
+      button.setAttribute('aria-checked', 'true');
+      button.append(symbol('✓'));
+    }
     button.addEventListener('click', () => {
       if (button.disabled) return;
       closeContextMenu();
@@ -106,11 +130,19 @@ export function showContextMenu(actions: ContextAction[], position: { x: number;
   contextMenu.setAttribute('aria-label', t('上下文菜单'));
   const point = anchor ? (() => {
     const rect = anchor.getBoundingClientRect();
+    if (anchor.matches('[data-action=group]')) {
+      const bounds = demo.querySelector('.console')!.getBoundingClientRect();
+      const above = rect.bottom + contextMenu.offsetHeight > bounds.bottom && rect.top - bounds.top >= contextMenu.offsetHeight;
+      return { x: Math.min(rect.left, bounds.right - contextMenu.offsetWidth - 4),
+        y: above ? rect.top - contextMenu.offsetHeight : rect.bottom };
+    }
     return { x: rect.right, y: rect.top };
   })() : position as { x: number; y: number };
   placeContextMenu(point.x, point.y);
-  const first = buttons.find(button => !button.disabled);
+  const first = buttons.find(button => button.hasAttribute('aria-checked') && !button.disabled)
+    ?? buttons.find(button => !button.disabled);
   first?.focus({ preventScroll: true });
+  if (first) revealMenuItem(first);
 }
 
 export function dismissContextMenu(focus = true) {
@@ -131,6 +163,7 @@ function closeSheet() {
 }
 
 export function showSheet(title: string, body: SheetBody, actions: Action[] = [{ label: t('返回') }], onboarding = false) {
+  inspectingConnection = false;
   closeContextMenu(false);
   if (overlay.hidden) {
     returnTo = document.activeElement as HTMLElement;
@@ -178,6 +211,11 @@ export function showSheet(title: string, body: SheetBody, actions: Action[] = [{
   if (!onboarding) sheet.scrollIntoView({ block: 'nearest' });
 }
 
+export function showConnectionDetails(body: SheetBody, actions: Action[]) {
+  showSheet(t('连接详情'), body, actions);
+  inspectingConnection = true;
+}
+
 export function dismissSheet() {
   if (!overlay.hidden) closeSheet();
 }
@@ -187,6 +225,27 @@ overlay.addEventListener('keydown', event => {
   event.stopPropagation();
   if (event.defaultPrevented) return;
   const { key } = event;
+  if (inspectingConnection) {
+    if (['Escape', 'ArrowLeft', 'h', 'q'].includes(key)) {
+      event.preventDefault();
+      closeSheet();
+      return;
+    }
+    if (key === 'ArrowRight' || (event.repeat && (key === 'Enter' || key === ' '))) {
+      event.preventDefault();
+      return;
+    }
+    const body = overlay.querySelector('.sheet-body')!;
+    const steps: Record<string, number> = {
+      j: 32, k: -32, Home: -body.scrollHeight, End: body.scrollHeight,
+      PageUp: -body.clientHeight, PageDown: body.clientHeight,
+    };
+    if (Object.hasOwn(steps, key)) {
+      event.preventDefault();
+      body.scrollTop += steps[key];
+      return;
+    }
+  }
   const shortcut = [...overlay.querySelectorAll<HTMLButtonElement>('button[data-key]')].find(button => button.dataset.key === key.toLowerCase());
   if (shortcut && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
@@ -215,7 +274,7 @@ overlay.addEventListener('keydown', event => {
 contextMenu.addEventListener('keydown', event => {
   event.stopPropagation();
   if (event.key === 'Escape' || event.key === 'Tab') {
-    event.preventDefault();
+    if (event.key !== 'Tab' || !contextReturnTo?.matches('[data-action=group]')) event.preventDefault();
     closeContextMenu();
     return;
   }
@@ -242,10 +301,21 @@ demo.addEventListener('contextmenu', event => {
   event.preventDefault();
 });
 document.addEventListener('pointerdown', event => {
-  if (!contextMenu.hidden && !contextMenu.contains(event.target as Node)) closeContextMenu();
+  const target = event.target as Node;
+  if (contextReturnTo?.matches('[data-action=group]') && contextReturnTo.contains(target)) return;
+  if (!contextMenu.hidden && !contextMenu.contains(target)) closeContextMenu();
 });
 window.addEventListener('resize', () => { if (!contextMenu.hidden) closeContextMenu(false); });
-window.addEventListener('scroll', () => { if (!contextMenu.hidden) closeContextMenu(false); }, true);
+// The menu moves with the terminal, including the last frames of the jump to
+// #demo. Only scrolling the trigger's own list separates it from the menu.
+workspace.addEventListener('scroll', event => {
+  // A queued scroll after keyboard focus, or a following log stream, can
+  // fire after the menu opened without moving its trigger.
+  if (menuAnchor && event.target instanceof Element && event.target.contains(menuAnchor.element)
+    && Math.abs(workspaceTop(menuAnchor.element) - menuAnchor.top) > 1) {
+    closeContextMenu();
+  }
+}, true);
 
 demo.addEventListener('demo-message', event => notify((event as CustomEvent<string>).detail));
 demo.addEventListener('demo-sheet', event => {

@@ -12,6 +12,24 @@ function icon(code: number, variant = '') {
   return svg;
 }
 
+// Decorative symbols never become part of a translated label or menu value.
+export type Mark = keyof typeof glyphs;
+export function symbol(mark: Mark) {
+  const slot = document.createElement('i');
+  slot.className = 'demo-symbol';
+  slot.setAttribute('aria-hidden', 'true');
+  slot.dataset.basic = mark;
+  slot.append(icon(glyphs[mark]));
+  return slot;
+}
+
+export function loading(el: HTMLElement) {
+  const spinner = document.createElement('i');
+  spinner.className = 'demo-spinner';
+  spinner.setAttribute('aria-hidden', 'true');
+  el.replaceChildren(spinner);
+}
+
 // Only call this for known UI slots. Names, logs and measured values stay text.
 type GlyphOptions = { prefix?: string; suffix?: string; mark?: keyof typeof glyphs };
 export function glyph(el: Element, value: string, options: GlyphOptions = {}) {
@@ -28,8 +46,12 @@ export function glyph(el: Element, value: string, options: GlyphOptions = {}) {
   el.replaceChildren(prefix, basic, icon(code), suffix);
 }
 
-export function selectArrows(button: HTMLButtonElement) {
-  button.append(icon(glyphs['select-down'], 'mdi-closed'), icon(glyphs['select-up'], 'mdi-open'));
+export function selectArrows(el: Element) {
+  const arrows = document.createElement('i');
+  arrows.className = 'select-arrows';
+  arrows.setAttribute('aria-hidden', 'true');
+  arrows.append(icon(glyphs['select-down'], 'mdi-closed'), icon(glyphs['select-up'], 'mdi-open'));
+  el.append(arrows);
 }
 
 export function status(el: Element, mark: '●' | '○' | '◌', text: string) {
@@ -48,11 +70,24 @@ export function initIcons(terminal: HTMLElement) {
     title.prepend(icon(cards[title.dataset.cardIcon as keyof typeof cards], 'card-icon'));
   }
   for (const el of terminal.querySelectorAll('[data-glyph]')) glyph(el, el.textContent!.trim());
-  for (const link of terminal.querySelectorAll('.ov-heading [data-glyph]')) {
-    link.append(icon(glyphs['❯❯'], 'double'));
+  for (const button of terminal.querySelectorAll('[data-px=providers], [data-collections]')) {
+    button.prepend(symbol('▦'));
+  }
+  for (const select of terminal.querySelectorAll('.tool-pane select')) {
+    const picker = document.createElement('span');
+    picker.className = 'tool-select';
+    select.before(picker);
+    picker.append(select);
+    selectArrows(picker);
+  }
+  for (const search of terminal.querySelectorAll('.tool-search, .member-search')) {
+    const input = search.querySelector('input')!;
+    search.querySelector('[data-clear-search]')!.addEventListener('click', () => {
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      input.focus();
+    });
   }
   const hints = terminal.querySelector('[data-setting=hints] > span')!;
   glyph(hints, 'ⓘ', { prefix: hints.textContent!.slice(0, -1) });
-  const desktop = terminal.querySelector('#demo-desktop-status')!;
-  desktop.prepend(icon(glyphs['⊘']));
 }

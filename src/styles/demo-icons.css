@@ -8,13 +8,25 @@
   pointer-events: none;
   flex: none;
 }
-.demo .basic-glyph { font-style: normal; pointer-events: none; }
-.demo[data-icons=basic] :is(.mdi, [data-adjust]),
+.demo :is(.basic-glyph, .demo-symbol, .select-arrows, .demo-spinner) { font-style: normal; pointer-events: none; }
+.demo[data-icons=basic] .demo-symbol::before { content: attr(data-basic); }
+.demo[data-icons=basic] .network-status:not([data-waiting]) { visibility: hidden; }
+.demo[data-icons=basic] .mdi,
 .demo[data-icons=mdi] .basic-glyph,
 .demo [aria-pressed=true] .mdi-idle,
-.demo [aria-pressed=false] .mdi-selected,
-.demo .ov-heading:not(:focus-visible) .double,
-.demo .ov-heading:focus-visible [data-glyph] .mdi:not(.double) { display: none; }
+.demo [aria-pressed=false] .mdi-selected { display: none; }
+.demo :is([data-collections], [data-px=providers]) .demo-symbol { margin-inline-end: .7ch; }
+
+.demo .demo-spinner::before { content: '⠋'; }
+@media (prefers-reduced-motion: no-preference) {
+  .demo .demo-spinner::before { animation: demo-probe .8s steps(1) infinite; }
+  .demo:has(.tour-pause.paused) .demo-spinner::before { animation-play-state: paused; }
+}
+@keyframes demo-probe {
+  0% { content: '⠋'; } 10% { content: '⠙'; } 20% { content: '⠹'; } 30% { content: '⠸'; }
+  40% { content: '⠼'; } 50% { content: '⠴'; } 60% { content: '⠦'; } 70% { content: '⠧'; }
+  80% { content: '⠇'; } 90% { content: '⠏'; }
+}
 
 .demo[data-icons=mdi] .sections [data-page] span {
   display: flex;
@@ -28,24 +40,49 @@
 .demo[data-icons=mdi] .core-label::before { content: none; }
 .demo[data-running=true] .core-label .mdi { color: var(--success); }
 .demo .network-name { display: flex; align-items: center; }
-@container terminal-body (width >= 380px) {
-  .demo[data-icons=mdi] .network-row { position: relative; }
-  .demo[data-icons=mdi] .network-name { padding-inline-start: 3ch; }
-  .demo .network-status .mdi { position: absolute; inset-inline-start: 0; top: 50%; translate: 0 -50%; }
-}
-.demo .group-info .mdi { margin-inline-start: .5ch; color: var(--accent); }
-.demo .group-info .mdi-open { display: none; }
-.demo[data-icons=mdi] .group-info button[aria-expanded=true],
-.demo[data-icons=mdi] .group-info:has(+ #route-members:popover-open) [data-action=member] {
-  .mdi-open { display: inline; }
-  .mdi-closed { display: none; }
+.demo .select-arrows { margin-inline-start: .5ch; color: var(--accent); }
+.demo .select-arrows .mdi-open { display: none; }
+.demo[data-icons=basic] .select-arrows::before { content: '▾'; }
+:is(button[aria-expanded=true], .group-info:has(+ #route-members:popover-open) [data-action=member], .tool-select:has(select:open)) .select-arrows {
+  .demo[data-icons=mdi] & .mdi-closed { display: none; }
+  .demo[data-icons=mdi] & .mdi-open { display: inline; }
+  .demo[data-icons=basic] &::before { content: '▴'; }
 }
 .demo [data-adjust] { margin-inline-start: .5ch; width: 3ch; color: var(--accent); }
 .demo .sheet-body a { color: var(--accent); text-decoration: underline; }
 @container terminal-body (width < 380px) {
-  .demo .network-status .mdi, .demo [data-adjust], .demo .compact .card-icon { display: none; }
+  .demo .compact .card-icon { display: none; }
 }
 @media (pointer: coarse) {
-  /* Keep the whole row as the existing switch target on touch screens. */
-  .demo [data-adjust] { display: none; }
+  /* Keep the gear above the switch's extended touch target. */
+  .demo [data-adjust] { position: relative; z-index: 1; min-width: 32px; min-height: 44px; }
 }
+
+/* The settings page and overview share the same terminal switch. */
+.demo {
+  --rail: #444c54;
+  --active-rail: #528ac3;
+  --rail-hover: #4f5f6d;
+  --active-rail-hover: #5b94d6;
+  --active-thumb: #f8fbff;
+  --disabled-thumb: #7b8896;
+}
+[data-theme='light'] .demo {
+  --rail: #ccd5dd;
+  --active-rail: #6ba6d4;
+  --rail-hover: #d4e1ea;
+  --active-rail-hover: #509aca;
+  --active-thumb: var(--fg);
+  --disabled-thumb: #697885;
+}
+.demo :is(.network [role=switch], .switch-rail) {
+  display: flex; justify-self: end; align-items: center; width: 5ch; height: .85em;
+  border-radius: 1em; padding: 0; background: var(--rail); color: var(--fg);
+}
+.demo :is(.network [role=switch], .switch-rail)::before { content: ''; width: .85em; height: 100%; border-radius: 50%; background: currentColor; }
+.demo :is(.network [aria-checked=true], .switch-rail[data-on], .setting-switch[aria-checked=true] .switch-rail) { justify-content: end; background: var(--active-rail); color: var(--active-thumb); }
+@media (hover: hover) {
+  .demo :is(.network [role=switch]:enabled:hover, .setting-switch:enabled:hover .switch-rail) { background: var(--rail-hover); color: var(--title); }
+  .demo :is(.network [aria-checked=true]:enabled:hover, .setting-switch[aria-checked=true]:enabled:hover .switch-rail) { background: var(--active-rail-hover); color: var(--active-thumb); }
+}
+.demo :is(.network [role=switch]:disabled, .setting-switch:disabled .switch-rail) { background: var(--rail); color: var(--disabled-thumb); cursor: default; }

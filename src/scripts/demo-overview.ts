@@ -1,6 +1,6 @@
-import { glyph, selectArrows, status } from './demo-icons';
+import { glyph, loading, selectArrows, status } from './demo-icons';
 import { t } from '../i18n/client';
-import { demo, notify, showContextMenu, showSheet, type ContextAction } from './demo-ui';
+import { demo, dismissContextMenu, notify, showContextMenu, showSheet, type ContextAction } from './demo-ui';
 import type { initProxies } from './demo-proxies';
 import { initMemberPicker } from './demo-member-picker';
 
@@ -96,13 +96,15 @@ export function initOverview(sync: () => void, proxies: Pick<ReturnType<typeof i
     pane.querySelector<HTMLElement>('[data-core-stopped]')!.hidden = !stopped;
     // This preview stays in the TUI. The prompt hook hasn't applied the request yet.
     const pending = demo.dataset.proxy === 'true';
-    shell.disabled = stopped && !pending;
+    shellState.toggleAttribute('data-waiting', pending);
     if (pending) glyph(shellState, '◌', { suffix: t('◌ 退出后开启').slice(1) });
-    else status(shellState, '○', t('已关闭'));
+    else shellState.textContent = t('已关闭');
     shell.setAttribute('aria-checked', String(pending));
     const tunOn = demo.dataset.tun === 'true';
     tun.setAttribute('aria-checked', String(tunOn));
-    status(tunState, tunOn ? stopped ? '◌' : '●' : '○', tunOn ? stopped ? t('启动时开启') : t('已开启') : t('已关闭'));
+    tunState.toggleAttribute('data-waiting', tunOn && stopped);
+    if (tunOn && stopped) status(tunState, '◌', t('启动时开启'));
+    else tunState.textContent = tunOn ? t('已开启') : t('已关闭');
     for (const button of modes) {
       button.setAttribute('aria-pressed', String(button.dataset.mode === demo.dataset.mode));
       button.disabled = stopped && !pane.contains(button);
@@ -125,6 +127,16 @@ export function initOverview(sync: () => void, proxies: Pick<ReturnType<typeof i
     sync();
   }
   function toggleProxy() {
+    if (demo.dataset.running === 'false' && demo.dataset.proxy !== 'true') {
+      showSheet(t('启动内核并开启终端代理？'), t('仅在示例中启动 Mihomo，退出后为当前终端开启代理。'), [
+        { label: t('取消') },
+        { label: t('启动并开启'), run: () => {
+          toggleCore();
+          toggleProxy();
+        } },
+      ]);
+      return;
+    }
     demo.dataset.proxy = String(demo.dataset.proxy !== 'true');
     update();
     notify(demo.dataset.proxy === 'true' ? t('退出后在当前终端开启代理') : t('已撤销开启请求'));
@@ -148,20 +160,22 @@ export function initOverview(sync: () => void, proxies: Pick<ReturnType<typeof i
     demo.dataset.mode = button.dataset.mode;
     sync();
   }));
-  group.addEventListener('click', () => showSheet(t('查看分组'), t('查看分组不会切换节点。'), [
-    { label: t('返回') },
-    ...['AUTO', 'PROXY', t('办公'), t('负载均衡')].map(name => ({ label: name, run: () => { selected = name; route(); } })),
-  ]));
-  group.addEventListener('contextmenu', event => {
+  function openGroupMenu(anchor: HTMLElement | { x: number; y: number }) {
     if (group.disabled) return;
-    event.preventDefault();
-    const current = group.textContent ?? '';
     const actions: ContextAction[] = ['AUTO', 'PROXY', t('办公'), t('负载均衡')].map(name => ({
       label: name,
-      checked: name === current,
+      checked: name === group.textContent,
       run: () => { selected = name; route(); },
     }));
-    showContextMenu(actions, { x: event.clientX, y: event.clientY }, group);
+    showContextMenu(actions, anchor, group);
+  }
+  group.addEventListener('click', () => {
+    if (group.ariaExpanded === 'true') dismissContextMenu();
+    else openGroupMenu(group);
+  });
+  group.addEventListener('contextmenu', event => {
+    event.preventDefault();
+    openGroupMenu({ x: event.clientX, y: event.clientY });
   });
   member.addEventListener('contextmenu', event => {
     event.preventDefault();
@@ -211,7 +225,7 @@ export function initOverview(sync: () => void, proxies: Pick<ReturnType<typeof i
   function measure(site: typeof sites[number]) {
     const { row, button, index } = site;
     if (button.disabled || row.hidden || site.timer) return;
-    button.textContent = '…';
+    loading(button);
     button.className = '';
     button.setAttribute('aria-busy', 'true');
     button.setAttribute('aria-label', site.label);
@@ -252,7 +266,7 @@ export function initOverview(sync: () => void, proxies: Pick<ReturnType<typeof i
   measureAll.addEventListener('click', () => {
     if (measureAll.hasAttribute('aria-busy')) return;
     measureAll.setAttribute('aria-busy', 'true');
-    measureAll.textContent = '…';
+    loading(measureAll);
     sites.forEach(measure);
   });
   demo.querySelector('[data-action="targets"]')!.addEventListener('click', () => {
@@ -275,7 +289,7 @@ export function initOverview(sync: () => void, proxies: Pick<ReturnType<typeof i
   refresh.addEventListener('click', () => {
     if (refreshTimer) return;
     refresh.setAttribute('aria-busy', 'true');
-    refresh.textContent = '…';
+    loading(refresh);
     refreshTimer = window.setTimeout(() => {
       resetRefresh();
       seen.textContent = t('刚刚');
@@ -301,7 +315,7 @@ export function initOverview(sync: () => void, proxies: Pick<ReturnType<typeof i
     const controls = [...card.querySelectorAll<HTMLButtonElement>('button:enabled')].filter(button => button.offsetWidth);
     if ((target === group || target === member) && (k === 'ArrowUp' || k === 'ArrowDown')) target.click();
     else if (k === 'Escape' && inside) card.focus();
-    else if (k === 'Enter' && !inside) controls[0]?.focus();
+    else if ((k === 'Enter' || k === ' ') && !inside) controls[0]?.focus();
     else if (k === 'End' && !inside) cards.at(-1)?.focus();
     else if (k === 'Home' && !inside) cards[0].focus();
     else if (k === 'ArrowDown' || k === 'j') cards[i + 1]?.focus();

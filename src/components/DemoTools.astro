@@ -6,6 +6,7 @@ import { localeOf } from '../i18n/locale';
 const t = demoText(localeOf(Astro.url));
 
 const rules = [
+  ['cloudflare.com', 'DomainSuffix', 'DIRECT'],
   ['private_ip', 'RuleSet', 'DIRECT'],
   ['private_domain', 'RuleSet', 'DIRECT'],
   ['github.com', 'DomainSuffix', 'PROXY'],
@@ -32,31 +33,31 @@ const rules = [
 const searchOptions = [['Aa', t('区分大小写')], ['ab', t('整词匹配')], ['.*', t('正则表达式')]];
 
 const previewOnly = (action?: string) => !action || action === 'version' || action === 'core-status';
-type Field = [label: string, value?: string, action?: string];
+type Field = [label: string, value?: string, action?: string, control?: 'switch' | 'gear' | 'info' | 'select'];
 const settings: { title: string; tabs?: string[]; panels: Field[][] }[] = [
   { title: t('通用设置'), panels: [[
-    [t('语言'), t('简体中文 ▾'), 'language'], [t('启动页面'), t('概览 ▾')], [t('主题'), t('深色 ▾'), 'theme'],
-    [t('图标样式'), t('基础'), 'icons'],
-    [t('快捷键提示 ⓘ'), t('已开启'), 'hints'], [t('外部编辑器'), t('自动 ❯')],
-    [t('资源下载方式'), t('直连 ❯')], [t('订阅下载'), '❯'],
-    [t('代理延迟测试'), '❯'],
+    [t('语言'), t('简体中文'), 'language', 'select'], [t('启动页面'), t('概览'), undefined, 'select'], [t('主题'), t('深色'), 'theme', 'select'],
+    [t('图标样式'), t('基础'), 'icons', 'select'],
+    [t('快捷键提示 ⓘ'), t('已开启'), 'hints', 'switch'], [t('外部编辑器'), t('自动 ❯')],
+    [t('资源下载方式'), t('直连 ❯')], [t('高级设置'), '❯', 'advanced'],
+    [t('关于'), 'dev ❯', 'about'],
   ]] },
   { title: t('内核配置'), tabs: [t('端口与访问'), t('连接与 DNS'), t('运行与资源')], panels: [
-    [[t('代理入站')], [t('代理端口'), '7897 ❯', 'ports'], [t('允许局域网'), t('已关闭 ❯')], [t('来源 IP 限制'), t('默认 ❯')],
-      [t('用户验证'), t('未配置 ❯')], [t('代理地址'), 'http://127.0.0.1:7897'], [t('外部控制 (API)')], [t('HTTP(S) 监听'), 'http://127.0.0.1:9097 ❯']],
-    [[t('网络连接')], ['IPv6', t('已开启')], [t('TCP 并发'), t('已关闭')], [t('TCP Keep Alive'), t('已开启 ❯')], [t('统一延迟'), t('已关闭')],
-      [t('DNS 覆写')], [t('启用实例覆写'), t('已关闭 ❯')], [t('缓存 Fake-IP 映射'), t('已关闭')]],
-    [[t('运行')], [t('日志级别'), 'info ▾'], [t('进程匹配模式'), t('按需 ▾')], [t('ETag 支持'), t('已开启')],
-      [t('GEO 数据')], [t('自动更新 GEO'), t('已关闭')], [t('GEO 文件加载模式'), t('节省内存 ▾')]],
+    [[t('代理入站')], [t('代理端口'), '7897 ❯', 'ports'], [t('允许局域网'), t('已关闭'), undefined, 'gear'], [t('来源 IP 限制'), t('默认 ❯'), undefined, 'info'],
+      [t('用户验证'), t('未配置 ❯'), undefined, 'info'], [t('代理地址'), 'http://127.0.0.1:7897', 'copy'], [t('外部控制 (API)')], [t('HTTP(S) 监听'), t('已开启'), undefined, 'gear']],
+    [[t('网络连接')], ['IPv6', t('已开启'), undefined, 'switch'], [t('TCP 并发'), t('已关闭'), undefined, 'switch'], [t('TCP Keep Alive'), t('已开启 ❯'), undefined, 'info'], [t('统一延迟'), t('已关闭'), undefined, 'switch'],
+      [t('DNS 覆写')], [t('启用实例覆写'), t('已关闭 ❯')], [t('缓存 Fake-IP 映射'), t('已关闭'), undefined, 'switch']],
+    [[t('运行')], [t('日志级别'), 'info', undefined, 'select'], [t('进程匹配模式'), t('按需'), undefined, 'select'], [t('ETag 支持'), t('已开启'), undefined, 'switch'],
+      [t('GEO 数据')], [t('自动更新 GEO'), t('已关闭'), undefined, 'switch'], [t('GEO 文件加载模式'), t('节省内存'), undefined, 'select']],
   ] },
   { title: t('代理设置'), panels: [[
-    [t('终端代理'), t('已关闭 ❯'), 'proxy'], [t('系统代理'), t('不可用 ❯'), 'desktop'],
-    [t('虚拟网卡'), t('已关闭 ❯'), 'tun'], [t('绕过规则'), t('默认 ❯'), 'bypass'],
+    [t('终端代理'), t('已关闭'), 'proxy', 'gear'], [t('系统代理'), t('不可用'), 'desktop', 'gear'],
+    [t('虚拟网卡'), t('已关闭'), 'tun', 'gear'], [t('绕过规则'), t('默认 ❯'), 'bypass'],
   ]] },
   { title: t('内核管理'), panels: [[
     [t('内核版本'), 'Mihomo v1.19.33 ❯', 'version'],
     [t('托管方式'), t('systemd（用户级）')],
-    [t('开机自启'), t('已关闭')],
+    [t('开机自启'), t('已关闭'), undefined, 'switch'],
     [t('运行状态'), '● ' + t('运行中') + '  ' + t('重启'), 'core-status'],
   ]] },
 ];
@@ -78,6 +79,7 @@ const settings: { title: string; tabs?: string[]; panels: Field[][] }[] = [
       </select>}
       <div class="tool-search">
         <input type="search" aria-label={t('搜索') + title} placeholder={i ? t('搜索日志') : t('筛选条件、类型、目标或序号')} autocomplete="off" />
+        <button type="button" data-clear-search aria-label={t('清空搜索')} data-glyph>x</button>
         {searchOptions.map(([icon, label]) => (
           <button type="button" aria-pressed="false" title={label} aria-label={label}>{icon}</button>
         ))}
@@ -89,9 +91,9 @@ const settings: { title: string; tabs?: string[]; panels: Field[][] }[] = [
     {i === 0 ? (
       <div class="demo-rules">
         {rules.map(([condition, type, target], index) => (
-          <div class="tool-row" data-type={type}>
+          <div class="tool-row" data-type={type} data-prepend={index === 0 ? '' : undefined} hidden={index === 0}>
             <button type="button" class="demo-rule" data-group={target} aria-expanded="false">
-              <span>{index + 1}</span><span>{condition}</span><span>{type}</span>
+              <span>{index}</span><span>{condition}</span><span>{type}</span>
             </button>
             <button type="button" class="tool-target" disabled={target === 'DIRECT'}>→ {target}</button>
           </div>
@@ -100,7 +102,7 @@ const settings: { title: string; tabs?: string[]; panels: Field[][] }[] = [
     ) : (
       <>
         <div class="demo-log-list" role="region" aria-label={t('日志记录')} tabindex="0"></div>
-        <div class="tool-status"><span></span><button type="button" hidden>{t('最新 ↓')}</button></div>
+        <div class="tool-status"><span></span><button type="button" hidden>{t('最新')} <i data-glyph aria-hidden="true">↓</i></button></div>
       </>
     )}
   </section>
@@ -110,7 +112,7 @@ const settings: { title: string; tabs?: string[]; panels: Field[][] }[] = [
     <b>{t('设置')}</b>
     <div class="page-actions">
       <select aria-label={t('分区')}>
-        <option value="">{t('/ 分区')}</option>
+        <option value="" hidden>{t('/ 分区')}</option>
         {settings.map(({title}, i) => <option value={i}>{title}</option>)}
       </select>
     </div>
@@ -122,11 +124,37 @@ const settings: { title: string; tabs?: string[]; panels: Field[][] }[] = [
         {tabs && <div class="tool-tabs">{tabs.map((tab, i) => <button type="button" aria-pressed={i === 0}>{tab}</button>)}</div>}
         {panels.map((fields, i) => (
           <div class="tool-fields" hidden={i !== 0}>
-            {fields.map(([label, value, action]) => value === undefined ? <span>{label}</span> : (
+            {fields.map(([label, value, action, control]) => value === undefined ? <span>{label}</span> : control === 'gear' ? (
+              <div class="setting-pair">
+                <button type="button" data-setting={action ?? 'preview'} aria-label={label}
+                  aria-description={!action ? t('仅预览') : undefined}>
+                  <span>{label}{!action && <small aria-hidden="true">{t('仅预览')}</small>}</span>
+                  <i data-glyph aria-hidden="true">⚙︎</i>
+                  {!action && <i data-glyph aria-hidden="true">ⓘ</i>}
+                  {action && <span data-setting-note>{action === 'desktop' ? value : ''}</span>}
+                </button>
+                <button type="button" class="setting-switch" role="switch" aria-label={label}
+                  aria-checked={value === t('已开启') ? 'true' : 'false'} data-switch={action}
+                  disabled={!action || action === 'desktop'}><i class="switch-rail"></i></button>
+              </div>
+            ) : (
               <button type="button" data-setting={action ?? 'preview'}
-                aria-description={previewOnly(action) ? t('仅预览') : undefined}>
-                <span>{label}{previewOnly(action) && <small aria-hidden="true">{t('仅预览')}</small>}</span>
-                <span>{value}</span>
+                aria-label={action === 'copy' ? t('复制代理地址') : undefined}
+                title={action === 'copy' ? t('复制代理地址') : undefined}
+                aria-haspopup={action === 'language' ? 'dialog' : action === 'icons' || action === 'theme' ? 'menu' : undefined}
+                aria-expanded={['language', 'icons', 'theme'].includes(action ?? '') ? 'false' : undefined}
+                aria-description={previewOnly(action) ? t('仅预览') : undefined}
+                role={action === 'hints' ? 'switch' : undefined}
+                aria-checked={action === 'hints' ? 'true' : undefined}>
+                <span>{label}{(control === 'info' || action === 'icons') && <i data-glyph aria-hidden="true">ⓘ</i>}{previewOnly(action) && <small aria-hidden="true">{t('仅预览')}</small>}</span>
+                {control === 'switch' ? (
+                  <span class="switch-rail" data-on={value === t('已开启') ? '' : undefined} aria-label={value}></span>
+                ) : (
+                  <span class="setting-value" data-select={control === 'select' ? '' : undefined}>{value}</span>
+                )}
+                {action === 'copy' && (
+                  <i data-glyph aria-hidden="true">⧉</i>
+                )}
               </button>
             ))}
           </div>

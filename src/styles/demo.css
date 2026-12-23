@@ -72,24 +72,6 @@
   border-top-color: color-mix(in srgb, var(--accent) 50%, var(--sidebar));
   box-shadow: 0 3px 8px #0002, 0 24px 54px -26px #050d1d99;
 }
-/* Only the inline terminal follows page scroll. Keep the dialog at full scale. */
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .demo > .terminal {
-      transform-origin: center top;
-      animation-name: reveal-terminal;
-      animation-timing-function: ease-out;
-      animation-fill-mode: both;
-      animation-timeline: scroll(root block);
-      animation-range: 0px min(60svh, 38rem);
-    }
-    .demo.engaged > .terminal { animation-name: none; }
-    @keyframes reveal-terminal {
-      from { scale: .94; }
-      to { scale: 1; }
-    }
-  }
-}
 [data-theme='light'] .terminal { box-shadow: 0 16px 45px -22px #17365247, 0 3px 9px #1736520d; }
 @media (prefers-reduced-motion: no-preference) {
   :root[data-theme-shift] .demo:not([data-offscreen]) :is(.terminal, .terminal :where(
@@ -259,6 +241,11 @@
   white-space: nowrap;
 }
 .tours .start { color: var(--brand-link); }
+.tours [data-tour="start"] .start { fill: currentColor; }
+.tours:not([data-playing]) [data-tour="start"]:not(:hover) {
+  color: var(--brand-link);
+  background: color-mix(in srgb, var(--accent) 12%, var(--sidebar));
+}
 .tours[data-suggest="start"] [data-tour="start"] {
   background: color-mix(in srgb, var(--accent) 16%, var(--sidebar));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 65%, transparent);
@@ -538,7 +525,7 @@ html:has(#demo-window[open]) { overflow: hidden; }
   .window-bar { flex-wrap: wrap; row-gap: 0; }
   .demo-title { display: none; }
   .tour-toggle { display: grid; align-content: center; min-height: 44px; text-align: left; padding-inline: .45rem; margin-left: -.45rem; border-radius: 6px; }
-  .tour-toggle span { display: flex; gap: .3rem; align-items: center; color: var(--fg); }
+  .tour-toggle span { display: flex; gap: .3rem; align-items: center; color: var(--brand-link); font-weight: 600; }
   .tour-toggle svg { color: var(--accent); }
   .tour-toggle[aria-expanded=true] svg { rotate: 90deg; }
   .tour-toggle[aria-expanded=false] + .tours:not([data-folding]) { display: none; }
@@ -760,7 +747,6 @@ html:has(#demo-window[open]) { overflow: hidden; }
   .tools .tour-pause:lang(en) { min-width: 4.9rem; }
   .window-bar:has(.tours[data-playing]) { column-gap: .2rem; }
   .tools .tour-pause { padding-inline: .3rem; }
-  .icon-style-toggle { padding-inline: .35rem; font-size: .72rem; }
   .tours[data-playing] [aria-pressed=true] { font-size: .74rem; padding-inline: .2rem; }
   #expand span { display: none; }
 }
@@ -843,6 +829,9 @@ html:has(#demo-window[open]) { overflow: hidden; }
   z-index: 10;
   display: grid;
   min-width: 18ch;
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  scrollbar-width: thin;
   max-width: min(32ch, calc(100% - 8px));
   padding: .25em;
   border: 1px solid var(--border);
@@ -871,7 +860,8 @@ html:has(#demo-window[open]) { overflow: hidden; }
   color: var(--focus);
 }
 .demo-context-menu button:focus::before { content: '›'; }
-.demo-context-menu button[aria-checked=true]::after { content: '✓'; color: var(--accent); }
+.demo-context-menu button[aria-checked=true] .demo-symbol { color: var(--accent); }
+.demo-context-menu button:not([aria-checked]):has(> .demo-symbol) { justify-content: flex-start; gap: 1ch; }
 .demo-context-menu button:hover, .demo-context-menu button:focus-visible { background: var(--selected); color: var(--title); }
 .demo-context-menu button[data-danger] { color: var(--danger); }
 .demo-context-menu button:disabled { color: var(--muted); opacity: .7; }
@@ -893,7 +883,7 @@ html:has(#demo-window[open]) { overflow: hidden; }
 }
 #sheet-title { display: block; padding-bottom: .6em; margin-bottom: var(--row); border-bottom: 1px solid var(--border); }
 .sheet-body, .sheet-actions { white-space: pre-line; overflow-wrap: anywhere; }
-.sheet-body { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.sheet-body { white-space: pre-wrap; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 .sheet-body dl { display: grid; grid-template-columns: max-content 1fr; gap: .22em 2ch; margin-block: var(--row); }
 .sheet-body dt { color: var(--muted); }
 .sheet-body dd { margin: 0; }

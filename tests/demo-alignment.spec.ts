@@ -1,0 +1,135 @@
+import { expect, test } from '@playwright/test';
+
+for (const en of [false, true]) {
+  const lang = en ? 'en' : 'zh';
+  const url = en ? './en/#demo' : './#demo';
+  const tr = (zh: string, english: string) => en ? english : zh;
+
+  test(lang + ' · 订阅覆写可预览、撤销和跨更新保留，全局覆写适用于两个订阅', async ({ page }) => {
+    await page.setViewportSize({ width: en ? 320 : 1366, height: 844 });
+    await page.goto(url);
+    const demo = page.locator('#demo');
+    const key = (k: string) => page.keyboard.press(k);
+    const sheet = demo.locator('.sheet');
+    const act = (name: string) => sheet.getByRole('button', { name, exact: true }).click();
+    const item = (name: string) => demo.getByRole('menuitem', { name, exact: true });
+    const inspect = () => demo.locator('[data-summary]').click();
+    const direct = 'DOMAIN-SUFFIX,cloudflare.com,DIRECT';
+    const open = async () => {
+      await demo.press('3');
+      await demo.locator('[data-sub][aria-pressed=true]').press('m');
+      await item(tr('覆写', 'Override')).click();
+    };
+    await demo.press('3');
+    await key('Enter');
+    await expect(sheet).toContainText(tr('使用代理更新', 'Update via proxy'));
+    await expect(sheet).not.toContainText(/24 小时|24 hours/);
+    await key('Escape');
+    await open();
+    await act(tr('添加前置规则', 'Prepend rule'));
+    await expect(sheet).toContainText('+ ' + direct);
+    await key('Escape');
+    await inspect();
+    await expect(sheet).toContainText(tr('运行时订阅', 'Runtime config'));
+    await expect(sheet).not.toContainText(direct);
+    await key('Escape');
+    await open();
+    await act(tr('添加前置规则', 'Prepend rule'));
+    await act(tr('保存', 'Save'));
+    await demo.locator('[data-update-all]').click();
+    await inspect();
+    await expect(sheet).toContainText(direct);
+    await expect(sheet).toContainText('ipv6: true');
+    await key('Escape');
+    await key('5');
+    await expect(demo.locator('.tool-row:visible').first()).toContainText('cloudflare.com');
+    await key('3');
+    await demo.locator('[data-global-override]').click();
+    await act(tr('启用覆写', 'Enable override'));
+    await expect(sheet).toContainText('ipv6: false');
+    await act(tr('保存', 'Save'));
+    await demo.locator('[data-sub="1"]').click();
+    await inspect();
+    await expect(sheet).toContainText('ipv6: false');
+    await expect(sheet).not.toContainText(direct);
+    await key('Escape');
+    await demo.locator('.sub-card').first().locator('.sub-actions button').last().click();
+    await expect(item(tr('选用', 'Use'))).toBeFocused();
+    await key('Enter');
+    await inspect();
+    await expect(sheet).toContainText('ipv6: false');
+    await expect(sheet).toContainText(direct);
+    await key('Escape');
+    await open();
+    await act(tr('移除前置规则', 'Remove rule'));
+    await act(tr('保存', 'Save'));
+    await inspect();
+    await expect(sheet).not.toContainText(direct);
+    await key('Escape');
+    await demo.locator('#reset-demo').click();
+    await demo.press('3');
+    await inspect();
+    await expect(sheet).toContainText('ipv6: true');
+  });
+
+  test(lang + ' · 终端代理启动确认、日志级别与设置分区快捷键', async ({ page }) => {
+    await page.goto(url);
+    const demo = page.locator('#demo');
+    const key = (k: string) => page.keyboard.press(k);
+    const toggle = demo.locator('[data-action="proxy"]');
+    await demo.press('1');
+    for (const k of ['ArrowDown', 'ArrowDown', 'Enter', 'Tab', 'Tab', 'Enter']) await key(k);
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await demo.locator('[data-action="core"]').click();
+    await toggle.click();
+    await expect(demo.locator('.sheet-actions button').first()).toBeFocused();
+    await key('Enter');
+    await expect(demo).toHaveAttribute('data-running', 'false');
+    await toggle.click();
+    await demo.getByRole('button', { name: tr('启动并开启', 'Start and enable') }).click();
+    await expect(toggle).toBeChecked();
+    await expect(demo).toHaveAttribute('data-running', 'true');
+    await key('6');
+    await key('l');
+    await expect(demo.getByRole('menuitem')).toHaveCount(4);
+    await demo.locator('.demo-log-list').evaluate(el => { el.scrollTop = 0; });
+    await key('End');
+    await key('Enter');
+    await expect(demo.locator('[data-pane="6"] select')).toHaveValue('ERROR');
+    await key('7');
+    await key('/');
+    await expect(demo.getByRole('menuitem')).toHaveCount(4);
+    await key('Escape');
+    await demo.locator('[data-setting="advanced"]').click();
+    await expect(demo.locator('.sheet')).toContainText(tr('代理延迟测试', 'Proxy Latency Test'));
+    await key('Escape');
+    await demo.locator('[data-setting="about"]').click();
+    await expect(demo.locator('.sheet')).toContainText('lazyClash dev');
+  });
+}
+
+test('连接暂停时保留流量和代理链，搜索可单独匹配来源端口、地址和协议', async ({ page }) => {
+  await page.goto('./#demo');
+  const demo = page.locator('#demo');
+  await demo.press('4');
+  await page.keyboard.press('p');
+  const total = demo.locator('[data-rx]');
+  const before = await total.innerText();
+  const search = demo.locator('[data-pane="4"] input');
+  await expect.poll(() => demo.locator('#total-down').textContent()).not.toBe(before);
+  for (const [query, count] of [['127.0.0.1', 3], ['TCP', 2], ['42000', 1]] as const) {
+    await search.fill(query);
+    await expect(demo.locator('.conn-entry:visible')).toHaveCount(count);
+    await expect(total).toHaveText(before);
+  }
+  await search.press('Enter');
+  await page.keyboard.press('1');
+  await demo.locator('[data-pane="1"] [data-mode="direct"]').click();
+  await page.keyboard.press('4');
+  const chain = demo.locator('.conn-entry:visible [data-via]');
+  await expect(chain).toContainText('PROXY');
+  await page.keyboard.press('p');
+  await expect(chain).toHaveText('DIRECT');
+  await expect(total).not.toHaveText(before);
+});

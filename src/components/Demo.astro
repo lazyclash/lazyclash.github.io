@@ -32,6 +32,7 @@ const tours = [
   <DemoIcons />
   <noscript>
     {tours.map(([id]) => <span id={'demo/' + id}></span>)}
+    {pages.map((_, i) => <span id={'demo/' + (i + 1)}></span>)}
     <img class="preview" src={overview.src} width={overview.width} height={overview.height} alt={t('lazyclash 终端中的概览页，使用示例数据')} />
   </noscript>
   <a class="skip-demo" href="#features">{t('跳过演示')}</a>
@@ -81,7 +82,7 @@ const tours = [
           </div>
         </div>
         <div class="icon-font-note" data-icon-font-note hidden role="status">
-          <span>{t('需要在本地终端安装 Nerd Fonts，网站演示无需安装。')}</span>
+          <span>{t('演示自带图标。客户端使用 Nerd Fonts 时，需要本地终端支持。')}</span>
           <a href={fontGuide}>{t('查看字体配置')}</a>
         </div>
         <button type="button" class="icon-button" id="reset-demo" aria-label={t('重置演示')}><RotateCcw size={16} /></button>

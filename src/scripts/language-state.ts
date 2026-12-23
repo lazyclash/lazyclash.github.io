@@ -3,6 +3,8 @@ import { localeOf } from '../i18n/locale';
 // The fixture order is identical in both languages. Transfer indices only,
 // never translated names, search strings or anything entered into the demo.
 const key = 'lazyclash-language-state';
+const examples = () => [...document.querySelectorAll<HTMLInputElement>('input[name="example-site"]')];
+const questions = () => [...document.querySelectorAll<HTMLDetailsElement>('#questions details')];
 const methods = () => [...document.querySelectorAll<HTMLInputElement>('input[name="install-method"]')];
 const groups = () => [...document.querySelectorAll<HTMLElement>('#demo .px-group')];
 const members = (group: HTMLElement) => [...group.querySelectorAll<HTMLElement>('.px-member')];
@@ -10,7 +12,11 @@ const members = (group: HTMLElement) => [...group.querySelectorAll<HTMLElement>(
 function snapshot(href: URL) {
   const demo = document.querySelector<HTMLElement>('#demo');
   const method = methods().findIndex(input => input.checked);
-  if (!demo) return { method };
+  if (!demo) return {
+    method,
+    example: examples().findIndex(input => input.checked),
+    fontPlatform: document.querySelector('.font-instructions [role="tab"][aria-selected="true"]')?.textContent?.trim(),
+  };
   const { mode, running, proxy } = demo.dataset;
   // A replay needs the original profile or it would switch back to the other one.
   const start = href.hash === '#demo/profile'
@@ -19,8 +25,11 @@ function snapshot(href: URL) {
   const group = demo.querySelector<HTMLElement>('.group-info [data-group]')?.dataset.group;
   return {
     method,
+    expanded: questions().map(question => question.open),
     demo: {
       mode, profile, running, proxy,
+      dnsOverride: demo.hasAttribute('data-dns-override'),
+      direct: [...demo.querySelectorAll('[data-sub]')].map(card => card.hasAttribute('data-direct')),
       iconStyle: demo.dataset.icons === 'mdi' ? 'mdi' : 'basic',
       fromSetup: href.hash === '#demo/nodes' && demo.hasAttribute('data-from-setup'),
       page: Number(demo.querySelector<HTMLElement>('.terminal')?.dataset.page),
@@ -57,6 +66,27 @@ export function restoreMethod() {
   if (input) input.checked = true;
 }
 
+// Prefer an explicit tab selection on a language change. Only the local
+// desktop browser can suggest a font platform, regardless of the SSH host.
+export function localFontPlatform() {
+  if (saved?.fontPlatform) return saved.fontPlatform;
+  if (/Windows NT/.test(navigator.userAgent)) return 'Windows';
+  if (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints < 2) return 'macOS';
+  return 'Linux';
+}
+
+export function restoreExample() {
+  const example = examples()[saved?.example ?? -1];
+  if (example) example.checked = true;
+}
+
+export function restoreHome() {
+  if (!saved) return;
+  questions().forEach((question, i) => {
+    if (saved.expanded?.[i]) question.open = true;
+  });
+}
+
 export function restoreDemo(demo: HTMLElement) {
   const state = saved?.demo;
   if (!state || !Array.isArray(state.choices)) return;
@@ -67,6 +97,8 @@ export function restoreDemo(demo: HTMLElement) {
   if (profile === '0' || profile === '1') demo.dataset.profile = profile;
   if (running === 'true' || running === 'false') demo.dataset.running = running;
   if (proxy === 'true' || proxy === 'false') demo.dataset.proxy = proxy;
+  demo.toggleAttribute('data-dns-override', state.dnsOverride === true);
+  demo.querySelectorAll('[data-sub]').forEach((card, i) => card.toggleAttribute('data-direct', state.direct?.[i] === true));
   const rows = groups();
   rows.forEach((row, i) => {
     const choice = members(row)[state.choices[i]];

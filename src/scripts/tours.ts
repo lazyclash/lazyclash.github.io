@@ -2,14 +2,13 @@ import { lang, t } from '../i18n/client';
 import { schedule } from './demo-timer';
 import { guideLink } from '../i18n/locale';
 // A task reuses the local preview's controls. Only explicit demo links start playback.
-import { clearMessage, demo, dismissSheet, notify, showSheet, terminal } from './demo-ui';
+import { clearMessage, demo, dismissContextMenu, dismissSheet, notify, showSheet, terminal } from './demo-ui';
 
 interface Hooks {
   refresh(): void;
   resetProxies(): void;
   resetConnections(): void;
   chooseProxy(name: string): void;
-  chooseProfile(card: HTMLButtonElement): void;
   controlMeasurement(action: 'pause' | 'resume' | 'cancel'): void;
   showSelection(): void;
   resetDemo(): void;
@@ -341,8 +340,14 @@ export function initTours(hooks: Hooks) {
           { keys: '3', text: t('打开「订阅」'), run: () => press('3') },
           { keys: demo.dataset.profile === '0' ? '→' : '←', text: t('选中另一份订阅'), control: () => other,
             run: () => other.focus({ preventScroll: true }) },
-          { keys: 'm →×3 Enter', text: t('点击卡片切换订阅'), control: () => other,
-            run: () => hooks.chooseProfile(other), hold: 1250 },
+          { keys: 'm Enter', text: t('打开菜单，选择「选用」'), control: () => other,
+            async run() {
+              press('m');
+              const use = find<HTMLButtonElement>('.demo-context-menu [role="menuitem"]');
+              highlight(use);
+              await pause(450);
+              use.click();
+            }, hold: 800 },
           { keys: '1', text: t('查看当前订阅'), target: '.quota-card', run: () => press('1') },
         ];
       },
@@ -358,8 +363,13 @@ export function initTours(hooks: Hooks) {
         { keys: '1', text: t('打开「概览」'), run: () => press('1') },
         { keys: '↓ × 2', text: t('移到「代理设置」'), control: () => find('.network'),
           run: () => find('.network').closest<HTMLElement>('.ov-card')!.focus({ preventScroll: true }) },
-        { keys: 'Enter → Enter', text: t('点击开关，退出后生效'), control: shellSwitch, target: '.network-row',
-          run: () => shellSwitch().click(), hold: 1600 },
+        { keys: 'Enter Tab×2 Enter', text: t('开启当前终端的代理'), control: shellSwitch, target: '.network-row',
+          run() {
+            // Synthetic Tab events cannot move browser focus.
+            press('Enter');
+            shellSwitch().focus({ preventScroll: true });
+            press('Enter');
+          }, hold: 1600 },
       ],
       summary: () => t('在 lazyclash 中按 q，按提示激活当前终端代理'),
       next: 'profile', guide: guideLink(lang, 'proxy', '当前终端'),
@@ -388,6 +398,7 @@ export function initTours(hooks: Hooks) {
       measuring = false;
     }
     if (bar.dataset.playing === 'start') dismissSheet();
+    if (bar.dataset.playing === 'profile') dismissContextMenu();
     finishPlayback();
     highlight();
     result.hidden = true;
@@ -610,9 +621,13 @@ export function initTours(hooks: Hooks) {
     } else stop();
   }
   window.addEventListener('hashchange', () => followLink());
-  document.querySelector('.walkthrough')?.addEventListener('click', () => {
-    if (location.hash === '#demo/start') void play('start');
-  });
+  // A second click on the same tour link won't emit another hashchange.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="#demo/"]')) {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (location.hash === link.hash) followLink();
+    });
+  }
   followLink(true);
   // Moving the terminal into/out of a modal drops DOM focus. Keep the same
   // input or menu item for the remaining simulated keystrokes.
