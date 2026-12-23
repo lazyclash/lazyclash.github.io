@@ -21,21 +21,24 @@ for (const scheme of ['dark', 'light'] as const) {
       await expect(page.locator('.guide-link svg')).toBeVisible();
       await expect(page.locator('.repo')).toHaveAccessibleName(/GitHub/);
       await expect(page.locator('.back-top')).toHaveAccessibleName(/返回顶部|Back to top/);
+      await expect(page.locator('.lakebed .license')).toHaveAccessibleName(/MIT/);
+      await expect(page.locator('.lakebed .license')).toHaveAttribute('href', 'https://github.com/lazyclash/lazyclash/blob/master/LICENSE');
       for (const width of [1280, 513, 390, 320]) {
         await page.setViewportSize({ width, height: 800 });
         const layout = await page.evaluate(async () => {
           scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
           await new Promise(requestAnimationFrame);
           const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-          const links = [...document.querySelectorAll('.lakebed nav a')].map(a => a.getBoundingClientRect());
-          const arrow = links.pop()!;
+          const links = [...document.querySelectorAll('.lakebed nav a:not(.license, .back-top)')].map(a => a.getBoundingClientRect());
+          const arrow = rect('.back-top');
+          const license = rect('.lakebed .license');
           const theme = rect('.topbar .theme-toggle');
           return {
             group: (links[0].left + links[3].right) / 2,
             offset: arrow.left + arrow.width / 2 - (theme.left + theme.width / 2),
             rows: new Set(links.map(r => r.top)).size,
-            targets: [...links, arrow, rect('.repo')].every(r => r.width >= 44 && r.height >= 44),
-            clear: links.every((r, i) => r.right < arrow.left && links.slice(i + 1).every(
+            targets: [...links, license, arrow, rect('.repo')].every(r => r.width >= 44 && r.height >= 44),
+            clear: links.every((r, i) => r.left > license.right && r.right < arrow.left && links.slice(i + 1).every(
               next => next.top >= r.bottom || next.left >= r.right)),
             overflow: document.documentElement.scrollWidth > innerWidth,
           };
@@ -226,5 +229,26 @@ test('从移动端直链和指南进入任务，导航让出放大按钮的点�
     await expand.click();
     await expect(page.locator('#demo-window')).toBeVisible();
     await expect(page.locator('.tours')).toHaveAttribute('data-playing', 'nodes');
+  }
+});
+
+test('纯色首屏在深浅模式下保持字标、标题、按钮和终端位置稳定', async ({ page }) => {
+  for (const [width, height] of [[280, 600], [320, 568], [390, 844], [640, 880], [641, 880], [1366, 768]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('.skyline, .daylight, img[src*="/valley/"]')).toHaveCount(0);
+    const bounds = () => page.locator('.sleepcat, .hero h1, .hero .actions, .window-bar').evaluateAll(items =>
+      items.map(el => el.getBoundingClientRect().toJSON()));
+    const before = await bounds();
+    expect(await page.locator('.site-nav :is(a, button):visible').evaluateAll(items =>
+      items.every(el => el.getBoundingClientRect().right <= innerWidth && el.clientWidth >= 44))).toBe(true);
+    for (const theme of ['dark', 'light']) {
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      expect(await page.locator('.sleepcat').evaluate(el => getComputedStyle(el, '::before').backgroundImage)).toBe('none');
+      expect(await bounds()).toEqual(before);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await page.locator('.theme-toggle').click();
+    }
   }
 });

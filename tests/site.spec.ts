@@ -21,28 +21,11 @@ test('未选择配色时跟随系统，手动选择后跨页面保留偏好', as
   await expect(root).toHaveAttribute('data-theme', 'light');
 });
 
-test('浅色首页的睡猫光晕随视口收窄，页面不出现横向滚动', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-  await page.evaluate(() => document.fonts.ready);
-  const glow = page.locator('.sleepcat .daylight');
-  await expect(glow).toHaveCSS('opacity', '1');
-  await expect(glow).toHaveCSS('pointer-events', 'none');
-  for (const width of [1360, 390, 320]) {
-    await page.setViewportSize({ width, height: 850 });
-    const light = (await glow.boundingBox())!;
-    const mark = (await page.locator('.sleepcat').boundingBox())!;
-    expect(light.width).toBeGreaterThan(mark.width);
-    expect(light.x + light.width / 2).toBeCloseTo(width / 2, 0);
-    expect(light.width).toBeLessThanOrEqual((await page.locator('.hero').boundingBox())!.width);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-  }
-  await page.locator('.topbar .theme-toggle').click();
-  await expect(glow).toHaveCSS('opacity', '0');
-});
-
 test('首页标题带项目名，页面用纯色背景，切换主题后文档沿用同一配色', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/^lazyclash：\s*终端里的 Mihomo 客户端$/);
   await expect(page.locator('.intro p')).toHaveText('将熟悉的 GUI 操作体验带入终端。');
+  await expect(page.locator('.demo-note kbd')).toHaveText('Shift+T');
+  await expect(page.locator('.hero')).not.toContainText(/Linux|amd64|arm64|MIT|TUN/);
   await expect(page.locator('.topbar nav > :first-child')).toHaveClass('nav-cat');
   await expect(page.locator('.nav-cat')).toBeHidden();
   await expect(page.locator('.nav-cat img')).toHaveAttribute('src', '/sleepcat.svg');
@@ -65,7 +48,6 @@ test('首页标题带项目名，页面用纯色背景，切换主题后文档�
   await page.getByRole('link', { name: '文档', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('.brand img')).toHaveCount(0);
-  await expect(page.locator('.daylight')).toHaveCount(0);
   await page.getByRole('button', { name: '搜索' }).click();
   const modal = page.getByRole('dialog');
   await modal.getByRole('textbox').fill('订阅');
@@ -239,44 +221,53 @@ test.describe('触屏睡猫', () => {
   });
 });
 
-test('首屏以睡猫和介绍为主，底部露出代理组，滚动时终端逐渐放大', async ({ page }) => {
+test('首屏单栏居中，终端始终占满内容宽度，首行节点无需滚动即可看见', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('html')).not.toHaveAttribute('data-arriving');
-  for (const [width, height] of [[1440, 900], [1366, 768], [1024, 768], [390, 844], [375, 667], [320, 568]]) {
+  for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [1024, 768], [390, 844], [375, 667], [320, 568]]) {
     await page.setViewportSize({ width, height });
     const layout = await page.evaluate(() => {
       const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
       const bar = rect('.window-bar');
       const actions = rect('.actions');
+      const mark = rect('.sleepcat');
+      const title = rect('.intro h1');
+      const copy = rect('.intro p');
+      const centers = [
+        (mark.left + mark.right) / 2,
+        (title.left + title.right) / 2,
+        (copy.left + copy.right) / 2,
+        (rect('.primary').left + rect('.secondary').right) / 2,
+      ];
       return {
         start: bar.top / innerHeight,
         catWidth: rect('.sleepcat img').width,
         gap: bar.top - actions.bottom,
-        centered: Math.abs((actions.left + actions.right) / 2 - innerWidth / 2),
-        order: rect('.sleepcat').bottom < rect('.intro h1').top &&
-          rect('.intro p').bottom < actions.top && actions.bottom < bar.top,
-        firstGroup: rect('.px-head').bottom,
+        aligned: centers.every(x => Math.abs(x - innerWidth / 2) < 1),
+        order: mark.bottom < title.top && title.bottom < copy.top && copy.bottom < actions.top && actions.bottom < bar.top,
+        lines: Math.round(copy.height / parseFloat(getComputedStyle(document.querySelector('.intro p')!).lineHeight)),
+        firstRow: rect('.px-member').bottom,
         scale: rect('.terminal').width / rect('#demo').width,
       };
     });
-    expect(layout.centered).toBeLessThan(1);
+    expect(layout.aligned).toBe(true);
     expect(layout.order).toBe(true);
-    expect(layout.start).toBeGreaterThan(height < 700 ? .64 : .69);
-    expect(layout.start).toBeLessThan(.76);
-    expect(layout.catWidth).toBeGreaterThanOrEqual(Math.min(width * .35, height * .21, 180));
-    expect(layout.gap).toBeGreaterThan(height * .055);
-    expect(layout.firstGroup).toBeLessThan(height);
-    expect(layout.scale).toBeCloseTo(.94, 2);
+    expect(layout.lines).toBe(1);
+    expect(layout.start).toBeLessThan(.58);
+    expect(layout.catWidth).toBeGreaterThanOrEqual(Math.min(width * .33, height * .18, 160));
+    expect(layout.gap).toBeGreaterThanOrEqual(width >= 960 ? 28 : 16);
+    expect(layout.firstRow).toBeLessThan(height);
+    expect(layout.scale).toBeCloseTo(1, 2);
     await expect(page.locator('.terminal')).toHaveAttribute('data-page', '2');
     await expect(page.locator('.px-grid:visible')).toHaveCount(width >= 1024 ? 2 : 1);
     if (width >= 1024) await expect(page.locator('[data-px-profile="0"] [data-group-name="AUTO"] .px-grid')).toBeVisible();
-    if (width >= 1024) await expect(page.locator('[data-ms]:visible').first()).toBeInViewport();
+    if (height >= 667) await expect(page.locator('[data-ms]:visible').first()).toBeInViewport({ ratio: 1 });
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   const scale = () => page.locator('.terminal').evaluate(el => el.getBoundingClientRect().width / el.parentElement!.clientWidth);
   await page.evaluate(() => window.scrollTo({ top: 270, behavior: 'instant' }));
-  await expect.poll(scale).toBeCloseTo(.98, 2);
+  await expect.poll(scale).toBeCloseTo(1, 2);
   await page.locator('#demo').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
   await expect.poll(scale).toBeCloseTo(1, 2);
   await page.getByRole('button', { name: '东京 02', exact: true }).click();
@@ -284,7 +275,7 @@ test('首屏以睡猫和介绍为主，底部露出代理组，滚动时终端�
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expect.poll(scale).toBeCloseTo(1, 2);
   await page.locator('.hero .primary').focus();
-  await expect.poll(scale).toBeCloseTo(.94, 2);
+  await expect.poll(scale).toBeCloseTo(1, 2);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await page.locator('.terminal, .sleepcat img, .sleepcat span').evaluateAll(els =>
     els.every(el => getComputedStyle(el).animationName === 'none'))).toBe(true);
@@ -695,7 +686,7 @@ test('概览快捷切换当前组的成员，保留自动组的选择和完整�
   const inspect = async (name: string) => {
     await group.click();
     await expect(group).toHaveAttribute('aria-expanded', 'true');
-    await page.getByRole('dialog', { name: '查看分组' }).getByRole('button', { name, exact: true }).click();
+    await page.getByRole('menuitem', { name, exact: true }).click();
     await expect(group).toHaveAttribute('aria-expanded', 'false');
   };
   await expect(member).toBeHidden();
@@ -707,12 +698,12 @@ test('概览快捷切换当前组的成员，保留自动组的选择和完整�
   await member.press('ArrowDown');
   await expect(search).toBeFocused();
   const memberArrow = member.locator('.mdi:visible use');
-  await expect(memberArrow).toHaveAttribute('href', '#mdi-f1a0a');
+  await expect(memberArrow).toHaveAttribute('href', '#mdi-f0360');
   await expect(card.getByRole('option', { selected: true })).toHaveAccessibleName('AUTO');
   await search.fill('proxy');
   await search.press('Escape');
   await expect(member).toBeFocused();
-  await expect(memberArrow).toHaveAttribute('href', '#mdi-f1a09');
+  await expect(memberArrow).toHaveAttribute('href', '#mdi-f035d');
   await expect(member).toHaveText('AUTO');
   await member.click();
   await expect(search).toBeFocused();
@@ -755,7 +746,7 @@ test('路由模式居中显示模式和路径，查看分组后可以跳到直�
   const mode = (name: string) => card.getByRole('button', { name, exact: true });
   const inspect = async (name: string) => {
     await group.click();
-    await page.getByRole('dialog', { name: '查看分组' }).getByRole('button', { name, exact: true }).click();
+    await page.getByRole('menuitem', { name, exact: true }).click();
   };
   const currents = () => page.locator('[data-px-profile="0"] .px-group')
     .evaluateAll(groups => groups.map(g => g.getAttribute('data-current')));
@@ -958,7 +949,7 @@ test('代理搜索先定位，再选用，概览与连接详情同步显示节�
   await expect(button('东京 02')).toBeFocused();
   await expect(button('东京 02')).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('t');
-  await expect(button('延迟测试 东京 02')).toHaveText('…');
+  await expect(button('延迟测试 东京 02').locator('.demo-spinner')).toBeVisible();
   await expect(button('延迟测试 东京 02')).toHaveText(/\d+ms/);
   await page.keyboard.press('Enter');
   await expect(button('东京 02')).toHaveAttribute('aria-pressed', 'true');
@@ -1113,7 +1104,7 @@ test('单击切换订阅，键盘激活打开设置，操作按钮独立', async
   await expect(second).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '日常订阅 · 工作与生活.yaml 菜单' }).focus();
   await hints.getByRole('button', { name: 'Enter 菜单' }).click();
-  await page.getByRole('button', { name: '选用', exact: true }).click();
+  await page.getByRole('menuitem', { name: '选用', exact: true }).click();
   await expect(first).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -1125,6 +1116,12 @@ test('右键菜单覆盖订阅卡片和站点，并遵循终端的键盘关闭�
   await second.click({ button: 'right' });
   await expect(context).toBeVisible();
   await expect(context.getByRole('menuitem')).toHaveText(['选用', '编辑', '外部编辑', '覆写', '更新', '设置', '删除…']);
+  // A final scroll frame from the jump to #demo must not close a menu
+  // anchored inside the same terminal or drop arrow keys onto the body.
+  await page.evaluate(() => new Promise<void>(resolve => {
+    window.addEventListener('scroll', () => resolve(), { once: true });
+    window.scrollBy({ top: 2, behavior: 'instant' });
+  }));
   await page.keyboard.press('ArrowDown');
   await expect(context.getByRole('menuitem').nth(1)).toBeFocused();
   await page.keyboard.press('Escape');
@@ -1153,7 +1150,7 @@ test.describe('窄屏触控', () => {
     await page.setViewportSize({ width: 320, height: 650 });
     const card = page.getByRole('region', { name: '路由模式' });
     await card.locator('[data-action="group"]').tap();
-    await page.getByRole('dialog', { name: '查看分组' }).getByRole('button', { name: 'PROXY' }).tap();
+    await page.getByRole('menuitem', { name: 'PROXY', exact: true }).tap();
     const member = card.locator('[data-action="member"]');
     await member.tap();
     const option = card.getByRole('option', { name: '台北 03' });
@@ -1254,7 +1251,7 @@ test('切换订阅、路由与放大模式，演示不会发起请求', async ({
   await expect(page.getByRole('dialog', { name: '订阅设置' })).toContainText('备用订阅');
   await page.keyboard.press('Escape');
   await page.keyboard.press('m');
-  await button('选用').click();
+  await page.getByRole('menuitem', { name: '选用', exact: true }).click();
   await expect(page.locator('[data-sub="1"]')).toHaveAttribute('aria-pressed', 'true');
   await button('2 代理').click();
   await button('PROXY').click();
@@ -1304,11 +1301,13 @@ test('连接按条件查找，核对目标后关闭，历史记录保留原路�
   await expect(page.locator('.conn-entry:visible')).toHaveCount(1);
   await page.keyboard.press('Enter');
   await page.keyboard.press('x');
-  await expect(page.getByRole('button', { name: '取消', exact: true })).toBeFocused();
-  await page.keyboard.press('Escape');
+  const inspector = page.getByRole('dialog', { name: '连接详情' });
+  await expect(inspector).toContainText('api.github.com');
+  await expect(inspector.getByRole('button', { name: '返回', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.locator('[data-opened]')).toHaveText('活动中 3');
   await page.keyboard.press('x');
-  await page.getByRole('button', { name: '确认关闭' }).click();
+  await inspector.getByRole('button', { name: '关闭连接', exact: true }).click();
   await expect(page.locator('[data-opened]')).toHaveText('活动中 2');
   await page.keyboard.press('1');
   await expect(page.locator('#active-count')).toHaveText('2');
@@ -1366,8 +1365,9 @@ test('设置按阅读顺序排列，宽屏按斜杠选择分区，窄屏保留�
   await expect(settings.locator('article > div:first-child')).toHaveText(['通用设置', '内核配置', '代理设置', '内核管理']);
   await expect(sections).toBeHidden();
   await page.keyboard.press('/');
-  await expect(sections).toBeFocused();
-  await sections.selectOption({ label: '内核管理' });
+  await expect(page.getByRole('menuitem', { name: '通用设置' })).toBeFocused();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
   await expect(settings.locator('article').first().getByRole('button', { name: '资源下载方式' })).toBeVisible();
   await expect(settings.locator('article').last()).not.toContainText('资源下载方式');
   const version = settings.locator('[data-setting="version"]');
@@ -1393,9 +1393,9 @@ test('设置按阅读顺序排列，宽屏按斜杠选择分区，窄屏保留�
     const control = row.locator('span').last();
     await control.hover();
     await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(control).toHaveCSS('background-color', 'rgb(60, 68, 76)');
+    await expect(control).toHaveCSS('background-color', key === 'hints' ? 'rgb(91, 148, 214)' : 'rgb(60, 68, 76)');
     await row.locator('span').first().hover();
-    await expect(control).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(control).toHaveCSS('background-color', key === 'hints' ? 'rgb(82, 138, 195)' : 'rgba(0, 0, 0, 0)');
     await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await row.hover({ position: { x: 2, y: 3 } });
     await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -1474,14 +1474,14 @@ test('新终端默认值与当前请求独立，底栏与内核状态跨页同�
   await page.getByRole('button', { name: '模拟开启' }).click();
   await expect(tun).toBeChecked();
   await page.getByRole('button', { name: '打开代理设置', exact: true }).click();
-  await expect(page.getByRole('button', { name: / dev/i })).toHaveCount(0);
+  await expect(page.locator('[data-setting="about"]')).toContainText('关于');
   const proxy = page.locator('[data-setting="proxy"]');
   await expect(proxy).toBeFocused();
-  const terminalStatus = proxy.locator('span').last();
-  await expect(terminalStatus).toHaveText('已关闭 ❯');
+  const terminalStatus = page.locator('[data-switch="proxy"]');
+  await expect(terminalStatus).not.toBeChecked();
   const nic = page.locator('[data-setting="tun"]');
   await expect(nic.getByText('虚拟网卡', { exact: true })).toBeVisible();
-  await expect(nic.locator('span').last()).toHaveText('已开启 ❯');
+  await expect(page.locator('[data-switch="tun"]')).toBeChecked();
   await nic.click();
   await expect(page.locator('#sheet-title')).toHaveText('虚拟网卡设置');
   await page.keyboard.press('Escape');
@@ -1500,7 +1500,7 @@ test('新终端默认值与当前请求独立，底栏与内核状态跨页同�
   await page.keyboard.press('Escape');
   await proxy.click();
   await page.getByRole('button', { name: '新终端默认开启', exact: true }).click();
-  await expect(terminalStatus).toHaveText('已关闭 ❯');
+  await expect(terminalStatus).not.toBeChecked();
   await proxy.click();
   await expect(page.getByRole('button', { name: '新终端默认关闭', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -1526,7 +1526,11 @@ test('新终端默认值与当前请求独立，底栏与内核状态跨页同�
   await expect(card.locator('.core-label')).toHaveText('运行中');
   await card.getByRole('button', { name: '停止', exact: true }).click();
   await expect(toggle).toBeVisible();
-  await expect(toggle).toBeDisabled();
+  await expect(toggle).toBeEnabled();
+  await toggle.click();
+  await expect(page.getByRole('button', { name: '取消', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(toggle).not.toBeChecked();
   await expect(tun).toBeChecked();
   await expect(network.locator('#demo-tun-status')).toHaveText('启动时开启');
   await expect(card.locator('.uptime')).toBeEmpty();
@@ -1554,10 +1558,9 @@ test.describe('禁用 JavaScript', () => {
     await expect(install.getByRole('button')).toHaveCount(0);
     const commands = install.locator('.command code:visible');
     await expect(commands).toHaveCount(1);
-    await expect(install.locator('.launch-hint:visible')).toHaveText('安装后运行 lazyclash');
+    await expect(install).not.toContainText('安装后运行');
     await install.getByRole('radio', { name: '源码' }).check();
-    await expect(install.locator('.launch-hint:visible')).toHaveCount(0);
-    await expect(commands.filter({ hasText: /\.\/bin\/$/ })).toHaveCount(1);
+    await expect(commands.filter({ hasText: /\.\/bin\/lazyclash$/ })).toHaveCount(1);
     await expect(commands.filter({ hasText: 'go install .' })).toHaveCount(0);
     await expect(install.getByRole('link', { name: '下载发行包' })).toBeVisible();
     await expect(page.locator('.demo-title')).toBeHidden();

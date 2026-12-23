@@ -69,7 +69,7 @@
   }
   /* Only the canvas and its reflected sky follow the full dusk cycle. */
   :root[data-theme-shift], :root[data-theme-shift] :where(
-    body, .wordmark, h1, h2, h3, .hero p, .hero strong, .facts p, .facts a, .facts kbd,
+    body, .wordmark, h1, h2, h3, .hero p, .hero strong, .key-tip kbd, .samples, .samples dd, #questions summary, #questions p, .facts p, .facts a, .facts kbd,
     .setup p, .platforms, .platforms dt, .platforms dd, .platforms svg, .steps a, .installer, .installer .panel,
     .installer p, .command code, .command [role='status']
   ) { transition: var(--palette-motion); }

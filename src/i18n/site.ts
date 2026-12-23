@@ -4,9 +4,8 @@ export const repository = 'https://github.com/lazyclash/lazyclash';
 
 // Server-rendered copy. The Chinese strings also serve as type-checked keys.
 const en = {
-  'lazyclash · Linux 上的 Mihomo 终端客户端': 'lazyclash · A terminal client for Mihomo on Linux',
-  'lazyclash 是一款轻量的 Mihomo 终端客户端（TUI）。在 Linux 本机或 SSH 会话中，用鼠标切换节点，用快捷键整组测速，按域名查看规则和代理链。':
-    'lazyclash is a lightweight Mihomo TUI for Linux. Switch nodes with a click, test a group with a shortcut and trace connections by domain, locally or over SSH.',
+  'lazyclash 是 Linux 上的 Mihomo 终端客户端。在本机或 SSH 会话里管理订阅、切换节点和设置代理。':
+    'lazyclash is a Mihomo terminal client for Linux. Manage profiles, switch nodes and configure proxies locally or over SSH.',
   'lazyclash 睡猫字标和 Mihomo 终端概览': 'The lazyclash sleeping cat logo and Mihomo terminal overview',
   '跳到正文': 'Skip to content',
   '主导航': 'Main navigation',
@@ -18,8 +17,11 @@ const en = {
   'GitHub 仓库（新标签页）': 'GitHub repository (opens in a new tab)',
   '产品介绍': 'About lazyclash',
   '终端里的 Mihomo 客户端': 'A terminal client for Mihomo',
-  '将熟悉的 GUI 操作体验带入终端。': 'Bring a familiar GUI experience to your terminal.',
+  '将熟悉的 GUI 操作体验带入终端。': 'Desktop-style controls in your terminal.',
+  '整组测速': 'Test a group',
+  'MIT 许可证': 'MIT license',
   '快捷键速查': 'Keyboard shortcuts',
+  '演示使用示例数据，不会改动本机网络。': 'The demo uses sample data and leaves your network untouched.',
   '快速开始': 'Get started',
   '命令行': 'CLI',
   '常见问题': 'FAQ',
@@ -38,18 +40,20 @@ const en = {
   '自动选择': 'Automatic selection',
   '直接连接目标': 'Direct connection',
   '使用方式': 'How it works',
-  '本地、远程一样顺手': 'Local or over SSH',
-  '在 Linux 桌面或 SSH 会话中管理代理，': 'Manage proxies on Linux, locally or over SSH. ',
-  '日常使用无需 root。': 'No root needed for everyday use.',
-  '权限与系统实例': 'Permissions and instances',
-  '退出': 'Quit',
-  '退出界面，代理照常运行': 'Keep your proxy running',
-  'Mihomo 在后台持续运行，随时打开终端继续管理。': 'Press q to leave Mihomo running. Reopen the interface anytime.',
+  '通过 SSH 使用': 'Using SSH',
+  '一个 SSH 窗口就够了': 'Manage over SSH',
+  '登录服务器就能切换节点、查看连接，无需另开 Web 面板或管理端口。':
+    'Switch nodes and inspect connections over SSH. No web dashboard or extra port needed.',
+  '订阅': 'Profiles',
+  '覆写': 'Overrides',
+  '更新订阅，保留自己的规则': 'Keep rules across updates',
+  '在演示中为指定域名添加直连规则，保存前查看差异。更新订阅后，规则依然保留。':
+    'Try adding a direct route for a domain in the demo. Review the diff before saving. The rule survives profile updates.',
+  '添加规则并检查差异': 'Add a rule and review the diff',
+  '退出界面，内核继续运行': 'Leave Mihomo running',
+  '按 q 退出界面，Mihomo 继续运行。可随时查看状态，也能输出 JSON 供脚本读取。':
+    'Press q to leave the UI while Mihomo keeps running. Check its status anytime or get JSON for scripts.',
   '后台运行': 'Background services',
-  '轻松接入自动化': 'Ready for automation',
-  '用命令行查询状态、诊断连接，让脚本直接读取 JSON 输出。':
-    'Check status and diagnose connections from the CLI. Read the JSON output in your scripts.',
-  '命令行与诊断': 'CLI and diagnostics',
   '看完整演示': 'Watch the full demo',
   '通过 SSH 使用时，请在远端安装。': 'Using SSH? Install on the remote host.',
   '推荐使用 Nerd Fonts': 'Nerd Fonts recommended',

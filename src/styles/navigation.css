@@ -28,6 +28,24 @@
 /* The wordmark occupies the same space as the cat and Docs together. */
 .site-nav .brand { width: calc(var(--nav-target) + var(--nav-gap) + var(--nav-label)); }
 .site-nav .guide-link { width: var(--nav-label); justify-content: start; }
+.nav-pages {
+  display: flex;
+  margin-left: auto;
+  gap: clamp(.65rem, 1.5vw, 1.6rem);
+  align-items: center;
+}
+.nav-pages a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--nav-target);
+  min-height: var(--nav-target);
+  color: inherit;
+  text-decoration: none;
+}
+.nav-pages a:is(:hover, [aria-current]) { color: var(--brand-link); }
+@media (max-width: 61.99rem) { .nav-pages { display: none; } }
+@media (min-width: 62rem) { .site-nav .nav-pages + .repo { margin-left: 1rem; } }
 .site-nav .repo {
   position: relative;
   margin-inline: auto calc(var(--divider-gap) - var(--nav-gap));
@@ -98,6 +116,13 @@
 }
 @media (max-width: 22.5rem) {
   .site-nav { --nav-gap: 0px; --nav-label: 3.5rem; }
+}
+/* Even at 280px the six controls can keep their full touch targets. */
+@media (width < 20rem) {
+  :root { --nav-pad-x: .5rem; }
+  .site-nav { --nav-label: var(--nav-target); --divider-gap: 0px; }
+  .site-nav .guide-link { justify-content: center; }
+  .site-nav .guide-link svg, .site-nav .repo::after { display: none; }
 }
 @media (scripting: none) {
   .site-nav site-search { display: none; }

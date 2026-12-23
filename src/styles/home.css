@@ -1,9 +1,6 @@
 @import '@fontsource-variable/jetbrains-mono';
 @import './brand.css';
 
-/* The page takes the Mariana and Mist roles of internal/tui/theme, so the
-   terminal demo sits on its own palette. The saturated blues of the About
-   landscape are kept for the lake at the end of the page. */
 :root {
   color-scheme: dark;
   --page: var(--sl-color-black);
@@ -21,7 +18,6 @@
   --line: var(--sl-color-gray-5);
   --hover: #d8dee914;
   --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
-  --bar: var(--nav-height);
   --section-gap: clamp(2.5rem, 5vw, 4.5rem);
   --column-gap: var(--section-gap);
   --rule: color-mix(in srgb, var(--line) 70%, transparent);
@@ -60,11 +56,12 @@ section[tabindex='-1']:focus { outline: none; }
 :where(main, footer) nav a { gap: 7px; min-height: 42px; }
 :where(main, footer) nav a:hover { color: var(--accent); }
 .topbar .guide-link { gap: 7px; white-space: nowrap; }
+.topbar .guide-link .pixel-icon { width: 20px; height: 20px; }
 
 /* Reserve space on content targets, not on the viewport. Focusing a sticky
    language or theme button must not scroll the document underneath it. */
 .home { scroll-padding-top: 0; --anchor-inset: calc(var(--nav-height) + 1.5rem); }
-.home :where(#main, #features, #install, #lake, .hero :is(a, button, h1), .facts a, .setup :is(a, button, input), .lakebed :is(a, button)) {
+.home :where(#main, #questions, #questions :is(summary, a), #usage, .demo-note a, #install, #lake, .hero :is(a, button, h1), .facts a, .setup :is(a, button, input), .lakebed :is(a, button)) {
   scroll-margin-top: var(--anchor-inset);
 }
 #top:focus { outline: none; }
@@ -109,41 +106,57 @@ section[tabindex='-1']:focus { outline: none; }
 .nav-cat span { position: relative; display: flex; }
 [data-theme='dark'] .nav-cat span { filter: drop-shadow(0 0 3px #67b6ff42) brightness(.95); }
 
-/* The navigation and introduction share the first 73% of the viewport. */
+/* Keep the terminal in view even before scrolling. */
 .hero {
   display: grid;
-  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  align-content: center;
-  gap: clamp(1.25rem, 3.5svh, 2rem);
-  min-height: min(73svh - var(--bar), 47rem);
-  padding: 3svh 0 6svh;
   text-align: center;
+  gap: clamp(.875rem, 2svh, 1.25rem);
+  padding-block: clamp(.75rem, 2.5svh, 2rem) clamp(1.75rem, 4.5svh, 3rem);
 }
+.intro { min-width: 0; }
+.hero .actions { justify-content: center; }
 .hero h1 {
   margin: 0;
   text-wrap: balance;
-  font-size: clamp(1.875rem, 2.9vw, 2.75rem);
-  line-height: 1.16;
-  font-weight: 680;
-  letter-spacing: -.028em;
+  font-size: clamp(2rem, 3vw, 2.625rem);
+  line-height: 1.22;
+  font-weight: 715;
+  letter-spacing: -.025em;
   color: var(--title);
 }
+.hero h1 strong { font-weight: inherit; letter-spacing: -.035em; color: var(--brand); }
+.hero h1:lang(en) { letter-spacing: -.032em; }
 /* The illustrated name is decorative. Keep it in the heading for search and screen readers. */
 .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.intro p { margin: .875rem 0 0; font-size: clamp(1rem, 1.25vw, 1.125rem); line-height: 1.65; color: var(--muted); text-wrap: balance; }
-.intro p strong { color: var(--accent); font-weight: 600; }
-.actions { display: flex; gap: .8rem; min-width: 0; }
+.intro p {
+  margin: .625rem auto 0;
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
+  line-height: 1.65;
+  color: var(--text);
+  text-wrap: balance;
+}
+.key-tip kbd {
+  display: inline-block;
+  vertical-align: .06em;
+  padding-inline: .38em;
+  border-radius: .3em;
+  font: 550 .83em/1.46 var(--mono);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+}
+.actions { display: flex; gap: .75rem; min-width: 0; margin-top: 1.25rem; }
 .actions a {
   display: inline-flex;
   gap: .55rem;
-  height: 48px;
+  min-height: 48px;
   align-items: center;
   justify-content: center;
-  padding: 0 1.55rem;
-  border-radius: 10px;
+  padding: 0 1.65rem;
+  border-radius: 11px;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 640;
   white-space: nowrap;
 }
 .primary {
@@ -153,7 +166,49 @@ section[tabindex='-1']:focus { outline: none; }
 }
 .primary:hover { background: var(--primary-hover); }
 .secondary { color: var(--text); border: 1px solid var(--line); background: var(--card); }
-.secondary:hover { color: var(--title); background: var(--hover); }
+.secondary:hover { color: var(--title); background: var(--panel); }
+.hero .secondary svg { color: var(--accent); }
+.hero .secondary:hover { border-color: var(--accent); color: var(--accent); }
+.hero .actions a:active { translate: 0 2px; box-shadow: none; }
+.demo-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  margin-top: .75rem;
+  color: var(--muted);
+  font-size: .85rem;
+  line-height: 1.6;
+}
+.demo-tips { display: flex; align-items: center; gap: 1.5rem; }
+@media (width < 50rem), (pointer: coarse) {
+  .demo-tips :is(.key-tip, .trace-tip) { display: none; }
+}
+.demo-note :is(a, span) { display: inline-flex; align-items: center; gap: .5rem; }
+.demo-note a { min-height: 44px; white-space: nowrap; }
+.demo-note a:hover { color: var(--accent); }
+@media (width < 36rem) {
+  .demo-note { font-size: .79rem; }
+  .demo-note span { align-items: flex-start; }
+  .demo-note span svg { margin-top: .17rem; }
+  .demo-note a svg { display: none; }
+}
+@media (scripting: none) { .demo-note span { display: none; } }
+
+:is(#questions, #install) h2 {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  font-size: clamp(1.4rem, 2.25vw, 2rem);
+  color: var(--title);
+  margin: 0;
+  line-height: 1.4;
+  letter-spacing: -.025em;
+}
+@media (width < 64rem) {
+  :is(#questions, #install) h2 { gap: .6rem; }
+  :is(#questions, #install) .pixel-icon { width: 30px; height: 30px; }
+}
 
 /* The footer is the bottom of the lake. scripts/scene.ts sets --lake-floor and
    data-sky while the sky changes; the theme supplies both before it runs. */
@@ -186,12 +241,15 @@ section[tabindex='-1']:focus { outline: none; }
   background: linear-gradient(currentColor, currentColor) left calc(50% + .85em) / 0 1px no-repeat;
 }
 .lakebed nav a:not(.back-top):is(:hover, :focus-visible) { background-size: 100% 1px; }
-.lakebed .back-top {
+.lakebed :is(.license, .back-top) {
   position: absolute;
-  right: 0;
   top: 50%;
   translate: 0 -50%;
   justify-content: center;
+}
+.lakebed .license { left: 0; font-family: var(--mono); }
+.lakebed .back-top {
+  right: 0;
   border-radius: 50%;
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
@@ -212,22 +270,19 @@ section[tabindex='-1']:focus { outline: none; }
     .topbar[data-away]:has(.nav-cat:not([inert])) + main .demo {
       --anchor-inset: calc(var(--nav-height) + 1.5rem);
     }
-    /* On a short phone, dock the first-run tour at the same inset as a
-       downward jump so the site header yields room to the lake and controls. */
-    @media (orientation: landscape) and (max-height: 23rem) {
-      .demo:has([data-playing="start"]) { scroll-margin-top: .75rem; }
+    /* In landscape the user may scroll past the cat just to reach the CTA.
+       Always dock the toolbar at the same inset when the header slides away. */
+    @media (orientation: landscape) and (max-height: 520px) {
+      .demo { scroll-margin-top: .75rem; }
     }
   }
 }
 @media (max-width: 49rem) {
   .wrap { width: calc(100% - 2.5rem); }
-  .hero {
-    min-height: min(72svh - var(--bar), 100svh - var(--bar) - 12.5rem, 42rem);
-    gap: 1.375rem;
-  }
-  .hero h1 { font-size: clamp(1.4375rem, 6.6vw, 2rem); }
-  .intro p { font-size: .9375rem; max-width: 23em; margin: .75rem auto 0; }
-  .actions a { height: 44px; font-size: .95rem; padding-inline: 1.2rem; }
+  .hero { padding-block: 1.25rem 1.75rem; gap: 1rem; }
+  .hero h1 { font-size: clamp(1.46rem, 7.1vw, 2rem); }
+  .intro p { font-size: .96rem; margin-top: .65rem; line-height: 1.75; }
+  .actions a { min-height: 44px; font-size: .95rem; padding-inline: 1.2rem; }
   .lakebed nav { font-size: .8rem; padding: .75rem 0 1rem; }
   .lakebed nav:lang(en) { font-size: clamp(.75rem, 3.4vw, .8rem); }
   .lakebed nav:lang(en) .wrap { column-gap: 2.5vw; }
@@ -252,19 +307,21 @@ section[tabindex='-1']:focus { outline: none; }
   .actions a { padding-inline: .78rem; gap: .38rem; }
   .actions:lang(en) a { padding-inline: .5rem; font-size: .875rem; }
 }
-@media (max-width: 49rem) and (min-height: 700px) {
-  .hero { padding-block: 5.5svh 3.5svh; }
+@media (max-height: 44rem) {
+  .hero { padding-block: .625rem 1.25rem; gap: .875rem; }
+  .intro p { margin-top: .45rem; line-height: 1.55; }
+  .actions { margin-top: 1rem; }
 }
-@media (max-height: 660px) {
-  .hero { gap: 1rem; padding: 2.5svh 0 6svh; }
+@media (max-height: 620px) and (max-width: 26rem) {
+  .intro p { font-size: .895rem; }
+  .actions { margin-top: .7rem; }
 }
-@media (max-height: 600px) and (max-width: 49rem) {
-  .hero { padding-top: .625rem; gap: .75rem; }
-  .intro p { margin-top: .45rem; line-height: 1.45; }
+@media (width < 20rem) {
+  .hero h1:lang(en) { font-size: max(1.25rem, 7vw); }
+  .intro p:lang(en) { font-size: max(.8125rem, 4.5vw); }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  /* Move the demo section independently of the terminal's scroll-driven scale. */
   [data-arriving] :where(.hero .letters, .intro h1, .intro p, .hero .actions, .demo) {
     animation: first-rise .42s var(--settle) backwards;
   }

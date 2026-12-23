@@ -286,7 +286,11 @@ test.describe('首页入场', () => {
   test('轻微滚动立即结束入场，回到顶部不重播字标', async ({ page }) => {
     await page.goto('./en/');
     await expect(page.locator('html')).toHaveAttribute('data-arriving', '');
-    await page.evaluate(() => scrollTo({ top: 12, behavior: 'instant' }));
+    // Stay before the small Zs start fading, regardless of hero height.
+    await page.locator('.mascot').evaluate(cat => {
+      const distance = cat.getBoundingClientRect().bottom - document.querySelector('.topbar')!.clientHeight;
+      scrollTo({ top: Math.round(distance * .05), behavior: 'instant' });
+    });
     await expect(page.locator('html')).not.toHaveAttribute('data-arriving');
     await expect(page.locator('.flight')).not.toHaveCSS('transform', 'none');
     const visible = await page.locator('.sleepcat').evaluate(mark => {
@@ -410,14 +414,17 @@ test.describe('首页入场', () => {
         scrollTo({ top, behavior: 'instant' });
         await new Promise(requestAnimationFrame);
       };
-      await scroll(20);
+      const distance = mark.querySelector('.mascot')!.getBoundingClientRect().bottom -
+        document.querySelector('.topbar')!.clientHeight;
+      const step = Math.round(distance * .1);
+      await scroll(step);
       const full = sample();
       await scroll(innerHeight);
       await scroll(0);
       const start = sample();
       for (const a of mark.getAnimations({ subtree: true })) a.currentTime = 500;
       const midway = sample();
-      await scroll(20);
+      await scroll(step);
       const cancelled = sample();
       await scroll(0);
       return { full, start, midway, cancelled, rest: sample() };
@@ -662,7 +669,9 @@ test('大睡猫归位时保持可见，复用入场回弹，反向滚动立即�
       return { opacity: style.opacity, y: pose.m42, height: pose.m22 };
     });
     landing.currentTime = phases[1] * duration;
-    await scroll(20);
+    // Reverse before the small Zs have fully faded and a new landing is armed.
+    const distance = art.closest('.mascot')!.getBoundingClientRect().bottom - document.querySelector('.topbar')!.clientHeight;
+    await scroll(Math.round(distance * .1));
     const cancelled = !art.getAnimations().includes(landing);
     await scroll(0);
     return { frames, cancelled, repeated: art.closest('.mascot')!.hasAttribute('data-glide') };

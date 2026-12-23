@@ -1,0 +1,94 @@
+---
+import { ArrowRight, ChevronDown } from '@lucide/astro';
+import PixelIcon from './PixelIcon.astro';
+import { siteText } from '../i18n/site';
+
+const { lang, guide, t } = siteText(Astro.url);
+const questions = lang === 'en' ? [
+  ['Do I need to install Mihomo first?',
+    'No. On first launch, you can download Mihomo or select a trusted local copy.',
+    'Set up the core', guide('start', '安装内核')],
+  ['Does lazyclash include a subscription?',
+    'No. Provide a Mihomo subscription URL or a local YAML configuration file.',
+    'Supported profile formats', guide('subscriptions', '添加订阅')],
+  ['Do I need root access to install and use lazyclash?',
+    'Both regular users and root can use lazyclash. User TUN requires one-time sudo authorization, and host TUN requires root confirmation.',
+    'Compare permissions', guide('permissions')],
+  ['Which apps will use the proxy?',
+    'The terminal proxy covers the current shell, and the system proxy covers apps that follow system settings. TUN can handle new connections for one user or the whole system.',
+    'Choose a proxy', guide('proxy')],
+] : [
+  ['需要提前安装 Mihomo 吗？',
+    '不用。首次启动时可下载 Mihomo，也可选择本机已有的可信内核。',
+    '了解内核安装', guide('start', '安装内核')],
+  ['自带订阅或节点吗？',
+    '不自带。请自备 Mihomo 订阅链接或本地 YAML 配置文件。',
+    '查看支持的配置格式', guide('subscriptions', '添加订阅')],
+  ['安装和使用需要 root 权限吗？',
+    '普通用户和 root 均可使用。首次开启用户 TUN 需 sudo 授权，整机 TUN 需 root 确认。',
+    '了解实例权限', guide('permissions')],
+  ['开启代理会影响哪些应用？',
+    '终端代理用于当前 Shell，系统代理用于跟随系统设置的应用。TUN 可接管当前用户或整机的新连接。',
+    '选择代理方式', guide('proxy')],
+];
+---
+<section id="questions" tabindex="-1" aria-labelledby="questions-title">
+  <header>
+    <h2 id="questions-title"><PixelIcon name="questions" />{t('常见问题')}</h2>
+    <a href={guide('faq')}>{lang === 'en' ? 'Browse all questions' : '查看全部问题'}<ArrowRight size={16} aria-hidden="true" /></a>
+  </header>
+  <div>
+    {questions.map(([question, answer, link, href]) => (
+      <details>
+        <summary>{question}<ChevronDown size={18} aria-hidden="true" /></summary>
+        <p>{answer}</p>
+        <a href={href}>{link}<ArrowRight size={15} aria-hidden="true" /></a>
+      </details>
+    ))}
+  </div>
+</section>
+<style>
+  section {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--column-gap);
+    border-top: 1px solid var(--rule);
+    margin-top: var(--section-gap);
+    padding-top: var(--section-gap);
+  }
+  div { grid-column: span 2; }
+  header > a { margin-inline-start: 3.25rem; }
+  a { display: inline-flex; gap: .45rem; align-items: center; color: var(--accent); min-height: 44px; font-size: .91rem; font-weight: 550; }
+  a:hover { text-decoration: underline; text-underline-offset: .25em; }
+  details + details { border-top: 1px solid var(--rule); }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--title);
+    min-height: 3.75rem;
+    padding-block: .95rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover, details[open] summary { color: var(--accent); }
+  summary :global(svg) { color: var(--muted); }
+  details[open] summary :global(svg), summary:hover :global(svg) { color: var(--accent); }
+  details[open] summary :global(svg) { rotate: 180deg; }
+  p { margin: 0; line-height: 1.8; font-size: .96rem; color: var(--muted); max-width: 42em; }
+  details a { margin-bottom: .7rem; }
+  @media (width < 64rem) {
+    section { grid-template-columns: 1fr; gap: .75rem; padding-top: 1.5rem; }
+    div { grid-column: 1; }
+    header { display: flex; align-items: center; gap: .5rem 1rem; justify-content: space-between; flex-wrap: wrap; }
+    header > a { margin-inline-start: 0; font-size: .85rem; }
+    summary { font-size: 1rem; min-height: 3.5rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    summary :global(svg) { transition: rotate var(--hover-time) var(--settle); }
+  }
+</style>

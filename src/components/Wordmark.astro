@@ -6,7 +6,6 @@ interface Props { hero?: boolean }
 const { hero = false } = Astro.props;
 ---
 <span class:list={['wordmark', { sleepcat: hero }]} translate="no">
-  {hero && <span class="daylight" aria-hidden="true"></span>}
   {hero && <HeroCat />}
   <span class="letters" aria-hidden={hero || undefined}>{'lazyclash'.split('').map((letter) => (
     <span class:list={{ 'sleep-z': letter === 'z' }}>{letter}</span>
@@ -62,44 +61,17 @@ const { hero = false } = Astro.props;
     display: block;
     width: max-content;
     height: 3.12em;
-    font-size: clamp(2.75rem, min(6.1vw, 8.3svh), 5rem);
-    margin: 0 auto clamp(1.125rem, 3svh, 1.875rem);
+    font-size: clamp(2.375rem, min(5vw, 6svh), 3.5rem);
+    margin: 0 auto;
   }
-  /* Crossfade the two glows without resizing a gradient during theme changes. */
-  .sleepcat::before, .daylight {
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-  }
-  .sleepcat::before {
-    content: '';
-    inset: 0 -15% -13%;
-    background: radial-gradient(ellipse closest-side, #318aff20, transparent);
-  }
-  .daylight {
-    top: 70%;
-    left: 50%;
-    translate: -50% -50%;
-    width: min(100cqw, 16em);
-    height: 6.4em;
-    background: radial-gradient(ellipse closest-side, rgb(88 173 255 / 21%), rgb(134 200 252 / 12%) 48%, transparent);
-    opacity: 0;
-  }
-  :global([data-theme='light']) .sleepcat::before { opacity: 0; }
-  :global([data-theme='light']) .daylight { opacity: 1; }
   .sleepcat .letters { display: inline-block; }
   .sleepcat .sleep-z::before { top: .13em; }
   .sleepcat .sleep-z::after { top: 1.09em; left: .4em; width: .41em; transform: rotate(-7deg); }
   .sleepcat::after { top: 1.66em; left: 1.05em; width: .26em; transform: rotate(-11deg); pointer-events: none; }
   @media (max-width: 49rem) {
-    .sleepcat { font-size: clamp(2.375rem, min(13.5vw, 7svh), 3.625rem); }
-    @media (min-height: 700px) {
-      .sleepcat { font-size: clamp(2.375rem, min(14.2vw, 7.35svh), 3.8rem); }
-    }
+    .sleepcat { font-size: clamp(2rem, min(12vw, 5.6svh), 3rem); }
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global([data-theme-shift]) .sleepcat::before,
-    :global([data-theme-shift]) .daylight { transition: opacity var(--surface-time) var(--surface-ease); }
     /* Float through the full breath, with the second Z following the first. */
     .sleepcat { --breath: 4s cubic-bezier(.37, 0, .63, 1) infinite; }
     .sleepcat[data-paused] { --nap-state: paused; }

@@ -1,9 +1,11 @@
 ---
-import { ArrowDown, BookOpen, Play } from '@lucide/astro';
+import { Download, Play, ShieldCheck, Keyboard } from '@lucide/astro';
 import Demo from './Demo.astro';
 import Facts from './Facts.astro';
+import HomeQuestions from './HomeQuestions.astro';
 import Install from './Install.astro';
 import Lake from './Lake.astro';
+import PixelIcon from './PixelIcon.astro';
 import SiteNav from './SiteNav.astro';
 import ShareImage from './ShareImage.astro';
 import Wordmark from './Wordmark.astro';
@@ -13,9 +15,10 @@ import { repository, siteText } from '../i18n/site';
 import '../styles/home.css';
 
 const { lang, base, t, guide } = siteText(Astro.url);
-const title = t('lazyclash · Linux 上的 Mihomo 终端客户端');
-const tagline = t('将熟悉的 GUI 操作体验带入终端。');
-const description = t('lazyclash 是一款轻量的 Mihomo 终端客户端（TUI）。在 Linux 本机或 SSH 会话中，用鼠标切换节点，用快捷键整组测速，按域名查看规则和代理链。');
+const headline = t('终端里的 Mihomo 客户端');
+const [before, after] = headline.split('Mihomo');
+const shareTitle = 'lazyclash · ' + headline;
+const description = t('lazyclash 是 Linux 上的 Mihomo 终端客户端。在本机或 SSH 会话里管理订阅、切换节点和设置代理。');
 const canonical = new URL(base, Astro.site);
 const catIcon = import.meta.env.BASE_URL + 'sleepcat.svg';
 ---
@@ -24,7 +27,7 @@ const catIcon = import.meta.env.BASE_URL + 'sleepcat.svg';
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
+    <title>lazyclash</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href={import.meta.env.BASE_URL + 'icon.png'} />
     <link rel="icon" type="image/svg+xml" sizes="any" href={catIcon} />
@@ -36,9 +39,9 @@ const catIcon = import.meta.env.BASE_URL + 'sleepcat.svg';
     <meta property="og:type" content="website" />
     <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'zh_CN'} />
     <meta property="og:url" content={canonical.href} />
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={shareTitle} />
     <meta property="og:description" content={description} />
-    <ShareImage title={title} description={description} />
+    <ShareImage title={shareTitle} description={description} />
     <meta name="twitter:card" content="summary_large_image" />
     <ThemeProvider />
     <script is:inline>
@@ -86,25 +89,34 @@ const catIcon = import.meta.env.BASE_URL + 'sleepcat.svg';
         <a class="nav-cat" href="#top" inert aria-label={t('返回顶部')} title={t('返回顶部')}>
           <span style={`--cat-icon: url("${catIcon}")`}><img src={catIcon} width="32" height="32" alt="" /></span>
         </a>
-        <a class="guide-link" href={guide('start')}><BookOpen size={18} stroke-width={1.7} aria-hidden="true" />{t('文档')}</a>
+        <a class="guide-link" href={guide()}><PixelIcon name="guide" />{t('文档')}</a>
       </SiteNav>
     </header>
 
     <main id="main">
       <section class="wrap hero" aria-label={t('产品介绍')}>
+        <Wordmark hero />
         <div class="intro">
-          <Wordmark hero />
-          <h1 tabindex="-1"><span class="name">{lang === 'en' ? 'lazyclash: ' : 'lazyclash：'}</span>{t('终端里的 Mihomo 客户端')}</h1>
-          <p>{tagline.split(/(GUI)/).map(part => part === 'GUI' ? <strong>{part}</strong> : part)}</p>
-        </div>
-        <div class="actions">
-          <a class="primary" href="#install">{t('立即安装')}<ArrowDown size={17} aria-hidden="true" /></a>
-          <a class="secondary" href="#demo"><Play size={16} aria-hidden="true" />{t('体验演示')}</a>
+          <h1 tabindex="-1"><span class="name">{lang === 'en' ? 'lazyclash: ' : 'lazyclash：'}</span>{before}<strong>Mihomo</strong>{after}</h1>
+          <p>{t('将熟悉的 GUI 操作体验带入终端。')}</p>
+          <div class="actions">
+            <a class="primary" href="#install"><Download size={18} aria-hidden="true" />{t('立即安装')}</a>
+            <a class="secondary" href="#demo"><Play size={16} fill="currentColor" aria-hidden="true" />{t('体验演示')}</a>
+          </div>
         </div>
       </section>
       <div class="wrap">
         <Demo />
+        <div class="demo-note">
+          <span><ShieldCheck size={16} aria-hidden="true" />{t('演示使用示例数据，不会改动本机网络。')}</span>
+          <div class="demo-tips">
+            <a class="key-tip" href={guide('nodes', '测速并切换')}><kbd>Shift+T</kbd>{t('整组测速')}</a>
+            <a class="trace-tip" href={guide('troubleshoot', '规则为什么这样匹配')}>{t('排查连接')}</a>
+            <a href={guide('shortcuts')}><Keyboard size={16} aria-hidden="true" />{t('快捷键速查')}</a>
+          </div>
+        </div>
         <Facts />
+        <HomeQuestions />
       </div>
       <Install />
     </main>
@@ -112,7 +124,8 @@ const catIcon = import.meta.env.BASE_URL + 'sleepcat.svg';
       <Lake />
       <nav aria-label={t('更多链接')}>
         <div class="wrap">
-          <a href={guide('start')}>{t('使用指南')}</a>
+          <a class="license" href={repository + '/blob/master/LICENSE'} title={t('MIT 许可证')} aria-label={t('MIT 许可证')}>MIT</a>
+          <a href={guide()}>{t('使用指南')}</a>
           <a href={repository}>GitHub</a>
           <a href={repository + '/releases'}>{t('发行版本')}</a>
           <a href={repository + '/issues'}>{t('反馈问题')}</a>

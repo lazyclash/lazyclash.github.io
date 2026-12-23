@@ -1,3 +1,7 @@
+import { restoreHome } from './language-state';
+
+restoreHome();
+
 const bar = document.querySelector<HTMLElement>('.topbar')!;
 const shortcut = bar.querySelector<HTMLAnchorElement>('.nav-cat')!;
 const mascot = document.querySelector<HTMLElement>('.hero .mascot')!;
