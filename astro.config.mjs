@@ -1,6 +1,8 @@
+import { satteri } from '@astrojs/markdown-satteri';
 import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
+import { guideTables } from './src/guide-tables';
 
 const site = 'https://lazyclash.github.io';
 const base = '/';
@@ -10,6 +12,7 @@ export default defineConfig({
   base,
   trailingSlash: 'always',
   devToolbar: { enabled: false },
+  markdown: { processor: satteri({ hastPlugins: guideTables }) },
   // Reuse the README screenshot without exposing the rest of the repository.
   vite: { server: { fs: { allow: ['.', 'docs/images/overview.png'] } } },
   integrations: [
