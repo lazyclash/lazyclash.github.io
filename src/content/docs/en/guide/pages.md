@@ -5,23 +5,27 @@ description: Learn what each lazyclash page shows, changes and keeps in memory.
 
 The TUI is organized around seven pages. Press `1`–`7`, or open the sidebar and choose a page. A page reads the current instance through its local control socket. Opening a page does not change the core configuration.
 
+Open any of the sample pages in your browser and try the controls with the keyboard or mouse. These links use demo data only.
+
+[1 Overview](../../#demo/1) [2 Proxies](../../#demo/2) [3 Profiles](../../#demo/3) [4 Connections](../../#demo/4) [5 Rules](../../#demo/5) [6 Logs](../../#demo/6) [7 Settings](../../#demo/7)
+
 ## Overview
 
 Overview is the starting point for the current instance. It shows the Mihomo state, installed and running versions, selected profile, routing mode, proxy groups, traffic, active connections and the status of the terminal proxy, system proxy and TUN.
 
-Use the cards to start, stop or restart Mihomo, switch the routing mode, choose a proxy group, open settings and run site latency checks. When the core is stopped, the page keeps saved choices visible and explains which actions become available after startup.
+Use the Overview cards to start or stop Mihomo, switch routing modes, choose a proxy group, open settings and test site latency. To restart the core, choose **Settings → Core Management → Restart** or run `lazyclash core restart`. When the core is stopped, Overview still shows saved choices and indicates which actions require a running core.
 
 ## Proxies
 
 Proxies lists the groups and members returned by Mihomo. A vertical marker identifies the member selected by the core. Selecting a member is available for `Selector` groups. `URLTest`, `Fallback` and `LoadBalance` groups keep their selection logic in Mihomo.
 
-Use `/` to search groups, types, protocols or members. Press `t` to test the focused member and `T` to test every testable member in a group. The page also exposes proxy providers when the active configuration has them. Provider updates do not edit the saved profile source.
+Use `/` to search groups, types, protocols or members. Press `t` to test the focused member and `T` to test every testable member in a group. The page also exposes proxy providers when the active configuration has them. Provider updates leave the saved profile source intact. See [Groups and nodes](../nodes/).
 
 ## Profiles
 
 Profiles stores remote subscriptions and local Mihomo YAML files. Each profile keeps its source, validation state, traffic and expiry information when available. Select a profile to make it the active configuration, or open its settings to update, rename, remove or customize it.
 
-Overrides are built on top of the source. They can add nodes, groups and rules, or change managed settings without rewriting the subscription. A profile that has not passed validation remains saved, but it cannot become the active configuration.
+[Profile overrides](../overrides/) let you add nodes, proxy groups and rules or merge a YAML fragment while keeping the source intact. Use [Settings](../settings/) for managed options such as the mixed port, LAN access and TUN. A profile that has not passed validation remains saved, but it cannot become the active configuration.
 
 ## Connections
 
@@ -49,4 +53,4 @@ Press `f` to pause the view, `/` to search, `l` to choose a log level and `v` to
 
 Settings is divided into General, Proxy Settings, Core Settings and Core Management. General stores the language, start page, theme, icon style, editor and download preferences. Proxy Settings controls terminal and system proxy integration, TUN and bypass rules. Core Settings controls ports, access, DNS, runtime behavior and resources. Core Management handles versions, service ownership, autostart and removal.
 
-Settings belong to the selected instance. A user instance and a system instance have separate profiles, ports, service state and preferences. The next page explains each group and the safety checks applied when a running listener or service must change.
+Settings belong to the selected instance. A user instance and a system instance have separate profiles, ports, service state and preferences. The [settings reference](../settings/) explains each group and the safety checks for changing a live listener or service.

@@ -4,7 +4,7 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import { guideTables } from './src/guide-tables';
 
-const site = 'https://lazyclash.github.io';
+const site = 'https://lazyclash.pages.dev';
 const base = '/';
 
 export default defineConfig({
@@ -26,18 +26,34 @@ export default defineConfig({
       locales: { root: { label: '简体中文', lang: 'zh-CN' }, en: { label: 'English', lang: 'en' } },
       favicon: '/icon.png',
       expressiveCode: { defaultProps: { wrap: true } },
+      editLink: { baseUrl: 'https://github.com/lazyclash/lazyclash.github.io/edit/master/' },
       sidebar: [
         {
-          label: 'Guides',
-          translations: { 'zh-CN': '使用指南' },
-          items: ['guide/start', 'guide/pages', 'guide/settings', 'guide/proxy', 'guide/subscriptions', 'guide/cli',
-            'guide/troubleshoot', 'guide/background', 'guide/permissions', 'guide/shortcuts'],
+          label: 'First steps', translations: { 'zh-CN': '初次使用' },
+          items: ['guide', 'guide/start', 'guide/pages'],
+        },
+        {
+          label: 'Everyday tasks', translations: { 'zh-CN': '日常操作' },
+          items: ['guide/subscriptions', 'guide/nodes', 'guide/proxy', 'guide/overrides'],
+        },
+        {
+          label: 'Services and permissions', translations: { 'zh-CN': '服务与权限' },
+          items: ['guide/ssh', 'guide/background', 'guide/permissions', 'guide/updates'],
+        },
+        {
+          label: 'Reference', translations: { 'zh-CN': '参考手册' },
+          items: ['guide/shortcuts', 'guide/cli', 'guide/settings'],
+        },
+        {
+          label: 'Help', translations: { 'zh-CN': '帮助' },
+          items: ['guide/troubleshoot', 'guide/faq'],
         },
       ],
       customCss: ['./src/styles/docs.css'],
       components: {
         Head: './src/components/DocsHead.astro',
         Header: './src/components/SiteNav.astro',
+        PageTitle: './src/components/GuideTitle.astro',
         MarkdownContent: './src/components/GuideContent.astro',
         MobileMenuFooter: './src/components/MobileMenuFooter.astro',
         ThemeProvider: './src/components/ThemeProvider.astro',

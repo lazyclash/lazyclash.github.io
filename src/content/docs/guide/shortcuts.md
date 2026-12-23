@@ -5,7 +5,7 @@ description: 用快捷键浏览页面、测速选节点和查看诊断信息，�
 
 数字键可以直接进入页面。`Tab` 和 `Shift+Tab` 用于前后移动焦点，方向键用于移动，`Enter` 确认，`Esc` 返回。编辑文字时，先按 `Esc` 结束输入，再使用页面快捷键。
 
-点击侧栏顶部的 **lazyclash** 标识，可以查看客户端版本和项目链接。窄屏先打开菜单，也可以聚焦导航区后按 **A**。在「关于」中按 **U** 检查客户端更新，按 **Q** 或 `Esc` 返回。Mihomo 的版本和更新位于「设置 → 内核管理 → 内核版本」。
+点击侧栏顶部的 **lazyclash** 标识，可以查看客户端版本和项目链接。窄屏先打开菜单，也可以聚焦导航区后按 **A**。在「关于」中按 **Q** 或 `Esc` 返回。Mihomo 的版本和更新位于「设置 → 内核管理 → 内核版本」。
 
 ## 页面速查
 
@@ -21,7 +21,9 @@ description: 用快捷键浏览页面、测速选节点和查看诊断信息，�
 
 在概览中用滚轮或 `PgDn` 向下滚动，按 `End` 可以跳到「实时流量」。曲线显示最近 60 秒的速率变化。上传和下载速率是当前值，累计流量从本次 Mihomo 启动开始统计，重启后清零。
 
-首次安装内核前，按 `L` 或点击底栏语言名切换中英文。安装后，在「设置 → 通用设置 → 语言」中修改。按 `S` 切换昼夜，按 `Z` 轻拍睡猫。这两个按键在「关于」、`lazyclash about` 和 `lazyclash cat` 中也可使用。安装时按 `M` 切换精简视图，下载时按 `D` 查看文件详情。
+首次安装内核前，按 `L` 或点击底栏语言名切换中英文。输入框有焦点时，先按 `Tab` 移出。安装后，在「设置 → 通用设置 → 语言」中修改。
+
+只有在「关于」和 `lazyclash about`、`lazyclash cat` 的交互界面中，才能按 `S` 切换昼夜、按 `Z` 轻拍睡猫。检查更新的 `U` 键仅在从主界面打开的「关于」中可用。
 
 快捷键提示会随焦点显示。按 `Ctrl+T` 可以隐藏或恢复底栏，也可以在「设置 → 通用设置 → 快捷键提示」中切换。
 
@@ -43,15 +45,17 @@ description: 用快捷键浏览页面、测速选节点和查看诊断信息，�
 
 [安装](../start/)后，如果安装目录已加入 `PATH`，可直接运行 `lazyclash`。否则按安装范围使用 `~/.local/bin/lazyclash` 或 `/usr/local/bin/lazyclash`。从源码构建时，在项目目录运行 `./bin/lazyclash`。
 
-```sh
-lazyclash on                  # 开启当前终端代理
-lazyclash off                 # 关闭当前终端代理
-lazyclash status              # 查看内核、订阅和代理地址
-lazyclash status --json       # 输出 JSON，供脚本读取
-lazyclash doctor              # 诊断服务和控制 API
-lazyclash core upgrade --check # 检查 Mihomo 更新
-lazyclash --help              # 查看全部命令
-```
+根据需要选择一条命令。终端代理开关在下一次 Shell 提示符出现时生效。
+
+| 目的 | 命令 |
+| --- | --- |
+| 开启当前终端代理 | `lazyclash on` |
+| 关闭当前终端代理 | `lazyclash off` |
+| 查看内核、订阅和端口 | `lazyclash status` |
+| [给脚本读取状态](../cli/#非交互使用) | `lazyclash status --json` |
+| 诊断服务和控制 API | `lazyclash doctor` |
+| 检查 Mihomo 更新 | `lazyclash core upgrade --check` |
+| 查看全部命令 | `lazyclash --help` |
 
 ## 启停内核
 

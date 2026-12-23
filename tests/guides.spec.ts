@@ -57,8 +57,8 @@ test('聚焦演示后可直接用键盘跳到使用说明', async ({ page }) => 
   await expect(skip).toBeFocused();
   await expect(skip).toBeInViewport();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#features')).toBeFocused();
-  await expect(page.locator('#features')).toBeInViewport();
+  await expect(page.locator('#usage')).toBeFocused();
+  await expect(page.locator('#usage')).toBeInViewport();
 });
 
 test('从安装区播放首次使用引导，返回指南后可以再次体验', async ({ page }) => {
@@ -457,7 +457,7 @@ test.describe('手机演示', () => {
     const toolbar = page.locator('.window-bar');
     await expect(toolbar).toBeInViewport({ ratio: 1 });
     await expect.poll(async () => (await toolbar.boundingBox())!.y).toBeGreaterThanOrEqual(56);
-    await page.locator('#features').evaluate(el => el.scrollIntoView());
+    await page.locator('#usage').evaluate(el => el.scrollIntoView());
     await expect(toolbar).not.toBeInViewport();
     await page.clock.runFor(100);
     await page.setViewportSize({ width: 820, height: 1180 });

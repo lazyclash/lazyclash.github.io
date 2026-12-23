@@ -5,7 +5,15 @@ description: Enable a terminal or desktop proxy, verify a request with curl and 
 
 On a new installation, [set up Mihomo](../start/) first.
 
-For the controls available on every TUI page, see the [page reference](../pages/). For listener, DNS and integration options, see the [settings reference](../settings/).
+Choose where requests should enter Mihomo. Once the core is running, the app still has to send traffic to it.
+
+| Scope | Option | How to verify |
+| --- | --- | --- |
+| Current Bash, Zsh or Fish shell | [Terminal proxy](#current-shell) | Run curl after the next prompt |
+| Apps that follow Linux desktop settings | [System proxy](#desktop-apps) | Start a new connection and find the domain |
+| New local connections that need interception | [TUN](../permissions/#tun) | Review the authorization scope and check actual status |
+
+For a single app, you can also enter the proxy address shown in Overview directly in that app. See [Ports and access](../settings/#ports-and-access) for listener and authentication settings.
 
 ## Current shell
 
@@ -31,7 +39,7 @@ You can also enable it in the interface:
 
 ![Overview with the Proxy Settings card. Terminal Proxy is independent of System Proxy.](../../../../assets/guides/proxy-en.png)
 
-Over SSH, the switch affects the current shell on the remote host. Local terminals and other SSH sessions stay unchanged. To enable the proxy in new terminals, open **Settings → Proxy Settings → Terminal Proxy** and turn on the default for new terminals.
+Over SSH, the switch affects only the current remote shell. Local terminals and other SSH sessions stay unchanged. Turn on **Settings → Proxy Settings → Terminal Proxy → Enable in new terminals** to enable the proxy in new interactive Bash, Zsh or Fish sessions when they load the shell integration.
 
 ### Turn off the shell proxy
 
@@ -55,13 +63,22 @@ curl -sS -o /dev/null -w '%{remote_ip}:%{remote_port}\n' https://example.com
 
 The default result is `127.0.0.1:7897`. If you changed the mixed port, expect that port instead.
 
-**Overview → Exit IP** shows the public IP, location, ISP and autonomous system number (ASN) seen by `ipwho.is` through Mihomo. In rule mode, different sites can take different routes.
+This confirms curl reached the local listener. A rule with the target `DIRECT` still sends the request straight to the site from your machine.
+
+**Overview → Exit IP** queries IPPure through the current route and shows the public address, location and available risk information observed by that service. If IPPure is unavailable, lazyclash tries `ipwho.is` for basic details. The lookup service and your destination may match different rules.
 
 To see the route used by a request, open lazyclash in a second terminal and press `4` for **Connections**. Search for the domain and open its details. A short request can finish between samples.
 
 ## Desktop apps
 
-In a supported local graphical session, turn on **System Proxy** under **Overview → Proxy Settings**. It affects new connections from apps that follow the current user’s desktop proxy settings. The switch is unavailable over SSH.
+In a supported local graphical session, turn on **System Proxy** under **Overview → Proxy Settings**. It affects new connections from apps that follow the current user’s desktop proxy settings. The switch is unavailable over SSH or under sudo. For remote commands, use the [terminal proxy](../ssh/#verify-the-remote-proxy).
+
+If the switch is unavailable, check the following in a supported local session such as GNOME or KDE Plasma.
+
+- Mihomo is running and the local control API is reachable.
+- Any previous desktop proxy is off and the mixed port allows local SOCKS5 connections without authentication.
+
+When you stop the core from the local desktop, lazyclash waits for the stop to succeed, then tries to restore the previous desktop settings. It restores them only if this instance still manages the proxy and the settings are unchanged. An SSH session cannot restore desktop settings directly. Reopen lazyclash on the local desktop and check the proxy status. After starting the core again, turn **System Proxy** back on if needed.
 
 The terminal and system proxies share a mixed port and have independent switches. To change it, open **Settings → Core Settings → Ports & Access → Proxy Ports**.
 

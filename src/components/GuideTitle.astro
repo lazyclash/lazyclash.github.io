@@ -1,0 +1,60 @@
+---
+import PageTitle from '@astrojs/starlight/components/PageTitle.astro';
+import { ChevronRight } from '@lucide/astro';
+import PixelIcon from './PixelIcon.astro';
+import { siteText } from '../i18n/site';
+
+const { t, guide } = siteText(Astro.url);
+const index = Astro.url.pathname === guide();
+const { sidebar, entry } = Astro.locals.starlightRoute;
+const group = sidebar.find(item => item.type === 'group' &&
+  item.entries.some(link => link.type === 'link' && link.isCurrent));
+---
+<div class:list={['guide-heading', { index }]}>
+  {index ? <PixelIcon name="guide" /> : (
+    <div class="trail" data-pagefind-ignore>
+      <a href={guide()}><PixelIcon name="guide" />{t('文档')}</a>
+      {group && <><ChevronRight size={14} aria-hidden="true" />{group.label}</>}
+    </div>
+  )}
+  <PageTitle />
+  <p>{entry.data.description}</p>
+</div>
+
+<style>
+  .guide-heading { padding: .45rem 0 .25rem; }
+  .index { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .8rem; }
+  .index :global(h1) { margin-block: 0; }
+  .index p { grid-column: 1 / -1; }
+  .trail, .trail a {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    color: var(--sl-color-gray-3);
+    font-size: .85rem;
+    line-height: 1.5;
+  }
+  .trail a { color: var(--brand-link); text-decoration: none; min-height: 2rem; }
+  .trail :global(.pixel-icon) { width: 20px; height: 20px; }
+  .trail a:hover { text-decoration: underline; text-underline-offset: .2rem; }
+  .guide-heading :global(h1) {
+    font-size: clamp(1.9rem, 3vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+  .trail + :global(h1) { margin-block: .65rem 0; }
+  p {
+    color: var(--sl-color-gray-3);
+    font-size: clamp(1rem, 1.2vw, 1.125rem);
+    line-height: 1.75;
+    text-wrap: pretty;
+    margin-top: .7rem;
+  }
+  @media (width < 50rem) {
+    .guide-heading { padding-top: 0; }
+    .trail a { min-height: 44px; }
+    .trail + :global(h1) { margin-top: .25rem; }
+  }
+</style>

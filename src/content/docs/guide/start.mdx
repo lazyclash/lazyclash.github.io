@@ -1,36 +1,41 @@
 ---
 title: 快速开始
-description: 在 Linux 上安装 lazyclash，配置 Mihomo，导入订阅并启用代理。
+description: 在 Linux 上安装 lazyclash 和 Mihomo，导入第一份订阅，再用 curl 验证代理。
 ---
 
+import FontSetup from '../../../components/FontSetup.astro';
 import InstallCommands from '../../../components/InstallCommands.astro';
+import MirrorAddresses from '../../../components/MirrorAddresses.astro';
 
 <div class="demo-intro">
   <a href="../../#demo/start">体验首次启动</a>
-  用示例订阅走完安装、导入、测速和开启代理的流程。演示不会下载文件，也不会改动本机网络。
+  <span>用示例订阅练习导入、测速和开启代理。演示不会下载文件或更改本机网络。</span>
 </div>
-
-想了解所有 TUI 页面，可以查看[页面与数据](../pages/)。
 
 ## 安装 lazyclash
 
-lazyclash 目前支持 Linux amd64 和 arm64。Windows 和 macOS 支持正在准备中。
-
-请在运行 Mihomo 的主机上执行安装命令。通过 SSH 连接时，命令应在远端执行。开始前准备一条 Mihomo 订阅链接，或一份本地 YAML 配置。
+在 **Linux amd64 或 arm64** 主机上安装 lazyclash。通过 [SSH](../ssh/) 连接时，请在远端执行安装命令。后续需要一条 Mihomo 订阅链接或一份本地 YAML 配置。
 
 <InstallCommands />
 
-从源码构建时，以下示例中的 `lazyclash` 都换成 `./bin/lazyclash`。如果终端找不到命令，请先查看[安装位置与 PATH](#安装位置与-path)。
+安装后找不到 `lazyclash` 命令时，请[检查安装位置与 PATH](#安装位置与-path)。从源码构建时，请将下文的 `lazyclash` 换成 `./bin/lazyclash`。
 
 ## 安装内核
 
-运行 `lazyclash`，进入安装界面。
+运行 `lazyclash`。首次打开「概览」时会引导安装负责处理流量的 Mihomo 内核。
 
-1. 在「概览」等待版本查询完成。
-2. 选择「下载并安装」。如果已有可信的 Mihomo 可执行文件，可选择「本地文件」并填写绝对路径。
-3. 安装完成后，内核保持停止状态，方便先导入配置。
+- **在线安装**：等版本查询完成，选择「下载并安装」。从 v0.2.0 起，首次安装 Mihomo 时，当前实例会沿用在线脚本选定的镜像。已有的[下载设置](../settings/#通用偏好)优先。镜像不可用时，可切回「直连」或更换地址。
+- **本地安装**：直接选择「内核来源 → 本地内核」，输入可信 Mihomo 可执行文件的绝对路径，选择「从本地安装」。无需等待版本查询。
+
+选择「GitHub 加速」后，可点击「加速地址」下方的「查看候选镜像地址」，或按 `Tab` 聚焦后按 `Enter`。旁边的复制按钮复制的是本页链接。通过 SSH 操作时，可在本机浏览器打开提示中的链接，复制下方任一镜像地址，再粘贴到「加速地址」。
+
+安装后内核保持停止。先导入订阅，再启动内核。
 
 首次打开时，底栏会显示语言入口。按 `L`，或点击语言名称，可以切换中英文。客户端会记住选择。
+
+### 候选镜像地址
+
+<MirrorAddresses />
 
 ## 导入订阅
 
@@ -46,9 +51,9 @@ lazyclash 目前支持 Linux amd64 和 arm64。Windows 和 macOS 支持正在准
 
 1. 按 `1` 回到「概览」，在内核状态卡选择「启动」。
 2. 状态变为「运行中」后，按 `2` 打开「代理」，找到手动选择组（Selector）。
-3. 在组名上按 `Shift+T` 测试整组延迟。按 `s` 切换到延迟排序，用方向键选中节点，再按 `Enter` 选用。按 `f` 可以定位当前节点。
+3. 在组名上按 `Shift+T` 测试整组延迟。按 `s` 循环切换到延迟排序，用方向键选中节点，再按 `Enter` 选用。按 `f` 可以定位当前节点。
 
-也可以在「概览 → 路由模式」中切换。点击组名查看其他代理组，点击 `AUTO` 搜索组成员。按 `Esc` 取消选择。
+也可以在「概览 → 路由模式」中切换。点击组名查看其他组，点击它右侧的当前成员（例如 `AUTO`）打开选择菜单。按 `Esc` 取消。[了解手动组和自动组的区别](../nodes/#找到可手动选择的组)
 
 ![lazyclash 概览页，显示内核状态、路由模式和流量曲线（示例数据）](../../../../docs/images/overview.png)
 
@@ -56,7 +61,7 @@ lazyclash 目前支持 Linux amd64 和 arm64。Windows 和 macOS 支持正在准
 
 ## 验证代理是否生效
 
-在「概览 → 代理设置」中打开「终端代理」，按 `q` 退出界面。Mihomo 会继续运行。如果界面显示 `source` 命令，请在**同一终端**执行它。
+在「概览 → 代理设置」中打开「终端代理」。如果内核已停止，选择「启动并开启」。需要激活 Shell 集成时，选「复制并退出」，在**同一终端**粘贴并执行 `source` 命令。否则按 `q` 退出，Mihomo 会继续运行。
 
 等提示符重新出现后，运行以下命令：
 
@@ -70,35 +75,34 @@ curl -sS -o /dev/null -w '%{remote_ip}:%{remote_port}\n' https://example.com
 
 ## Nerd Fonts
 
-客户端默认使用**基础图标**，无需安装额外字体。想使用完整图标时，在客户端按 `7`，打开「设置 → 通用设置 → 图标样式 → Nerd Fonts」，先预览，再选择「使用此样式」。
+在 lazyclash 中按 `7`，打开「通用设置 → 图标样式 → Nerd Fonts」。图标清晰且对齐时，直接选「使用此样式」即可。若有方框、缺字或重叠，再按下面三步配置 Nerd Fonts v3。
 
-图标显示为方框、缺失或重叠时，请在**显示终端的电脑**上配置字体。SSH 远端主机不需要安装字体。
+<FontSetup />
 
-1. 从 [Nerd Fonts 下载页](https://www.nerdfonts.com/font-downloads)下载 JetBrainsMono（v3），解压后保留名称含 `NerdFontMono` 的 `.ttf` 文件。
-2. 按系统安装字体。
-   - Linux：复制到 `~/.local/share/fonts/`，然后运行 `fc-cache -f`。
-   - macOS：用「字体册」打开并安装。
-   - Windows：右键字体文件，选择「安装」。
-3. 在终端的字体设置中选择 **JetBrainsMono Nerd Font Mono**，重新打开终端后再检查预览。
+重新打开终端，运行 `lazyclash`，回到预览并选择「使用此样式」。默认的基础图标无需额外字体。
 
-[首页演示](../../#demo/7)使用内置 SVG 图标，不需要本地字体。演示中的图标样式切换也不会改变客户端设置。
+[网页演示](../../#demo/7)自带 SVG 图标，请以本地终端的预览为准。
 
 ## 安装补充说明
 
 在线安装脚本会识别 CPU 架构，下载并校验最新稳定版。默认命令从官网下载脚本，再从 GitHub 下载发行包。下载缓慢或失败时，可展开「在线安装」下的加速入口，或改用[离线安装](#离线安装)。
 
-安装脚本支持中断后重试。它只会在版本、架构和 SHA256 校验值一致时继续未完成的下载，安装前仍会校验完整发行包。未完成的文件位于 `~/.cache/installer/`。
+安装中断后可重新运行脚本。只有版本、架构和 SHA256 校验值一致时才会续传，安装前仍会校验完整发行包。
+
+续传缓存默认位于 `~/.cache/lazyclash/installer/`。如果 `XDG_CACHE_HOME` 是绝对路径，脚本会用它替代 `~/.cache`。以 root 安装时，脚本忽略该变量，使用 `/root/.cache/lazyclash/installer/`。缓存不可用时改用临时下载。
 
 ### 安装位置与 PATH
 
-请选择一种安装方式。升级时继续使用原来的渠道，切换渠道前先卸载旧版本。
+安装时如果提示已有 lazyclash，请用 `command -v lazyclash` 查看当前路径。升级时沿用[原安装渠道](../updates/#按安装渠道更新客户端)。切换渠道时先[移除旧客户端](../updates/#卸载客户端)，可以保留 Mihomo 和订阅。
+
+在线和离线安装脚本使用相同的默认目录。
 
 | 执行身份 | 安装位置 | 使用方式 |
 | --- | --- | --- |
-| 普通用户 | `~/.local/bin` | 当前用户使用自己的配置和订阅 |
-| root 或 `sudo sh` | `/usr/local/bin` | 所有用户都能找到程序，但数据仍按实例分开 |
+| 普通用户 | `~/.local/bin` | 供当前账号使用 |
+| root 或通过 `sudo` 运行脚本 | `/usr/local/bin` | 供所有账号使用，各实例的数据相互独立 |
 
-安装脚本不会修改 `PATH`。用 `command -v lazyclash` 检查命令是否可用。临时加入 PATH 时，可在 Bash 或 Zsh 中运行：
+安装脚本不会修改 `PATH`。运行 `command -v lazyclash` 查看命令路径。如果没有输出，可直接运行对应目录下的 `lazyclash`。例如，要在当前 Bash 或 Zsh 会话中加入 `~/.local/bin`，请运行：
 
 ```sh
 export PATH="$PATH:$HOME/.local/bin"
@@ -114,16 +118,21 @@ fish_add_path --path --append "$HOME/.local/bin"
 
 ### 升级客户端
 
-在「关于」中按 `U`，或运行 `lazyclash upgrade --check` 检查更新。确认后运行 `lazyclash upgrade`。系统安装需要管理员权限。Mihomo 内核单独使用 `lazyclash core upgrade` 更新。
+运行 `lazyclash --version` 查看当前版本。**v0.1.0** 可能因仓库迁移无法检查更新，请[按原安装渠道升级](../updates/#按安装渠道更新客户端)。从 v0.2.0 起，在「关于」中按 `U` 或运行 `lazyclash upgrade --check` 检查更新。
+
+[Mihomo 内核单独更新](../updates/#更新或更换内核)。确认升级正在运行的内核会重启服务，现有连接会中断。
 
 ### 离线安装
 
 从 [GitHub Releases](https://github.com/lazyclash/lazyclash/releases) 下载对应架构的发行包和同版本 SHA256 校验清单，将两份文件传到目标主机。
 
-核对发行包校验值，解压到空目录，然后运行：
+核对发行包校验值，解压到空目录。如果要为所有账号安装，请在受保护的目录中核验和解压，并以 root 运行下方脚本，或改用 `sudo ./install.sh`。
 
 ```sh
 ./install.sh
 ```
 
-普通用户安装后运行 `~/.local/bin/lazyclash --lang zh-Hans`。为所有用户安装时，在受保护的目录中完成核验并解压，再运行 `sudo ./install.sh`，然后使用 `/usr/local/bin/lazyclash --lang zh-Hans` 启动。
+安装完成后，根据[安装位置](#安装位置与-path)选择启动命令。
+
+- 仅为当前账号安装时，运行 `~/.local/bin/lazyclash --lang zh-Hans`。
+- 为所有账号安装时，运行 `/usr/local/bin/lazyclash --lang zh-Hans`。

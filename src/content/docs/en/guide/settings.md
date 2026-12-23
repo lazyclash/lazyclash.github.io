@@ -1,9 +1,18 @@
 ---
 title: Settings reference
-description: Configure the current lazyclash instance without editing generated files by hand.
+description: Find port, DNS, bypass, icon and download settings and see how changes affect the current instance.
 ---
 
 Press `7` or choose **Settings** from the sidebar. The page keeps separate sections for client preferences, proxy integration, Mihomo configuration and core management. A change is saved only after its validation and, when needed, its safety review succeed.
+
+| Goal | Where to start |
+| --- | --- |
+| Change language, theme, icons or test URL | [General preferences](#general-preferences) |
+| Set the mixed port or limit LAN access | [Ports and access](#ports-and-access) |
+| Use the same DNS across profiles | [Connections and DNS](#connections-and-dns) |
+| Bypass the terminal proxy for a domain | [Proxy integration](#proxy-integration) |
+| Route a request directly after it reaches Mihomo | [Profile overrides and rules](../overrides/) |
+| Update the core or set up autostart | [Updates and removal](../updates/) · [Background services](../background/) |
 
 ## General preferences
 
@@ -11,7 +20,16 @@ General settings control lazyclash itself. You can choose the language, start pa
 
 **Advanced Settings** contains the default User-Agent and timeout for remote profile downloads. It also contains the URL and timeout used by manual proxy latency tests. A profile-specific User-Agent takes priority over the default. These values do not change Mihomo's health-check configuration.
 
-The resource download method applies to Mihomo, GEO data and client update checks. Choose a direct connection, a GitHub accelerator or a specified proxy. A saved proxy URL can contain credentials for the current test, so avoid sharing screenshots of the dialog.
+**Settings → General → Resource Downloads** controls Mihomo installation and upgrades, default GEO file setup and client update checks.
+
+| Method | When to use it |
+| --- | --- |
+| Direct | Your network can reach the download source. |
+| GitHub acceleration | Choose a trusted address from the [mirror URLs](../start/#mirror-urls) and paste it into **Acceleration URL**. |
+| Environment proxy | You use variables such as `HTTPS_PROXY` or `ALL_PROXY`. This option appears when a proxy is detected or this method is already selected. |
+| Custom proxy | Enter the address of a running HTTP(S) or SOCKS5 proxy. |
+
+You can test a proxy URL containing credentials, but you cannot save it. The field may show the credentials during testing. Avoid sharing screenshots. For command examples, see [Installation and updates](../cli/#installation-and-updates).
 
 ## Core configuration
 
@@ -29,7 +47,9 @@ The optional HTTP(S) listener exposes Mihomo's external control API. The local m
 
 ## Connections and DNS
 
-DNS Override applies one managed DNS block to every profile in the current instance. Turn it off to restore each profile's original DNS settings. IPv6 controls the core's IPv6 support. TUN requires IPv6 and can force it on while TUN is active.
+To change DNS for one profile, use a [profile YAML override](../overrides/#use-a-yaml-override). To apply shared settings across this instance, open **DNS Override → Enable instance override**. This enables core DNS and gives priority to the enhanced mode, IPv6 resolution and upstream servers you specify. Unspecified options inherit the values merged from the source, global override and profile YAML override. Turn the instance override off and save to restore those merged values.
+
+**Resolve IPv6 addresses** controls DNS resolution. The core’s IPv6 switch controls network connections. TUN forces both core IPv6 and DNS on while active.
 
 TCP Concurrency lets Mihomo try resolved addresses in parallel. TCP Keep Alive periodically probes idle connections. Process Matching controls whether Mihomo looks up the local process behind a connection. Unified Delay changes how manual latency tests account for handshake time. ETag Support lets external resource requests skip unchanged downloads.
 
@@ -39,7 +59,12 @@ These options describe the value sent to Mihomo. They do not guarantee that a re
 
 Log Level controls the events Mihomo sends to the log stream. It does not change the number of records already kept by the Logs page. GEO auto-update downloads GEO files at the configured interval. The GEO loading mode trades memory use against the standard loading behavior.
 
-Fake-IP mapping cache stores domain-to-Fake-IP mappings for reuse after a restart when the active profile uses Fake-IP. GEO update scheduling takes effect at the next core start. A resource download failure keeps the last usable file and reports the reason in the result.
+The action under **Core Settings → Runtime & Resources → GEO Data** depends on the core state. Changes to the automatic update schedule take effect on the next core start.
+
+- **Running** — Mihomo uses the sources and routing in its active configuration. **Resource Downloads** does not control these requests. If you stop waiting, the core may continue downloading.
+- **Stopped** — lazyclash uses **Resource Downloads** to fetch missing files from default sources and skips custom sources. You can cancel the download.
+
+If the active profile uses Fake-IP, enable the mapping cache to reuse domain-to-Fake-IP mappings after a restart.
 
 ## Proxy integration
 
@@ -51,9 +76,11 @@ TUN authorization is scoped to the user or system instance. A user instance hand
 
 ## Downloads and updates
 
-The same download method is used by the installation wizard and later resource updates. `lazyclash core install` installs Mihomo without changing the current service state. `lazyclash core upgrade` checks a reviewed release and asks before restarting an active service. The Settings page shows installed and running versions separately.
+The first Mihomo install uses your saved download method. If you have no saved preference and installed lazyclash through a mirror, the installer uses that mirror once. The client ships without preset mirror URLs. Later downloads follow your saved settings.
 
-Client updates are separate from Mihomo updates. Open **About** and choose **Check for updates** to inspect a lazyclash release. Updating either component does not change saved profiles or general preferences.
+`lazyclash core install` installs Mihomo without changing the current service state. `lazyclash core upgrade` checks a reviewed release and asks before restarting an active service. The Settings page shows installed and running versions separately.
+
+Choose **Check for updates** in **About** to check the lazyclash version. GitHub acceleration supports client update checks only. To replace the client, follow the instructions for your [installation channel](../updates/#update-the-client-by-channel). Both client and core updates preserve profiles and general preferences.
 
 ## User and system instances
 

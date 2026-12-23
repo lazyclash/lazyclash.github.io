@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 
-const download = 'curl -fsSL https://lazyclash.github.io/install.sh | sh';
-const downloadEn = 'curl -fsSL https://lazyclash.github.io/en/install.sh | sh';
+const download = 'curl -fsSL https://lazyclash.pages.dev/install.sh | sh';
+const downloadEn = 'curl -fsSL https://lazyclash.pages.dev/en/install.sh | sh';
 
 const launch = 'lazyclash';
 const zhFlag = ' --lang zh-Hans';
@@ -83,7 +83,8 @@ test.describe('手机安装区', () => {
       const status = button.getByRole('status');
       const box = (await button.boundingBox())!;
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-      const hint = await panel.locator('.launch-hint').boundingBox();
+      const mirror = panel.locator('.mirror summary');
+      const before = await mirror.boundingBox();
       const insideButton = () => status.evaluate(el => {
         const rect = el.getBoundingClientRect();
         const button = el.parentElement!.getBoundingClientRect();
@@ -94,7 +95,7 @@ test.describe('手机安装区', () => {
       await expect(page.locator('body')).toHaveAttribute('data-copied', value);
       await expect(status).toHaveText(success);
       expect(await insideButton()).toBe(true);
-      expect(await panel.locator('.launch-hint').boundingBox()).toEqual(hint);
+      expect(await mirror.boundingBox()).toEqual(before);
       await page.clock.runFor(2100);
       await expect(status).toBeEmpty();
       await page.evaluate(() => {
@@ -115,16 +116,16 @@ test('首页提供四种安装方式，默认选中在线安装', async ({ page 
   });
   const panel = page.getByRole('region', { name: '安装命令' });
   const hero = page.locator('.hero');
-  await expect(hero).not.toContainText(/Windows|macOS|即将支持/);
+  await expect(hero).not.toContainText(/Windows|macOS|计划支持/);
   await expect(page.locator('#install dt')).toHaveText(['Linux', 'Windows', 'macOS']);
-  await expect(page.locator('#install dd')).toHaveText(['amd64 / arm64', '即将支持', '即将支持']);
+  await expect(page.locator('#install dd')).toHaveText(['amd64 / arm64', '计划支持', '计划支持']);
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 840 });
     await page.locator('#install').evaluate(el => el.scrollIntoView({ block: 'start' }));
     await expect(panel.locator('.methods > label')).toHaveText(['在线安装', 'npm', 'Homebrew', '源码']);
     await expect(panel.locator('.command code:visible')).toHaveText([download]);
-    await expect(panel.locator('.launch-hint:visible')).toHaveText('安装后运行 lazyclash');
-    await expect(panel).not.toContainText(/go install|GOBIN|即将支持/);
+    await expect(panel).not.toContainText('安装后运行');
+    await expect(panel).not.toContainText(/go install|GOBIN|计划支持/);
     await expect(panel).not.toContainText(/在终端中运行|查看安装脚本|安装位置与 PATH/);
     if (width === 390) {
       const lines = await panel.locator('.command code:visible').evaluate(code =>
@@ -136,7 +137,7 @@ test('首页提供四种安装方式，默认选中在线安装', async ({ page 
     await expect(panel.getByRole('button')).toHaveCount(1);
     await expect(panel.locator('.panel:visible p')).toHaveCount(0);
     await expect(panel.locator('.command code:visible')).toBeInViewport({ ratio: .99 });
-    await expect(panel.locator('.launch-hint:visible')).toBeInViewport({ ratio: .99 });
+    await expect(panel.locator('.mirror summary')).toBeInViewport({ ratio: .99 });
     expect(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('#install, #install code, .hero, .hero code')]
       .every(item => item.scrollWidth <= item.clientWidth + 1 || getComputedStyle(item).textOverflow === 'ellipsis'))).toBe(true);
   }
@@ -229,12 +230,8 @@ test('安装区独立于湖景，切换安装方式后所有步骤仍在湖景�
       await page.getByRole('radio', { name }).check();
       const panel = page.locator('.compact .panel:visible');
       await expect(panel.getByRole('button')).toHaveCount(1);
-      if (name === '源码') {
-        await expect(panel.locator('.launch-hint')).toHaveCount(0);
-        await expect(panel.locator('.command code')).toHaveText(command);
-      } else {
-        await expect(panel.locator('.launch-hint code')).toHaveText(launch);
-      }
+      await expect(panel.locator('code:visible')).toHaveCount(1);
+      if (name === '源码') await expect(panel.locator('.command code')).toHaveText(command);
       const layout = await page.evaluate(() => {
         const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
         const title = rect('#setup-title');
@@ -258,13 +255,31 @@ test('安装区独立于湖景，切换安装方式后所有步骤仍在湖景�
   }
 });
 
-test('双语首页安装区提供可选 Nerd Fonts 配置入口', async ({ page }) => {
-  for (const path of ['./#install', './en/#install']) {
-    await page.goto(path);
-    const link = page.locator('#install .font-setup');
-    await expect(link).toHaveAttribute('href', /guide\/start\/#nerd-fonts$/);
-    await expect(link).toBeVisible();
-    await expect(link).toContainText(!path.startsWith('./en/') ? '可选：配置 Nerd Fonts 图标' : 'Optional: Set up Nerd Font icons');
+test('首页和快速开始在四种安装命令下都保留本地字体推荐', async ({ page }) => {
+  for (const root of ['/', '/en/']) {
+    const en = root === '/en/';
+    const guide = root + 'guide/start/';
+    for (const path of [root + '#install', guide]) {
+      await page.goto(path);
+      await expect(page.locator('.hero .font-setup')).toHaveCount(0);
+      const notice = page.locator('.installer + .font-setup');
+      await expect(notice).toHaveAttribute('href', guide + '#nerd-fonts');
+      await expect(notice).toContainText(en ? 'Nerd Fonts recommended' : '推荐使用 Nerd Fonts');
+      await expect(notice).toContainText(en ? 'same icons' : '与演示相同的图标');
+      await expect(notice).toContainText(en ? 'Set up your terminal font' : '配置本地终端字体');
+      for (const method of await page.locator('.methods input').all()) {
+        await method.check();
+        await expect(notice).toBeVisible();
+        const bounds = (await notice.boundingBox())!;
+        const installer = (await page.locator('.installer').boundingBox())!;
+        expect(bounds.y).toBeGreaterThanOrEqual(installer.y + installer.height);
+        expect(bounds.height).toBeGreaterThanOrEqual(44);
+      }
+      await notice.click();
+      await expect(page).toHaveURL(guide + '#nerd-fonts');
+      await expect(page.locator('#nerd-fonts')).toBeInViewport();
+      await expect(page.locator('.font-instructions')).toBeVisible();
+    }
   }
 });
 
@@ -316,7 +331,7 @@ test('双语首页和指南共用安装命令，只有指南提供单独复制�
     }
     const commands = guide ? [install, 'lazyclash --lang ' + lang] : [install];
     await expect(panel.getByRole('button')).toHaveCount(commands.length);
-    expect(await panel.locator('.command code:visible').allTextContents()).toEqual(commands);
+    expect(await panel.locator('code:visible').allTextContents()).toEqual(commands);
     for (const [i, value] of commands.entries()) {
       await panel.getByRole('button').nth(i).click();
       await expect(page.locator('body')).toHaveAttribute('data-copied', value);
@@ -347,14 +362,90 @@ test('中英文首页和快速开始页可复制对应语言的在线安装和�
     const mirror = panel.locator('.mirror');
     await expect(panel.locator('code').filter({ hasText: zh ? download : downloadEn })).toHaveCount(1);
     await expect(page.locator('code').filter({ hasText: mirrorCommand })).toHaveCount(1);
-    await expect(mirror.locator('code')).toBeHidden();
-    await mirror.locator('summary').press('Enter');
-    await expect(mirror.locator('.warning')).toHaveCount(0);
-    expect(await mirror.locator('code').textContent()).toBe(mirrorCommand);
-    await mirror.getByRole('button').click();
+    await expect(mirror.locator('code:visible')).toHaveCount(0);
+    const toggle = mirror.locator('summary');
+    await expect(toggle).toHaveAccessibleName(zh ? /加速安装/ : /Use a mirror/);
+    expect(await toggle.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    await toggle.press('Enter');
+    const installer = mirror.locator(':scope > .command');
+    await expect(installer.locator('code')).toBeVisible();
+    expect(await installer.locator('code').textContent()).toBe(mirrorCommand);
+    await installer.getByRole('button').click();
     await expect(page.locator('body')).toHaveAttribute('data-copied', mirrorCommand);
+    await expect(mirror.locator('code')).toHaveCount(1);
+    await expect(mirror.getByRole('button')).toHaveCount(1);
+    await expect(panel.locator('.mirror-addresses')).toHaveCount(0);
+    if (!path.includes('/guide/')) await expect(page.locator('.mirror-addresses')).toHaveCount(0);
     expect(await mirror.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await toggle.click();
+    await expect(mirror.locator('code:visible')).toHaveCount(0);
     await panel.getByRole('radio').last().check();
     await expect(mirror).toBeHidden();
+  }
+});
+
+test('资源下载方式直达安装内核的常驻镜像列表，复制地址无需展开加速安装', async ({ page }) => {
+  for (const zh of [true, false]) {
+    const root = zh ? '/guide/' : '/en/guide/';
+    const title = zh ? '候选镜像地址' : 'Mirror URLs';
+    const id = zh ? title : 'mirror-urls';
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(root + 'settings/');
+    await page.locator('main').getByRole('link', { name: zh ? title : 'mirror URLs', exact: true }).click();
+    await expect(page).toHaveURL(root + 'start/#' + id);
+    const target = page.locator('h3:target');
+    await expect(target).toHaveText(title);
+    await expect(target).toBeInViewport();
+    expect(await target.evaluate(el => Array.from(document.querySelectorAll('main h2'))
+      .filter(h => h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1)?.id))
+      .toBe(zh ? '安装内核' : 'install-the-core');
+    const addresses = page.getByRole('group', { name: title });
+    await expect(addresses).toBeInViewport({ ratio: .99 });
+    await expect(page.locator('.installer .mirror')).not.toHaveAttribute('open');
+    await expect(addresses).toContainText(zh ? '第三方' : 'third-party');
+    const urls = ['https://gh-proxy.org/', 'https://ghproxy.net/'];
+    await expect(addresses.locator('code')).toHaveText(urls);
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async text => { document.body.dataset.copied = text; };
+    });
+    for (const url of urls) {
+      const host = new URL(url).hostname;
+      const copy = addresses.getByRole('button', { name: zh ? `复制 ${host} 镜像地址` : `Copy ${host} mirror URL` });
+      await copy.click();
+      await expect(page.locator('body')).toHaveAttribute('data-copied', url);
+      await expect(copy.getByRole('status')).toHaveText(zh ? '已复制' : 'Copied');
+    }
+    expect(await addresses.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await page.locator('.installer input[value="npm"]').check();
+    await expect(addresses).toBeVisible();
+  }
+});
+
+test('窄屏首页和指南按网址分行，手动选择和复制都保留原文', async ({ page }) => {
+  for (const path of ['/', '/en/', '/guide/start/', '/en/guide/start/']) {
+    await page.goto(path);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      navigator.clipboard.writeText = async text => { document.body.dataset.copied = text; };
+    });
+    const code = page.locator('.installer .command code:visible').first();
+    const command = path.startsWith('/en/') ? downloadEn : download;
+    for (const width of [280, 320, 360, 375, 390, 400, 401, 414]) {
+      await page.setViewportSize({ width, height: 760 });
+      const layout = await code.evaluate(el => {
+        const selected = getSelection()!;
+        selected.selectAllChildren(el);
+        const text = selected.toString();
+        selected.removeAllRanges();
+        return {
+          text, lines: Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)),
+          overflow: el.scrollWidth > el.clientWidth + 1,
+        };
+      });
+      expect(layout, path + width).toMatchObject({ text: command, overflow: false });
+      expect(layout.lines, path + width).toBeLessThanOrEqual(width < 320 ? 3 : 2);
+    }
+    await page.locator('.installer [data-install-copy]:visible').first().click();
+    await expect(page.locator('body')).toHaveAttribute('data-copied', command);
   }
 });

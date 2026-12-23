@@ -1,17 +1,115 @@
 ---
 import MarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
+import { ExternalLink, X, ZoomIn, ZoomOut } from '@lucide/astro';
+import { localeOf } from '../i18n/locale';
+
+const english = localeOf(Astro.url) === 'en';
 ---
 <MarkdownContent><slot /></MarkdownContent>
+<template id="image-preview">
+  <dialog class="image-viewer" aria-label={english ? 'Screenshot' : '终端截图'} data-pagefind-ignore>
+    <div class="image-actions">
+      <button type="button" data-zoom aria-pressed="false">
+        <ZoomIn size={18} class="enlarge" aria-hidden="true" />
+        <ZoomOut size={18} class="shrink" aria-hidden="true" />
+        {english ? 'Actual size' : '实际大小'}
+      </button>
+      <a target="_blank" rel="noopener noreferrer">
+        {english ? 'Original image' : '打开原图'}<ExternalLink size={16} aria-hidden="true" />
+      </a>
+      <button type="button" data-close aria-label={english ? 'Close preview' : '关闭预览'}><X size={21} aria-hidden="true" /></button>
+    </div>
+    <div class="image-scroll" tabindex="0" role="region" aria-label={english ? 'Image' : '图片'}></div>
+  </dialog>
+</template>
 <script>
-  // Link the actual generated asset, including Astro's base path and hash.
+  const template = document.querySelector<HTMLTemplateElement>('#image-preview')!;
+  const viewer = template.content.querySelector('dialog')!;
+  const frame = viewer.querySelector<HTMLElement>('.image-scroll')!;
+  const zoom = viewer.querySelector<HTMLButtonElement>('[data-zoom]')!;
+  const original = viewer.querySelector('a')!;
+  const close = viewer.querySelector<HTMLButtonElement>('[data-close]')!;
   const label = document.documentElement.lang === 'en' ? 'View full size' : '查看大图';
+
+  function setZoom(active: boolean) {
+    zoom.setAttribute('aria-pressed', String(active));
+    viewer.toggleAttribute('data-actual', active);
+    frame.scrollTo(0, 0);
+  }
+  zoom.addEventListener('click', () => setZoom(!viewer.hasAttribute('data-actual')));
+  close.addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', event => {
+    if (event.target === viewer) viewer.close();
+  });
+  viewer.addEventListener('close', () => frame.replaceChildren());
+
   for (const image of document.querySelectorAll<HTMLImageElement>('.sl-markdown-content p > img:only-child')) {
+    // Link the generated asset so opening an image in another tab still works.
     const link = document.createElement('a');
     link.className = 'guide-image';
     link.href = image.src;
     link.title = label;
     link.setAttribute('aria-label', label + ' · ' + image.alt);
+    link.setAttribute('aria-haspopup', 'dialog');
     image.replaceWith(link);
     link.append(image);
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!viewer.isConnected) document.body.append(viewer);
+      original.href = link.href;
+      // Retain the generated dimensions while the browser decodes the image.
+      const full = image.cloneNode() as HTMLImageElement;
+      full.loading = 'eager';
+      frame.replaceChildren(full);
+      setZoom(false);
+      viewer.showModal();
+      close.focus({ preventScroll: true });
+    });
   }
 </script>
+<style>
+  :global(html:has(.image-viewer[open])) { overflow: hidden; }
+  .image-viewer {
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    max-width: 96vw;
+    max-height: 94dvh;
+    color: var(--sl-color-gray-2);
+    background: var(--sl-color-black);
+    overflow: hidden;
+  }
+  .image-viewer::backdrop { background: #07111fcb; }
+  .image-actions, .image-actions :is(a, button) {
+    display: flex;
+    gap: .4rem;
+    align-items: center;
+  }
+  .image-actions { padding-inline: .4rem; min-height: 3.4rem; }
+  .image-actions :is(a, button) {
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: .55rem;
+    justify-content: center;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 500 .88rem/1.4 var(--sl-font);
+    cursor: pointer;
+    text-decoration: none;
+    border-radius: .5rem;
+  }
+  .image-actions :is(a, button):hover, .image-actions [aria-pressed='true'] { color: var(--brand-link); background: var(--sl-color-gray-6); }
+  .image-actions button:last-child { margin-left: auto; }
+  .image-viewer:not([data-actual]) :global(.shrink), .image-viewer[data-actual] :global(.enlarge) { display: none; }
+  .image-scroll { overflow: auto; max-height: calc(94dvh - 3.4rem - 2px); overscroll-behavior: contain; }
+  .image-scroll:focus-visible { outline-offset: -3px; }
+  .image-scroll :global(img) { display: block; height: auto; margin: auto; max-width: 100%; max-height: inherit; object-fit: contain; }
+  [data-actual] .image-scroll :global(img) { width: auto; max-width: none; max-height: none; }
+  @media (width < 26rem) {
+    .image-actions { gap: 0; }
+    .image-actions :is(a, button) { font-size: .8rem; padding-inline: .35rem; }
+  }
+</style>

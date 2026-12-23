@@ -19,12 +19,24 @@ const en = {
   '产品介绍': 'About lazyclash',
   '终端里的 Mihomo 客户端': 'A terminal client for Mihomo',
   '将熟悉的 GUI 操作体验带入终端。': 'Bring a familiar GUI experience to your terminal.',
+  '快捷键速查': 'Keyboard shortcuts',
+  '快速开始': 'Get started',
+  '命令行': 'CLI',
+  '常见问题': 'FAQ',
   '发行版本': 'Releases',
   '安装 lazyclash': 'Install lazyclash',
   '更多链接': 'More links',
   '使用指南': 'Guides',
   '返回顶部': 'Back to top',
   '反馈问题': 'Report an issue',
+  '排查连接': 'Troubleshoot connections',
+  '选择示例站点': 'Choose a sample site',
+  '请求域名': 'Domain',
+  '命中规则': 'Matching rule',
+  '实际出口': 'Exit',
+  '手动选择': 'Manual selection',
+  '自动选择': 'Automatic selection',
+  '直接连接目标': 'Direct connection',
   '使用方式': 'How it works',
   '本地、远程一样顺手': 'Local or over SSH',
   '在 Linux 桌面或 SSH 会话中管理代理，': 'Manage proxies on Linux, locally or over SSH. ',
@@ -80,6 +92,6 @@ export function siteText(url: URL) {
   const lang = localeOf(url);
   return {
     lang, cliLang: lang === 'en' ? 'en' : 'zh-Hans', base: baseFor(lang), t: translator(en, lang),
-    guide: (page: string, section?: keyof typeof sections) => guideLink(lang, page, section),
+    guide: (page = '', section?: keyof typeof sections) => guideLink(lang, page, section),
   };
 }

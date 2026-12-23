@@ -1,12 +1,33 @@
 ---
+import { getCollection } from 'astro:content';
 import Search from '@astrojs/starlight/components/Search.astro';
 import { siteText } from '../i18n/site';
 
 const { lang, guide, t } = siteText(Astro.url);
+const popular = [
+  [t('快速开始'), guide('start')],
+  [t('导入订阅'), guide('start', '导入订阅')],
+  [t('通过 SSH 使用'), guide('ssh')],
+  [t('快捷键速查'), guide('shortcuts')],
+  [t('排查连接'), guide('troubleshoot')],
+  [t('常见问题'), guide('faq')],
+];
+// Pagefind builds its index after static rendering. During development, use
+// the current collection so new pages and section names are searchable too.
+const preview = import.meta.env.DEV ? await getCollection('docs', ({ id, data }) =>
+  !data.draft && id.startsWith(lang === 'en' ? 'en/guide' : 'guide')) : [];
 // Pagefind ranks whole pages. These common queries have a single, more
 // specific destination. Keep the rest of the full-text results intact.
 const shortcuts = lang === 'en' ? [
-  ['Set up Nerd Fonts', guide('start', 'nerd-fonts'), 'icons|icon style|fonts|nerd fonts|mdi'],
+  ['Open a remote terminal', guide('ssh', '打开远端界面'), 'ssh|use ssh|use over ssh|remote server|remote terminal'],
+  ['Find a manual selector', guide('nodes', '找到可手动选择的组'), 'selector|manual selection|automatic groups|proxy groups'],
+  ['Prepend a domain rule', guide('overrides', '让一个域名直连'), 'add a rule|add rule|domain-suffix|prepend a rule|custom rules'],
+  ['Check both versions', guide('updates', '检查两个版本'), 'update|upgrade|check for updates|lazyclash upgrade'],
+  ['Remove the core', guide('updates', '卸载前的检查'), 'uninstall|uninstall mihomo|remove the core|remove mihomo|lazyclash core uninstall'],
+  ['Uninstall the client', guide('updates', '卸载客户端'), 'uninstall lazyclash|remove lazyclash|uninstall the client|uninstall client'],
+  ['Fix a missing command', guide('faq', '安装后找不到命令'), 'command not found|lazyclash not found'],
+  ['Find missing nodes', guide('faq', '启动后为什么没有节点'), 'no nodes|missing nodes|empty node list'],
+  ['Set up Nerd Fonts', guide('start', 'nerd-fonts'), 'icons|icon style|fonts|font|nerd fonts|nerd font|mdi|jetbrainsmono|install fonts|install nerd fonts|missing icons'],
   ['Turn off the shell proxy', guide('proxy', '关闭当前终端代理'), 'turn off proxy|turn off shell proxy|turn off terminal proxy|disable proxy|disable shell proxy|stop proxy|lazyclash off'],
   ['Check the shell proxy', guide('proxy', '终端代理不生效curl-仍显示远端地址'), 'proxy not working|proxy is not working|curl still connects directly'],
   ['Check the rule and proxy chain', guide('troubleshoot', '查看规则和代理链'), 'proxy chain|trace a connection'],
@@ -15,7 +36,15 @@ const shortcuts = lang === 'en' ? [
   ['Check site latency', guide('troubleshoot', '站点多久能响应'), 'site latency|check site latency'],
   ['Stop or restart the core', guide('background', '停止重启和自启'), 'stop core|stop mihomo|stop mihomo core|lazyclash core stop'],
 ] : [
-  ['配置 Nerd Fonts', guide('start', 'nerd-fonts'), '图标|图标样式|字体|nerd fonts|mdi'],
+  ['打开远端界面', guide('ssh', '打开远端界面'), 'ssh|远程使用|远程连接|远程服务器|服务器使用|通过 ssh 使用'],
+  ['找到可手动选择的组', guide('nodes', '找到可手动选择的组'), 'selector|自动组|手动选择|代理组|自动选择'],
+  ['添加前置规则', guide('overrides', '让一个域名直连'), '添加规则|添加前置规则|前置规则|自定义规则|域名直连|domain-suffix'],
+  ['检查两个版本', guide('updates', '检查两个版本'), '升级|更新客户端|检查更新|更新内核|升级内核|lazyclash upgrade'],
+  ['卸载前的检查', guide('updates', '卸载前的检查'), '卸载|卸载内核|卸载 mihomo|lazyclash core uninstall'],
+  ['卸载客户端', guide('updates', '卸载客户端'), '卸载客户端|卸载 lazyclash|卸载lazyclash'],
+  ['安装后找不到命令', guide('faq', '安装后找不到命令'), '找不到命令|命令不存在|command not found'],
+  ['查找缺失的节点', guide('faq', '启动后为什么没有节点'), '没有节点|找不到节点|节点列表为空'],
+  ['配置 Nerd Fonts', guide('start', 'nerd-fonts'), '图标|图标样式|字体|nerd fonts|nerd font|mdi|jetbrainsmono|安装字体|字体安装|配置字体|图标乱码|图标方框|安装 nerd fonts'],
   ['关闭当前终端代理', guide('proxy', '关闭当前终端代理'), '关闭代理|关闭终端代理|关闭当前终端代理|取消代理|停用代理|关掉代理|关闭终端的代理|lazyclash off'],
   ['排查终端代理不生效', guide('proxy', '终端代理不生效curl-仍显示远端地址'), '代理没生效|代理不生效|终端代理没生效|终端代理不生效|代理未生效'],
   ['查看规则和代理链', guide('troubleshoot', '查看规则和代理链'), '代理链|查看代理链|查看规则和代理链|追踪连接'],
@@ -38,16 +67,38 @@ const shortcuts = lang === 'en' ? [
     if (label) label.textContent = navLabel;
   }
 </script>
-{!import.meta.env.DEV && (
-  <template id="guide-shortcuts">
-    {shortcuts.map(([title, url, queries]) =>
-      <a class="guide-shortcut" data-queries={queries} href={url}>{title}</a>)}
-    <section class="guide-retry" aria-live="polite" hidden>
-      <p>{lang === 'en' ? 'Results for' : '关键词搜索结果'} <strong></strong></p>
-    </section>
-  </template>
-)}
+<template id="guide-shortcuts">
+  {shortcuts.map(([title, url, queries]) =>
+    <a class="guide-shortcut" data-queries={queries} href={url}>{title}</a>)}
+  <section class="guide-retry" aria-live="polite" hidden>
+    <p>{lang === 'en' ? 'Results for' : '关键词搜索结果'} <strong></strong></p>
+  </section>
+</template>
+<template id="search-start">
+  {import.meta.env.DEV && (
+    <div class="preview-search" id="starlight__search">
+      <input type="text" aria-label={Astro.locals.t('search.label')}
+        placeholder={lang === 'en' ? 'Search titles and headings' : '搜索文档标题和章节'} />
+      <div class="preview-results" hidden>
+        {preview.map(({ id, data, body }) => (
+          <a href={import.meta.env.BASE_URL + id + '/'} data-headings={body?.match(/^#{2,3} .+/gm)?.join(' ')}>
+            {data.title}<small>{data.description}</small>
+          </a>
+        ))}
+        <p>{lang === 'en' ? 'No matching guides' : '没有找到匹配的指南'}</p>
+      </div>
+    </div>
+  )}
+  <section class="popular-guides">
+    <p>{lang === 'en' ? 'Common tasks' : '常用入口'}</p>
+    <div>{popular.map(([label, href]) => <a href={href}>{label}</a>)}</div>
+  </section>
+</template>
 <script>
+  const frame = document.querySelector('site-search .dialog-frame');
+  // In dev, replace the message that Pagefind is unavailable.
+  if (import.meta.env.DEV) frame?.querySelector(':scope > div')?.remove();
+  frame?.append(document.querySelector<HTMLTemplateElement>('#search-start')!.content);
   const search = document.querySelector<HTMLElement>('#starlight__search');
   const template = document.querySelector<HTMLTemplateElement>('#guide-shortcuts');
   if (search && template) {
@@ -74,10 +125,23 @@ const shortcuts = lang === 'en' ? [
       retry.remove();
       const query = normalize(value);
       const link = entries.get(query) ?? entries.get(question(query));
+      if (import.meta.env.DEV) {
+        const list = search!.querySelector<HTMLElement>('.preview-results')!;
+        list.hidden = !query;
+        for (const item of list.querySelectorAll('a')) {
+          item.hidden = !normalize(item.textContent + ' ' + item.dataset.headings).includes(query);
+        }
+      }
       if (current === link) return;
       current?.remove();
       current = link;
-      if (link) search?.querySelector('.pagefind-ui__drawer')?.before(link);
+      if (link) search?.querySelector('.pagefind-ui__drawer, .preview-results')?.before(link);
+    }
+    if (import.meta.env.DEV) {
+      search.closest('dialog')?.addEventListener('close', () => {
+        search.querySelector('input')!.value = '';
+        update('');
+      });
     }
     search.addEventListener('input', event => {
       if (event.target instanceof HTMLInputElement) update(event.target.value);
@@ -131,6 +195,38 @@ const shortcuts = lang === 'en' ? [
   }
 </script>
 <style>
+  :global(site-search dialog:has(input:not(:placeholder-shown))) .popular-guides,
+  .preview-results:has(a:not([hidden])) p,
+  :global(.guide-shortcut) + .preview-results p { display: none; }
+  .popular-guides p, .preview-results p { font-size: .85rem; margin: .4rem 0 .65rem; color: var(--sl-color-gray-3); }
+  .popular-guides div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .45rem; }
+  .popular-guides a, .preview-results a:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: .55rem .85rem;
+    color: var(--sl-color-gray-2);
+    background: var(--sl-color-black);
+    text-decoration: none;
+    border-radius: .5rem;
+    font-size: .92rem;
+  }
+  .popular-guides a::after { content: '→'; color: var(--brand-link); }
+  :is(.popular-guides, .preview-results) a:is(:hover, :focus-visible) { color: var(--brand-link); }
+  .preview-search input {
+    width: 100%;
+    min-height: 48px;
+    padding-inline: .8rem;
+    border-radius: .55rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-black);
+    color: var(--sl-color-white);
+    font: inherit;
+  }
+  @media (width < 50rem) { .preview-search input { width: calc(100% - 5rem); } }
+  .preview-results a:not([hidden]) { display: block; margin-top: .45rem; }
+  .preview-results small { display: block; color: var(--sl-color-gray-3); font-size: .84rem; }
   :global(.guide-shortcut + .pagefind-ui__drawer:has(.pagefind-ui__results:empty)),
   :global(.guide-retry + .pagefind-ui__drawer:has(.pagefind-ui__results:empty)) { display: none; }
   .guide-retry p { margin-block: .9rem .4rem; color: var(--sl-color-gray-2); }

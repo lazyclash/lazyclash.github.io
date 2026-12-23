@@ -5,7 +5,7 @@ description: Use keyboard shortcuts to browse pages, test nodes and inspect diag
 
 Use number keys to open pages. Move between controls with `Tab` and `Shift+Tab`, use the arrow keys to move, press `Enter` to confirm and `Esc` to go back. When editing text, press `Esc` before using page shortcuts.
 
-Click the **lazyclash** logo at the top of the sidebar to see the client version and project link. On narrow screens, open the menu first. You can also press **A** with navigation focused. In **About**, press **U** to check for a client update. Press **Q** or `Esc` to return. Mihomo version and updates are under **Settings → Core Management → Core Version**.
+Click the **lazyclash** logo at the top of the sidebar to see the client version and project link. On narrow screens, open the menu first. You can also press **A** with navigation focused. In **About**, press **Q** or `Esc` to return. Mihomo version and updates are under **Settings → Core Management → Core Version**.
 
 ## Page reference
 
@@ -21,7 +21,9 @@ Click the **lazyclash** logo at the top of the sidebar to see the client version
 
 Scroll down in Overview with the mouse wheel or `PgDn`. Press `End` to jump to **Live Traffic**. The graph shows the last 60 seconds. Upload and download readings are current rates. Session totals reset when Mihomo restarts.
 
-Before installing the core for the first time, press `L` or click the language name in the bottom bar. After installation, change the language under **Settings → General → Language**. Press `S` to switch between day and night and `Z` to pet the cat. Both keys also work in **About**, `lazyclash about` and `lazyclash cat`. During setup, press `M` for the minimal view and `D` for file details during a download.
+Before the first core installation, press `L` or click the language name in the bottom bar. If a text field has focus, press `Tab` to leave it first. After installation, use **Settings → General → Language**.
+
+The `S` and `Z` shortcuts work only in **About** and the interactive views of `lazyclash about` and `lazyclash cat`. Press `S` to switch between day and night or `Z` to pet the cat. The `U` update check is available only when you open **About** from the dashboard.
 
 Shortcut hints follow the focused control. Press `Ctrl+T` to hide or show the bottom bar, or toggle **Settings → General → Shortcut Hints**.
 
@@ -43,15 +45,17 @@ Set the test URL and per-node timeout under **Settings → General → Advanced 
 
 After [installation](../start/), run `lazyclash` when it is in your `PATH`. Otherwise use `~/.local/bin/lazyclash` for a user install, `/usr/local/bin/lazyclash` for a system install or `./bin/lazyclash` from the project directory for a source build.
 
-```sh
-lazyclash on                  # Enable the proxy in this shell
-lazyclash off                 # Disable the proxy in this shell
-lazyclash status              # Core, profile and proxy address
-lazyclash status --json       # JSON for scripts
-lazyclash doctor              # Check the service and control API
-lazyclash core upgrade --check # Check for Mihomo updates
-lazyclash --help              # List commands
-```
+Choose one command for the task. Terminal proxy changes take effect at the next shell prompt.
+
+| Task | Command |
+| --- | --- |
+| Enable the proxy in this shell | `lazyclash on` |
+| Disable the proxy in this shell | `lazyclash off` |
+| Check the core, profile and port | `lazyclash status` |
+| [Read status in a script](../cli/#non-interactive-use) | `lazyclash status --json` |
+| Diagnose the service and control API | `lazyclash doctor` |
+| Check for Mihomo updates | `lazyclash core upgrade --check` |
+| List all commands | `lazyclash --help` |
 
 ## Start and stop the core
 

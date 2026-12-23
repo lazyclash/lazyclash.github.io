@@ -3,7 +3,7 @@ import { sections } from '../i18n/locale';
 
 const links = document.querySelectorAll<HTMLAnchorElement>('[data-site-language]');
 const landmarks = [...document.querySelectorAll<HTMLElement>(
-  '#demo, #features, #install, #lake, .sl-markdown-content :is(h2, h3)[id]',
+  '#demo, #usage, #questions, #install, #lake, .sl-markdown-content :is(h2, h3)[id]',
 )];
 const readingKey = 'lazyclash-language-position';
 
@@ -44,7 +44,13 @@ function currentSection() {
 }
 
 function sync(hash = fragment()) {
-  const pair = Object.entries(sections).find(([zh, en]) => hash === zh || hash === en);
+  // CLI and Shortcuts share an English heading but have different Chinese anchors.
+  const pair = Object.entries(sections).find(([zh, en]) => {
+    if (hash === 'status-and-diagnostics' && location.pathname.endsWith('/guide/shortcuts/')) {
+      return zh === '查看状态与诊断';
+    }
+    return hash === zh || hash === en;
+  });
   for (const link of links) {
     link.hash = pair ? pair[link.dataset.siteLanguage === 'en' ? 1 : 0] : hash;
   }

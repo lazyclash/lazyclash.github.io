@@ -18,6 +18,37 @@ export function translator<T extends Record<string, string>>(messages: T, lang: 
 
 // Stable address fragments for the same sections in both editions of the guides.
 export const sections = {
+  '初次使用': 'first-steps',
+  '日常操作': 'everyday-tasks',
+  '服务与权限': 'services-and-permissions',
+  '查阅与排障': 'reference-and-help',
+  '先看路由模式': 'check-the-routing-mode',
+  '找到可手动选择的组': 'find-a-manual-selector',
+  '测速并切换': 'test-and-switch',
+  '核对实际出口': 'verify-the-actual-exit',
+  '打开远端界面': 'open-the-remote-interface',
+  '在远端验证代理': 'verify-the-remote-proxy',
+  '断开后检查服务': 'check-the-service-after-disconnecting',
+  '适配远端终端': 'adapt-to-the-remote-terminal',
+  '什么时候使用覆写': 'when-to-use-overrides',
+  '选择修改范围': 'choose-the-scope',
+  '覆写生效顺序': 'override-order',
+  '让一个域名直连': 'route-a-domain-directly',
+  '使用-yaml-覆写': 'use-a-yaml-override',
+  '检查差异和生效状态': 'review-the-diff-and-check-the-result',
+  '订阅更新后会怎样': 'after-a-profile-update',
+  '撤销或修正': 'undo-or-fix-a-change',
+  '检查两个版本': 'check-both-versions',
+  '按安装渠道更新客户端': 'update-the-client-by-channel',
+  '更新或更换内核': 'upgrade-or-replace-the-core',
+  '卸载前的检查': 'before-removing-the-core',
+  '卸载客户端': 'uninstall-the-client',
+  '安装后找不到命令': 'command-not-found-after-installation',
+  '启动后为什么没有节点': 'why-are-there-no-nodes',
+  '为什么应用仍然直连': 'why-does-my-app-still-connect-directly',
+  '退出后代理还在运行吗': 'does-the-proxy-keep-running-after-i-quit',
+  '图标显示为方框': 'icons-appear-as-boxes',
+  '如何反馈问题': 'how-to-report-a-problem',
   '概览': 'overview',
   '代理': 'proxies',
   '订阅': 'profiles',
@@ -45,6 +76,7 @@ export const sections = {
   '升级客户端': 'update-the-client',
   '离线安装': 'offline-installation',
   '安装内核': 'install-the-core',
+  '候选镜像地址': 'mirror-urls',
   '导入订阅': 'import-a-profile',
   '启动并选择节点': 'start-and-select-a-node',
   '验证代理是否生效': 'verify-the-proxy',
@@ -89,5 +121,5 @@ export const sections = {
 
 export function guideLink(lang: Locale, guide: string, section?: keyof typeof sections) {
   const slug = section && (lang === 'en' ? sections[section] : section);
-  return baseFor(lang) + 'guide/' + guide + '/' + (slug ? '#' + slug : '');
+  return baseFor(lang) + 'guide/' + (guide ? guide + '/' : '') + (slug ? '#' + slug : '');
 }

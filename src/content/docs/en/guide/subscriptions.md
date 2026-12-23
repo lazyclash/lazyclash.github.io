@@ -32,12 +32,16 @@ After saving, the card shows the validation status. If Mihomo rejects the config
 | Update every profile | Choose `↻` in the page header |
 | Change the name, description or URL | Focus the card and press `Enter` for profile settings |
 | Reorder cards | Drag the card title |
-| Inspect the effective configuration | Choose `▤` in the page header |
+| View the runtime config | Choose `▤` in the page header |
 | Delete a profile | Choose **Delete** in the menu and confirm |
+
+**Runtime config** shows the YAML deployed to disk. When the core is stopped, this is what it will read on the next start. To review pending overrides, open [Configuration preview → Final config](../overrides/#review-the-diff-and-check-the-result). Redact subscription URLs and secrets before sharing.
 
 Arrow keys move focus without switching profiles. Before switching, lazyclash asks Mihomo to validate the new configuration. The active marker moves only after validation succeeds. A running core reloads when possible. A stopped core stays stopped. If an update fails, the previous working version remains available.
 
 When deleting the active profile, choose a replacement in the same dialog or continue without one. Traffic may connect directly when no profile is selected.
+
+Updating a profile fetches its full configuration. To refresh only a proxy provider, open **Proxy Providers** in **Proxies**. See [Groups and nodes](../nodes/).
 
 Usage and expiry values on a card come from the provider. They are blank for local files and when the provider omits them. lazyclash manages **Proxy Ports**, **Allow LAN**, **External Control (API)** and TUN locally. Those settings take precedence over the same fields in a profile.
 
@@ -49,20 +53,12 @@ If a name contains a URL or local path, cards, menus and notifications display a
 
 ## Customize a profile with overrides
 
-An update replaces the downloaded source. Save lasting changes as overrides so they apply again after each update. Press `m` on a card and open its overrides.
+Press `m` on the profile card and choose **Override**. lazyclash reapplies saved changes to the new source after each update.
 
-| Option | Purpose |
-| --- | --- |
-| Rules, nodes and proxy groups | Add or disable entries with a form, or paste node links directly |
-| YAML override | Merge a YAML fragment into this profile |
-| Global override | Apply a YAML fragment to every profile |
-| Preview | Inspect the final configuration and its differences from the source |
+- To add or disable individual entries, choose **Rules**, **Proxy nodes** or **Proxy groups**. Paste share links under **Proxy nodes → Edit nodes**, or follow [Route a domain directly](../overrides/#route-a-domain-directly) to prepend a rule.
+- To adjust DNS for one profile, use a [YAML override](../overrides/#use-a-yaml-override). For shared settings, check where the global override fits in the [override order](../overrides/#override-order).
 
-YAML overrides merge mappings recursively and replace entire lists or scalar values. To add one rule, use the Rules form so the existing `rules` list stays intact.
-
-When new entries reference each other, save nodes first, then proxy groups, then rules.
-
-A confirmation that changes were saved and applied means the running configuration changed. If the message only confirms a save, the change takes effect when you start the core or select the profile again.
+**Saved** confirms that the changes were written. To check the running configuration, [review the diff and check the result](../overrides/#review-the-diff-and-check-the-result).
 
 ## Edit the source
 

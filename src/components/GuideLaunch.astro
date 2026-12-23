@@ -1,0 +1,89 @@
+---
+import { ArrowRight, Play } from '@lucide/astro';
+import { siteText } from '../i18n/site';
+
+const { lang, base, guide, t } = siteText(Astro.url);
+const steps = [
+  [t('安装客户端'), '安装-lazyclash'], [t('安装内核'), '安装内核'],
+  [t('导入订阅'), '导入订阅'], [t('启动并选节点'), '启动并选择节点'],
+  [t('验证请求'), '验证代理是否生效'],
+] as const;
+---
+<section class="start-path not-content" aria-label={t('快速开始')}>
+  <div class="lead">
+    <a href={guide('start')}>{t('快速开始')} <ArrowRight size={19} aria-hidden="true" /></a>
+    <a href={base + '#demo/start'}><Play size={14} fill="currentColor" aria-hidden="true" />
+      {lang === 'en' ? 'Try the demo' : '用示例订阅体验'}
+    </a>
+  </div>
+  <div class="preparation"><slot /></div>
+  <ol>
+    {steps.map(([label, id]) => <li><a href={guide('start', id)}>{label}</a></li>)}
+  </ol>
+</section>
+
+<style>
+  .start-path {
+    border: 1px solid color-mix(in srgb, var(--brand) 38%, var(--sl-color-black));
+    border-radius: .95rem;
+    padding: .75rem 1.15rem 1.2rem;
+    background: linear-gradient(120deg, color-mix(in srgb, var(--brand) 11%, transparent), transparent),
+      color-mix(in srgb, var(--brand) 4%, var(--sl-color-black));
+    container-type: inline-size;
+  }
+  .lead, .lead a { display: flex; align-items: center; gap: .45rem; }
+  .lead { justify-content: space-between; flex-wrap: wrap; row-gap: 0; }
+  a { text-decoration: none; color: var(--sl-color-gray-2); }
+  a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .22em; color: var(--brand-link); }
+  .lead a { min-height: 44px; color: var(--brand-link); font-weight: 550; font-size: .9rem; }
+  .lead a:first-child { color: var(--sl-color-white); font-size: 1.2rem; font-weight: 650; }
+  .preparation { font-size: .93rem; color: var(--sl-color-gray-2); line-height: 1.7; text-wrap: pretty; }
+  ol { margin: 1.2rem 0 0; padding: 0; display: flex; list-style: none; counter-reset: step; }
+  li { flex: 1; position: relative; counter-increment: step; min-width: 0; }
+  li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: .9rem;
+    left: 2.2rem;
+    right: .4rem;
+    height: 1px;
+    border-top: 1px dashed color-mix(in srgb, var(--brand) 52%, transparent);
+    pointer-events: none;
+  }
+  li a { display: flex; flex-direction: column; align-items: start; gap: .55rem; font-size: .9rem; line-height: 1.45; text-wrap: balance; }
+  li a::before {
+    content: counter(step) / '';
+    display: grid;
+    width: 1.8rem;
+    height: 1.8rem;
+    place-items: center;
+    border-radius: .4rem;
+    border: 1px solid color-mix(in srgb, var(--brand) 32%, transparent);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--brand) 23%, var(--sl-color-black));
+    color: var(--brand-link);
+    background: var(--sl-color-black);
+    font: 600 .875rem var(--sl-font-mono);
+    transition: var(--control-motion);
+  }
+  li a:is(:hover, :focus-visible)::before {
+    background-color: var(--brand);
+    color: var(--sl-color-black);
+    border-color: transparent;
+    text-decoration: none;
+  }
+  @container (width < 32rem) {
+    ol { margin-top: .7rem; flex-direction: column; }
+    li a { min-height: 44px; flex-direction: row; align-items: center; gap: .75rem; }
+    li:not(:last-child)::before {
+      top: calc(50% + .9rem + 4px);
+      left: .9rem;
+      height: calc(100% - 1.8rem - 6px);
+      border-left: 1px dashed color-mix(in srgb, var(--brand) 52%, transparent);
+      border-top: 0;
+    }
+  }
+  @container (width < 19rem) {
+    .lead a { font-size: .82rem; }
+    .lead a:first-child { font-size: 1.05rem; }
+  }
+</style>

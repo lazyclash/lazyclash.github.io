@@ -1,0 +1,73 @@
+---
+import { getEntry } from 'astro:content';
+import {
+  ArrowUpRight, BookOpen, Cable, Gauge, Keyboard, Layers, ListFilter,
+  MonitorCog, Search, Server, Settings, ShieldCheck, SquareTerminal, Timer, CircleQuestionMark,
+} from '@lucide/astro';
+import { siteText } from '../i18n/site';
+
+const icons = {
+  pages: BookOpen, nodes: Gauge, subscriptions: Layers,
+  overrides: ListFilter, proxy: Cable, ssh: Server, background: Timer,
+  updates: MonitorCog, permissions: ShieldCheck, shortcuts: Keyboard,
+  cli: SquareTerminal, settings: Settings, troubleshoot: Search, faq: CircleQuestionMark,
+};
+
+interface Props { pages: (keyof typeof icons)[] }
+const { lang, guide } = siteText(Astro.url);
+// Keep link text in sync with each guide and fail the build on a missing translation.
+const entries = await Promise.all(Astro.props.pages.map(async page => {
+  const entry = await getEntry('docs', (lang === 'en' ? 'en/' : '') + 'guide/' + page);
+  if (!entry) throw new Error('Missing guide: ' + guide(page));
+  return { ...entry.data, href: guide(page), Icon: icons[page] };
+}));
+---
+<div class="guide-list not-content">
+  {entries.map(({ title, description, href, Icon }) => (
+    <a href={href}>
+      <Icon size={21} stroke-width={1.8} aria-hidden="true" />
+      <strong>{title}</strong>
+      <ArrowUpRight size={16} aria-hidden="true" />
+      <span>{description}</span>
+    </a>
+  ))}
+</div>
+
+<style>
+  .guide-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: .9rem;
+  }
+  .guide-list a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: .5rem .65rem;
+    align-items: center;
+    align-content: start;
+    padding: 1.15rem;
+    text-decoration: none;
+    border-radius: .85rem;
+    color: var(--sl-color-white);
+    border: 1px solid color-mix(in srgb, var(--sl-color-gray-5) 76%, transparent);
+    background: color-mix(in srgb, var(--sl-color-gray-6) 43%, var(--sl-color-black));
+    transition: var(--control-motion);
+  }
+  .guide-list a :global(svg) { color: var(--brand-link); }
+  .guide-list a :global(svg:last-of-type) { color: var(--sl-color-gray-3); }
+  .guide-list a:is(:hover, :focus-visible) {
+    color: var(--brand-link);
+    border-color: var(--brand);
+    background: color-mix(in srgb, var(--brand) 7%, var(--sl-color-black));
+  }
+  strong { display: block; font-size: 1rem; line-height: 1.5; font-weight: 620; }
+  span { grid-column: 1 / -1; color: var(--sl-color-gray-3); font-size: .91rem; line-height: 1.7; text-wrap: pretty; }
+  @media (prefers-reduced-motion: no-preference) {
+    .guide-list a :global(svg:last-of-type) { transition: translate var(--hover-time) var(--settle); }
+    .guide-list a:is(:hover, :focus-visible) :global(svg:last-of-type) { translate: 2px -2px; color: var(--brand-link); }
+  }
+  @media (width < 32rem) {
+    .guide-list { gap: .7rem; }
+    .guide-list a { padding: .95rem; gap: .7rem; }
+  }
+</style>
