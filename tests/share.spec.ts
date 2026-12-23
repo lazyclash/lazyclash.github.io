@@ -39,7 +39,7 @@ test('中英文分享图与生成脚本均保留对应语言终端的原始像�
 });
 
 test('分享抓取无需执行脚本，首页和指南均输出唯一且匹配页面语言的卡片', async ({ page, request }) => {
-  const site = 'https://lazyclash.github.io/';
+  const site = 'https://lazyclash.pages.dev/';
   const sitemap = await request.get('./sitemap-0.xml');
   expect(sitemap.ok()).toBe(true);
   const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
@@ -54,7 +54,10 @@ test('分享抓取无需执行脚本，首页和指南均输出唯一且匹配�
       const home = path === '' || path === 'en/';
       const image = site + (path.startsWith('en/') ? 'en/' : '') + 'share.png';
       const head = page.locator('head');
-      const title = home ? await page.title() : await page.locator('h1').first().innerText();
+      const title = home
+        ? 'lazyclash · ' + (path === 'en/' ? 'A terminal client for Mihomo' : '终端里的 Mihomo 客户端')
+        : await page.locator('h1').first().innerText();
+      await expect(page).toHaveTitle(home ? 'lazyclash' : title + ' | lazyclash');
       const description = await head.locator('meta[name="description"]').getAttribute('content');
       const alt = await head.locator('meta[property="og:image:alt"]').getAttribute('content');
       expect(title.trim()).toBeTruthy();

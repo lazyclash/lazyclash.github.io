@@ -40,14 +40,20 @@ export async function renderShareCard(browser, site, lang) {
         align-items: center;
         height: 630px;
         overflow: hidden;
-        background: radial-gradient(ellipse at 72% 60%, #2b4a6b, transparent 61%), var(--page);
       }
-      body .hero { padding: 0; width: 100%; }
-      .hero .wordmark.sleepcat { isolation: auto; font-size: 88px; margin-bottom: 42px; }
-      .hero h1 { font-size: 35px; }
+      body .hero {
+        display: flex;
+        flex-direction: column;
+        text-align: center;
+        padding: 0;
+        width: 100%;
+        gap: 2rem;
+      }
+      .hero .wordmark.sleepcat { font-size: 86px; }
+      .hero h1 { margin-top: 0; font-size: 35px; }
       .hero h1:lang(en) { font-size: 32px; }
-      .hero .intro p { font-size: 21px; }
-      .hero .intro p:lang(en) { font-size: 19px; }
+      .hero .intro p { font-size: 16px; padding-inline: .5rem; text-wrap: balance; }
+      .hero .intro p:lang(en) { font-size: 17px; line-height: 1.65; }
       .terminal-frame {
         position: relative;
         overflow: hidden;
