@@ -1,3 +1,4 @@
+import { trackDemo } from '../site-events';
 import { guideLink } from '../i18n/locale';
 import { lang, t } from '../i18n/client';
 import { demo, terminal, showSheet, dismissContextMenu, dismissSheet, notify } from './demo-ui';
@@ -92,6 +93,11 @@ demo.addEventListener('demo-reset', hideIconFontNote);
 // A tap produces a click, a swipe doesn't. Never intercept touchmove.
 const activate = () => demo.classList.add('interactive');
 demo.addEventListener('click', activate);
+demo.addEventListener('click', event => {
+  if (event.isTrusted && event.target instanceof Element && event.target.closest('button, input, select, [role="button"]')) {
+    trackDemo();
+  }
+}, true);
 demo.addEventListener('keydown', activate);
 document.querySelector('.hero [href="#demo"]')!.addEventListener('click', activate);
 let inView = false;
@@ -531,6 +537,7 @@ function handleKey(event: KeyboardEvent): boolean {
 }
 demo.addEventListener('keydown', event => {
   if (handleKey(event)) {
+    if (event.isTrusted) trackDemo();
     event.preventDefault();
     updateHints();
   }

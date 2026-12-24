@@ -1,3 +1,4 @@
+import { trackDemo } from '../site-events';
 import { lang, t } from '../i18n/client';
 import { schedule } from './demo-timer';
 import { guideLink } from '../i18n/locale';
@@ -440,6 +441,7 @@ export function initTours(hooks: Hooks) {
     dismissSheet();
     clearMessage();
     const run = current = new AbortController();
+    trackDemo();
     const tour = tours[id];
     taskButton = buttonFor(id);
     pauseButton.hidden = false;

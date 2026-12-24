@@ -45,3 +45,27 @@ npm test
 - `scripts/install.sh` 在线安装脚本
 
 主项目位于 <https://github.com/lazyclash/lazyclash>。
+
+## 官网统计
+
+仅在 `https://lazyclash.pages.dev` 上报自定义事件。Cloudflare Pages 的生产分支为 `master`。在项目的 Metrics 中启用 Web Analytics，查看页面浏览量、访问次数和来源。自定义事件单独使用 Settings → Bindings 中的 Analytics engine 绑定 `SITE_EVENTS`，数据集名为 `lazyclash_site_events`。更改绑定或开启 Web Analytics 后需重新部署。
+
+只让 `/api/site-event` 走 Pages Functions。事件按固定值写入四列，依次为事件名、页面（home 或 quickstart）、语言（zh 或 en）和安装方式（仅复制事件填写）。不写入命令、演示内容、完整网址、IP 或用户标识。统计失败不影响正常操作。
+
+| 事件 | 计数条件 |
+| --- | --- |
+| `demo_start` | 每次加载首页后，首次操作演示控件、使用演示快捷键或启动引导，合计至多一次 |
+| `install_copy` | 成功复制在线、加速、npm、Homebrew 或源码安装命令，排除启动命令和单独的镜像地址 |
+| `download_click` | 点击安装区的发行包按钮，表示跳转 GitHub Releases 的意向 |
+| `quickstart_view` | 加载中英文快速开始页，页内锚点切换不重复计数 |
+
+可通过 [Analytics Engine SQL API](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/) 汇总最近 7 天的事件，使用 `_sample_interval` 修正采样。事件由浏览器上报，可能被拦截、重复或伪造，无法据此推算唯一用户或安装成功数。
+
+```sql
+SELECT blob1 AS event_name, blob2 AS page, blob3 AS lang, blob4 AS method,
+       SUM(_sample_interval) AS events
+FROM lazyclash_site_events
+WHERE timestamp >= NOW() - INTERVAL '7' DAY
+GROUP BY event_name, page, lang, method
+ORDER BY events DESC
+```

@@ -5,7 +5,7 @@ import InstallMirror from './InstallMirror.astro';
 import { siteText } from '../i18n/site';
 
 interface Props {
-  method: { name: string; command: string; note?: string; script?: boolean };
+  method: import('../install').Installer;
   launch: string;
 }
 
@@ -22,7 +22,7 @@ const { t, guide, base } = siteText(Astro.url);
       </a>
     </div>
   )}
-  <Command command={method.command} name={method.name} />
+  <Command installMethod={method.id} command={method.command} name={method.name} />
   {method.script && <InstallMirror />}
   <div class="after-install">
     <span>{t('安装后运行')}</span>

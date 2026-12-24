@@ -19,12 +19,12 @@ const launch = compact ? 'lazyclash' : `lazyclash --lang ${cliLang}`;
 const releases = repository + '/releases';
 const releaseLabel = t('下载发行包');
 const download = `curl -fsSL ${new URL(base + 'install.sh', Astro.site)} | sh`;
-const methods = [
-  { name: t('在线安装'), command: download, script: true },
-  { name: 'npm', command: 'npm install -g lazyclash' },
-  { name: 'Homebrew', command: 'brew install --cask nelvko/tap/lazyclash' },
+const methods: import('../install').Installer[] = [
+  { id: 'online', name: t('在线安装'), command: download, script: true },
+  { id: 'npm', name: 'npm', command: 'npm install -g lazyclash' },
+  { id: 'homebrew', name: 'Homebrew', command: 'brew install --cask nelvko/tap/lazyclash' },
   {
-    name: t('源码'),
+    id: 'source', name: t('源码'),
     source: true,
     note: t('使用 Git、Go 1.26 或更高版本、Python 3 和 Make 构建。下次可直接运行 ./bin/lazyclash。'),
     command: `git clone ${repository}.git
@@ -46,7 +46,7 @@ make build
           {compact || method.source ? (
             <>
               {method.note && <p>{method.note}</p>}
-              <Command command={method.command} name={method.name} />
+              <Command installMethod={method.id} command={method.command} name={method.name} />
               {method.script && <InstallMirror />}
             </>
           ) : <InstallLaunch method={method} launch={launch} />}
@@ -63,7 +63,16 @@ make build
 <FontNotice />
 <script>
   import { restoreMethod } from '../scripts/language-state';
+  import { track } from '../site-events';
   restoreMethod();
+
+  if (document.querySelector('.installer:not(.compact)')) track('quickstart_view');
+  for (const link of document.querySelectorAll('.installer a.release')) {
+    link.addEventListener('click', () => track('download_click'));
+    link.addEventListener('auxclick', event => {
+      if (event instanceof MouseEvent && event.button === 1) track('download_click');
+    });
+  }
 
   // Animate the outer box only, leaving the selected method at its natural
   // height so a second selection or a resize can interrupt the transition.

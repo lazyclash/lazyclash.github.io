@@ -1,3 +1,12 @@
+export interface Installer {
+  id: import('./site-events').InstallMethod;
+  name: string;
+  command: string;
+  note?: string;
+  script?: boolean;
+  source?: boolean;
+}
+
 export const mirrors = ['https://gh-proxy.org/', 'https://ghproxy.net/'] as const;
 
 export function mirrorInstaller(lang: string) {

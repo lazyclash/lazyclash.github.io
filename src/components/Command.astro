@@ -8,6 +8,7 @@ interface Props {
   command: string;
   name: string;
   mirrorAddress?: boolean;
+  installMethod?: import('../site-events').InstallMethod;
 }
 
 const { command, name, mirrorAddress = false } = Astro.props;
@@ -22,13 +23,14 @@ const launch = command.match(/^(\S+ )(--lang \S+)$/);
 <div class="command">
   <code>{url ? <>{url[1]}<wbr />{url[2]}<wbr />{url[3]}<span>{url[4]}</span>{url[5]}</> :
     launch ? <>{launch[1]}<span>{launch[2]}</span></> : command}</code>
-  <button type="button" hidden data-install-copy aria-label={copyLabel} title={mirrorAddress ? copyLabel : t('复制命令')}>
+  <button type="button" hidden data-install-copy data-method={Astro.props.installMethod} aria-label={copyLabel} title={mirrorAddress ? copyLabel : t('复制命令')}>
     <Copy class="copy" size={16} aria-hidden="true" />
     <Check class="check" size={17} aria-hidden="true" />
     <span role="status"></span>
   </button>
 </div>
 <script>
+  import { methods, track } from '../site-events';
   const en = document.documentElement.lang === 'en';
   const inlineFeedback = matchMedia('(max-width: 49rem), (pointer: coarse)');
   async function copyCommand(code: HTMLElement) {
@@ -73,6 +75,8 @@ const launch = command.match(/^(\S+ )(--lang \S+)$/);
       clearTimeout(timer);
       button.classList.toggle('copied', copied);
       if (copied) {
+        const method = methods.find(id => id === button.dataset.method);
+        if (method) track('install_copy', method);
         const message = en ? 'Copied' : '已复制';
         if (button.closest('.compact')) {
           const detail = document.createElement('span');

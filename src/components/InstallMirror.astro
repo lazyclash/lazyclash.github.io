@@ -13,7 +13,7 @@ const { lang, t, cliLang } = siteText(Astro.url);
     <span>{t('下载慢或失败时使用')}</span>
     <ChevronDown class="chevron" size={16} aria-hidden="true" />
   </summary>
-  <Command command={mirrorInstaller(cliLang)} name={t('加速安装')} />
+  <Command installMethod="mirror" command={mirrorInstaller(cliLang)} name={t('加速安装')} />
 </details>
 <style>
   .mirror { margin: .55rem 0 0; border: 0; padding: 0; font-size: .83rem; }
