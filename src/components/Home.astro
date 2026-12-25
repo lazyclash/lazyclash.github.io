@@ -1,5 +1,5 @@
 ---
-import { Download, Play, ShieldCheck, Keyboard } from '@lucide/astro';
+import { Download, Play, Keyboard } from '@lucide/astro';
 import Demo from './Demo.astro';
 import Facts from './Facts.astro';
 import HomeQuestions from './HomeQuestions.astro';
@@ -107,13 +107,10 @@ const catIcon = import.meta.env.BASE_URL + 'sleepcat.svg';
       </section>
       <div class="wrap">
         <Demo />
-        <div class="demo-note">
-          <span><ShieldCheck size={16} aria-hidden="true" />{t('演示使用示例数据，不会改动本机网络。')}</span>
-          <div class="demo-tips">
-            <a class="key-tip" href={guide('nodes', '测速并切换')}><kbd>Shift+T</kbd>{t('整组测速')}</a>
-            <a class="trace-tip" href={guide('troubleshoot', '规则为什么这样匹配')}>{t('排查连接')}</a>
-            <a href={guide('shortcuts')}><Keyboard size={16} aria-hidden="true" />{t('快捷键速查')}</a>
-          </div>
+        <div class="demo-tips">
+          <a class="key-tip" href={guide('nodes', '测速并切换')}><kbd>Shift+T</kbd>{t('整组测速')}</a>
+          <a class="trace-tip" href={guide('troubleshoot', '规则为什么这样匹配')}>{t('排查连接')}</a>
+          <a href={guide('shortcuts')}><Keyboard size={16} aria-hidden="true" />{t('快捷键速查')}</a>
         </div>
         <Facts />
         <HomeQuestions />

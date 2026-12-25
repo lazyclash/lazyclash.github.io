@@ -21,7 +21,6 @@ const en = {
   '整组测速': 'Test a group',
   'MIT 许可证': 'MIT license',
   '快捷键速查': 'Keyboard shortcuts',
-  '演示使用示例数据，不会改动本机网络。': 'The demo uses sample data and leaves your network untouched.',
   '快速开始': 'Get started',
   '命令行': 'CLI',
   '常见问题': 'FAQ',
@@ -41,18 +40,16 @@ const en = {
   '直接连接目标': 'Direct connection',
   '使用方式': 'How it works',
   '通过 SSH 使用': 'Using SSH',
-  '一个 SSH 窗口就够了': 'Manage over SSH',
-  '登录服务器就能切换节点、查看连接，无需另开 Web 面板或管理端口。':
-    'Switch nodes and inspect connections over SSH. No web dashboard or extra port needed.',
-  '订阅': 'Profiles',
-  '覆写': 'Overrides',
-  '更新订阅，保留自己的规则': 'Keep rules across updates',
-  '在演示中为指定域名添加直连规则，保存前查看差异。更新订阅后，规则依然保留。':
-    'Try adding a direct route for a domain in the demo. Review the diff before saving. The rule survives profile updates.',
-  '添加规则并检查差异': 'Add a rule and review the diff',
+  '在终端里管理代理': 'Manage proxies in your terminal',
+  '导入订阅、开启代理、测延迟、切节点。像用 GUI 一样，鼠标点点点就能搞定，也能全程用键盘。':
+    'Import a profile, enable the proxy, test latency and switch nodes. Use the mouse or do it all from the keyboard.',
+  '看清请求走了哪个节点': 'See which node a request used',
+  '在「连接」里搜 github，打开请求详情，就能看到匹配了哪条规则、经过了哪些节点。':
+    'Search for github in Connections. Open a request to see which rule matched and which nodes it passed through.',
+  '追踪 GitHub 连接': 'Trace a GitHub connection',
   '退出界面，内核继续运行': 'Leave Mihomo running',
-  '按 q 退出界面，Mihomo 继续运行。可随时查看状态，也能输出 JSON 供脚本读取。':
-    'Press q to leave the UI while Mihomo keeps running. Check its status anytime or get JSON for scripts.',
+  '按 q 回到命令行，随时用一条命令查看 Mihomo 的运行状态、当前订阅和代理地址。':
+    'Press q to return to the shell. Check Mihomo’s status, active profile and proxy address with a single command.',
   '后台运行': 'Background services',
   '看完整演示': 'Watch the full demo',
   '通过 SSH 使用时，请在远端安装。': 'Using SSH? Install on the remote host.',

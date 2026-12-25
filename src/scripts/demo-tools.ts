@@ -45,7 +45,7 @@ function bindSearch(demo: HTMLElement, pane: HTMLElement, list: HTMLElement, lev
       }
       if (!row.hidden) shown++;
     });
-    count.textContent = query || level?.value ? shown + ' / ' + rows.length : level ? t('最近 ') + rows.length + t(' 条') : String(rows.length);
+    count.textContent = query || level?.value ? shown + ' / ' + rows.length : level ? t('最近 %s 条', rows.length) : String(rows.length);
     empty.hidden = shown > 0;
     empty.textContent = !match ? t('正则表达式无效') : !rows.length ? t('等待新日志') : level ? t('未找到匹配的日志') : t('未找到匹配的规则');
   }
@@ -238,11 +238,12 @@ function initLogs(demo: HTMLElement, pane: HTMLElement) {
   pause.addEventListener('click', () => { if (paused) resume(); else { paused = true; showStatus(); } });
   clear.addEventListener('click', () => { pending.length = 0; browsing = false; list.replaceChildren(); update(); });
   latest.addEventListener('click', () => { resume(); list.focus(); });
-  list.addEventListener('scroll', () => {
+  function trackPosition() {
     if (pane.hidden) return;
     browsing = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
     showStatus();
-  });
+  }
+  list.addEventListener('scroll', trackPosition);
   new ResizeObserver(() => {
     if (!pane.hidden && !browsing && !paused) list.scrollTop = list.scrollHeight;
   }).observe(list);
@@ -261,14 +262,17 @@ function initLogs(demo: HTMLElement, pane: HTMLElement) {
     else if (key === 'End') resume();
     else if (key === 'v') { list.classList.toggle('truncate'); update(); }
     else if (key === 'l') openOptions(level, level, current);
-    else if (key === 'Home') list.scrollTop = 0;
-    else if (key === 'PageUp' || key === 'PageDown') {
-      const line = parseFloat(getComputedStyle(list).lineHeight);
-      list.scrollTop += (key === 'PageUp' ? -1 : 1) * Math.max(line, list.clientHeight - line);
+    else {
+      if (key === 'Home') list.scrollTop = 0;
+      else if (['PageUp', 'PageDown', 'ArrowUp', 'k', 'ArrowDown', 'j'].includes(key)) {
+        const line = parseFloat(getComputedStyle(list).lineHeight);
+        const step = key.startsWith('Page') ? Math.max(line, list.clientHeight - line) : line;
+        list.scrollTop += (key.endsWith('Up') || key === 'k') ? -step : step;
+      } else return false;
+      // Home can run before the first resize notification. Stop following
+      // immediately, even when scrollTop was already zero and no event fires.
+      trackPosition();
     }
-    else if (key === 'ArrowUp' || key === 'k' || key === 'ArrowDown' || key === 'j') {
-      list.scrollTop += (key === 'ArrowUp' || key === 'k' ? -1 : 1) * parseFloat(getComputedStyle(list).lineHeight);
-    } else return false;
     return true;
   };
 }

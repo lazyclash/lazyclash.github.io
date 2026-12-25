@@ -3,6 +3,7 @@ import { ArrowRight, Check, Keyboard, Maximize2, Minimize2, Pause, Play, RotateC
 import zhOverview from '../../docs/images/overview.png';
 import enOverview from '../assets/overview-en.png';
 import DemoOverview from './DemoOverview.astro';
+import DemoInstall from './DemoInstall.astro';
 import DemoProxies from './DemoProxies.astro';
 import DemoRecords from './DemoRecords.astro';
 import DemoTools from './DemoTools.astro';
@@ -28,7 +29,7 @@ const tours = [
 ];
 ---
 <section class="demo" data-icons="mdi" id="demo" tabindex="-1" aria-label={t('lazyclash 交互演示')} data-pagefind-ignore
-  data-running="true" data-mode="rule" data-profile="0" data-proxy="false" data-count="3" aria-description={t('仅使用浏览器里的示例数据，不会更改本机网络')}>
+  data-running="true" data-mode="rule" data-profile="0" data-proxy="false" data-count="3">
   <DemoIcons />
   <noscript>
     {tours.map(([id]) => <span id={'demo/' + id}></span>)}
@@ -127,7 +128,8 @@ const tours = [
         <button type="button" tabindex="-1" data-action="quit">{t('q 退出')}</button>
       </div>
       <div class="demo-overlay" hidden>
-        <canvas class="first-lake" aria-hidden="true" hidden></canvas>
+        <DemoInstall />
+        <canvas class="about-lake" aria-hidden="true" hidden></canvas>
         <div class="sheet" tabindex="-1" role="dialog" aria-labelledby="sheet-title">
           <b id="sheet-title"></b>
           <div class="sheet-body"></div>

@@ -19,9 +19,13 @@ const subscriptions = [
     </div>
   </div>
   <div class="sub-bar">
-    <button type="button">{t('订阅链接或本地文件路径')}<span data-glyph>⎘</span></button>
-    <button type="button">{t('导入')}</button><button type="button">{t('新建')}</button>
+    <button type="button">
+      <span data-sub-input>{t('订阅链接或配置文件路径')}</span><span data-glyph>⎘</span>
+    </button>
+    <button type="button"><span class="import-label">{t('导入')}</span><span class="import-busy"><i class="demo-spinner" aria-hidden="true"></i> {t('导入中')}</span></button>
+    <button type="button">{t('新建')}</button>
   </div>
+  <div class="sub-empty dim">{t('暂无订阅')}</div>
   <div class="subscriptions">
     {subscriptions.map(({title, source, age, used, total, expires}, index) => (
       <div class="sub-card">
@@ -83,10 +87,14 @@ const subscriptions = [
 </section>
 
 <style>
-  .sub-bar { display: flex; align-items: center; gap: 2.5ch; color: var(--accent); margin-bottom: var(--row); }
+  .sub-bar {
+    display: flex; align-items: center; flex-wrap: wrap; column-gap: 2ch;
+    color: var(--accent); margin-bottom: var(--row); container: profile-bar / inline-size;
+  }
   .sub-bar button:first-child {
     flex: 1;
     max-width: 72ch;
+    min-width: 0;
     display: flex;
     justify-content: space-between;
     padding-inline: 1.5ch;
@@ -95,6 +103,25 @@ const subscriptions = [
     line-height: calc(2.5 * var(--row));
     color: var(--muted);
   }
+  [data-sub-input] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .import-busy, .sub-empty { display: none; }
+  [data-import] [data-global-override],
+  [data-import] .sub-card:has([data-sub][aria-pressed=false]),
+  [data-import]:not([data-import=saved]) :is(.subscriptions, .page-actions),
+  [data-import=busy] .import-label { display: none; }
+  [data-import]:not([data-import=saved]) .sub-empty { display: grid; place-items: center; min-height: 50cqh; }
+  [data-import=busy] .import-busy { display: inline; white-space: nowrap; }
+  [data-import]:not([data-import=saved]) .sub-bar button:first-child { border-color: var(--accent); }
+  .sub-bar button:not(:first-child) { flex: none; }
+  /* The profile toolbar reserves both actions, including the busy label. */
+  .sub-bar button:nth-child(2) { width: 12ch; }
+  .sub-bar button:last-child { width: 6ch; }
+  .sub-bar:lang(en) button:nth-child(2) { width: 15ch; }
+  .sub-bar:lang(en) button:last-child { width: 5ch; }
+  @container profile-bar (width < 70ch) {
+    .sub-bar button:first-child { flex-basis: 100%; }
+  }
+  [data-import]:is([data-import=filled], [data-import=busy]) [data-sub-input] { color: var(--fg); }
   .subscriptions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--row) 2ch; }
   .sub-card { position: relative; background: var(--panel); }
   .sub-choice {
@@ -112,6 +139,13 @@ const subscriptions = [
   .sub-actions { display: flex; position: absolute; right: 1ch; top: var(--row); color: var(--accent); }
   .sub-actions button { width: 5ch; }
   [data-count-label] { min-width: 5ch; white-space: nowrap; }
+  @container (width >= 680px) {
+    /* connections/toolbar.go reserves two six-digit counts and a slash. */
+    .conn-filter { --counter: 13ch; }
+    [data-count-label] { min-width: var(--counter); }
+    .conn-filter .modes { width: clamp(30ch, 100% - var(--search-max) - var(--counter) - 4ch, 34ch); }
+    .conn-filter .modes button { flex: 1; }
+  }
   .connections { display: flex; flex-direction: column; margin-top: var(--row); }
   .conn-line {
     display: grid;
@@ -139,7 +173,6 @@ const subscriptions = [
     .conn-line { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 11ch; padding-inline: 1ch; line-height: calc(1.7 * var(--row)); }
     .conn-line > :nth-child(n + 5) { display: none; }
     .sub-actions button { min-height: 1.6em; }
-    .sub-bar { gap: 1ch; }
   }
   @container (width < 450px) {
     .conn-line { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }

@@ -139,7 +139,6 @@ export function initOverview(sync: () => void, proxies: Pick<ReturnType<typeof i
     }
     demo.dataset.proxy = String(demo.dataset.proxy !== 'true');
     update();
-    notify(demo.dataset.proxy === 'true' ? t('退出后在当前终端开启代理') : t('已撤销开启请求'));
   }
   demo.addEventListener('toggle-core', toggleCore);
   core.addEventListener('click', toggleCore);

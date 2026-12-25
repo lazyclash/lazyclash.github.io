@@ -61,7 +61,7 @@ section[tabindex='-1']:focus { outline: none; }
 /* Reserve space on content targets, not on the viewport. Focusing a sticky
    language or theme button must not scroll the document underneath it. */
 .home { scroll-padding-top: 0; --anchor-inset: calc(var(--nav-height) + 1.5rem); }
-.home :where(#main, #questions, #questions :is(summary, a), #usage, .demo-note a, #install, #lake, .hero :is(a, button, h1), .facts a, .setup :is(a, button, input), .lakebed :is(a, button)) {
+.home :where(#main, #questions, #questions :is(summary, a), #usage, .demo-tips a, #install, #lake, .hero :is(a, button, h1), .facts a, .setup :is(a, button, input), .lakebed :is(a, button)) {
   scroll-margin-top: var(--anchor-inset);
 }
 #top:focus { outline: none; }
@@ -170,30 +170,24 @@ section[tabindex='-1']:focus { outline: none; }
 .hero .secondary svg { color: var(--accent); }
 .hero .secondary:hover { border-color: var(--accent); color: var(--accent); }
 .hero .actions a:active { translate: 0 2px; box-shadow: none; }
-.demo-note {
+.demo-tips {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: .25rem 1rem;
+  justify-content: flex-end;
+  gap: 1.5rem;
   margin-top: .75rem;
   color: var(--muted);
   font-size: .85rem;
   line-height: 1.6;
 }
-.demo-tips { display: flex; align-items: center; gap: 1.5rem; }
+.demo-tips a { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; white-space: nowrap; }
+.demo-tips a:hover { color: var(--accent); }
 @media (width < 50rem), (pointer: coarse) {
   .demo-tips :is(.key-tip, .trace-tip) { display: none; }
 }
-.demo-note :is(a, span) { display: inline-flex; align-items: center; gap: .5rem; }
-.demo-note a { min-height: 44px; white-space: nowrap; }
-.demo-note a:hover { color: var(--accent); }
 @media (width < 36rem) {
-  .demo-note { font-size: .79rem; }
-  .demo-note span { align-items: flex-start; }
-  .demo-note span svg { margin-top: .17rem; }
-  .demo-note a svg { display: none; }
+  .demo-tips { font-size: .79rem; }
 }
-@media (scripting: none) { .demo-note span { display: none; } }
 
 :is(#questions, #install) h2 {
   display: flex;

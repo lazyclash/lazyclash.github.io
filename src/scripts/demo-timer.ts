@@ -15,5 +15,7 @@ export function schedule(ms: number, done: () => void) {
     started = performance.now();
     id = window.setTimeout(done, remaining);
   }
-  return { pause, resume, cancel: () => window.clearTimeout(id) };
+  function cancel() { window.clearTimeout(id); }
+  function finish() { cancel(); done(); }
+  return { pause, resume, cancel, finish };
 }

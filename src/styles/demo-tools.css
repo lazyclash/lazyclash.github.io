@@ -15,6 +15,7 @@
   flex-direction: column;
   height: 100%;
 }
+.tool-pane .page-heading { flex-shrink: 0; }
 .demo-log-list, .demo-rules {
   flex: 1;
   min-height: calc(4 * var(--row));
@@ -29,9 +30,14 @@
   color: var(--muted);
 }
 .tool-toolbar { min-height: calc(3 * var(--row)); flex-shrink: 0; }
+/* Match SearchBar's widest count, so filtering never resizes the field. */
+.tool-pane[data-pane="5"] [data-total] { min-width: 7ch; }
+.tool-pane[data-pane="6"] [data-total] { min-width: 11ch; }
+.tool-toolbar .tool-select { width: 10ch; }
+.tool-toolbar .tool-select select { width: 100%; }
 .tool-search {
   flex: 1;
-  max-width: 60ch;
+  max-width: var(--search-max);
   min-width: 0;
   gap: 1ch;
   padding: 0 1.5ch;
@@ -53,6 +59,7 @@
   font: inherit;
 }
 .tool-search input::-webkit-search-cancel-button { display: none; }
+.tool-search input:focus-visible { outline: none; }
 .terminal input:placeholder-shown ~ [data-clear-search] { visibility: hidden; }
 .terminal [data-clear-search] { width: 2.5ch; flex: none; }
 .tool-search input::placeholder { color: var(--muted); }
@@ -158,14 +165,14 @@
   .tool-row { grid-template-columns: minmax(0, 1fr) 14ch; align-items: end; padding-block: .25em; gap: 1ch; }
   .demo-rule { grid-template-columns: 3ch minmax(0, 1fr); gap: 0 1ch; }
   .demo-rule span:last-child { grid-column: 2; color: var(--muted); }
-  .tool-search, .tool-toolbar, .tool-tabs { gap: 1ch; }
+  .tool-search, .tool-tabs { gap: 1ch; }
   .tool-search { padding-inline: 1ch; }
   .tool-pane .page-actions { justify-content: flex-end; }
 }
 @container (width < 440px) {
   .tool-cards article { --inset: 1ch; }
   .tool-tabs { gap: .5ch; }
-  .tool-toolbar { flex-wrap: wrap; padding-block: .5em; }
+  .tool-toolbar { flex-wrap: wrap; gap: 1ch; padding-block: .5em; }
   .tool-pane[data-pane="6"] .tool-search { flex-basis: 100%; order: 1; }
   .demo-log-list > div { display: block; padding-bottom: .25em; }
   .demo-log-list b { margin-inline: 1ch; }

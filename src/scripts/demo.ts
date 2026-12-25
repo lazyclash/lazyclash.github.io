@@ -1,7 +1,7 @@
 import { trackDemo } from '../site-events';
 import { guideLink } from '../i18n/locale';
 import { lang, t } from '../i18n/client';
-import { demo, terminal, showSheet, dismissContextMenu, dismissSheet, notify } from './demo-ui';
+import { demo, terminal, showSheet, showAbout, dismissContextMenu, dismissSheet, notify } from './demo-ui';
 import { initOverview } from './demo-overview';
 import { initProxies } from './demo-proxies';
 import { initSubscriptions, initConnections } from './demo-records';
@@ -247,15 +247,6 @@ returnRule.addEventListener('click', () => {
 
 function toggleHints() { terminal.classList.toggle('hints-hidden'); }
 demo.addEventListener('toggle-hints', toggleHints);
-function about(checked = false) {
-  const body = ['lazyClash dev', t('在终端里轻松管理 Mihomo'), 'https://github.com/lazyclash/lazyclash'];
-  if (checked) body.push(t('演示使用开发版，无法与正式版本比较。'));
-  showSheet(t('关于 lazyClash'), body.join('\n'), [
-    { label: t('返回'), key: 'q' },
-    { label: t('检查更新'), key: 'u', run: () => about(true) },
-  ]);
-}
-
 function help() {
   showSheet(t('演示快捷键'), [
     ['1–7', t('概览、代理、订阅、连接、规则、日志、设置')],
@@ -300,7 +291,7 @@ const actions: Record<string, () => void> = {
     showPage(2);
     if (group) proxies.open(group);
   },
-  about, help, hints: toggleHints, quit,
+  about: showAbout, help, hints: toggleHints, quit,
 };
 demo.addEventListener('click', event => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
@@ -481,7 +472,7 @@ function handleKey(event: KeyboardEvent): boolean {
     if (key === 'q') { quit(); return true; }
     // The hero links to the demo root. Keep its quick search available.
     if (inMenu || (target === demo && key !== '/') || target.closest('.sections, .menu-toggle')) {
-      if (key.toLowerCase() === 'a' || (key === 'Enter' && target.matches('.app-name'))) { about(); return true; }
+      if (key.toLowerCase() === 'a' || (key === 'Enter' && target.matches('.app-name'))) { showAbout(); return true; }
       if (inMenu && ['Escape', 'ArrowLeft', 'h'].includes(key)) { toggleMenu(); return true; }
       if (key === 'Tab' && (inMenu || (!event.shiftKey && target !== demo))) { showPage(page); return true; }
       const step = key === 'ArrowDown' || key === 'j' ? 1 : key === 'ArrowUp' || key === 'k' ? -1 : 0;

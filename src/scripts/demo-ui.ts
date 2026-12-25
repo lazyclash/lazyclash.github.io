@@ -1,11 +1,14 @@
 import { t } from '../i18n/client';
+import { repository } from '../i18n/site';
 import { symbol, type Mark } from './demo-icons';
-import { firstLake } from './first-lake';
+import { aboutLake } from './about-lake';
 // Shared by the seven panes of the single, local-only terminal preview.
 export const demo = document.querySelector<HTMLElement>('#demo')!;
 export const terminal = demo.querySelector<HTMLElement>('.terminal')!;
 const overlay = demo.querySelector<HTMLElement>('.demo-overlay')!;
-const showLake = firstLake(overlay);
+const setup = overlay.querySelector<HTMLElement>('.setup-screen')!;
+const sheet = overlay.querySelector<HTMLElement>('.sheet')!;
+const lake = aboutLake(overlay);
 const message = demo.querySelector<HTMLElement>('.demo-message')!;
 const workspace = demo.querySelector<HTMLElement>('.workspace')!;
 const shortcuts = demo.querySelector<HTMLElement>('.shortcut-bar')!;
@@ -30,7 +33,7 @@ export function clearMessage() {
 }
 
 export type SheetBody = string | [label: string, value: string, emphasize?: boolean][];
-type Action = { label: string; key?: string; run?: () => void; danger?: boolean };
+type Action = { label: string; key?: string; run?: () => void; danger?: boolean; keepOpen?: boolean };
 
 export type ContextAction = {
   icon?: Mark;
@@ -95,8 +98,8 @@ export function showContextMenu(actions: ContextAction[], position: { x: number;
   returnTo?: HTMLElement | null) {
   if (!actions.length) return;
   closeContextMenu(false);
-  if (!overlay.hidden) closeSheet();
   const anchor = typeof position === 'object' && 'nodeType' in position ? position as HTMLElement : null;
+  if (!overlay.hidden && !setup.contains(anchor)) closeSheet();
   contextReturnTo = returnTo ?? anchor ?? document.activeElement as HTMLElement;
   const trigger = anchor ?? contextReturnTo;
   menuAnchor = { element: trigger, top: workspaceTop(trigger) };
@@ -130,7 +133,7 @@ export function showContextMenu(actions: ContextAction[], position: { x: number;
   contextMenu.setAttribute('aria-label', t('上下文菜单'));
   const point = anchor ? (() => {
     const rect = anchor.getBoundingClientRect();
-    if (anchor.matches('[data-action=group]')) {
+    if (anchor.matches('[data-action=group], .setup-screen .field')) {
       const bounds = demo.querySelector('.console')!.getBoundingClientRect();
       const above = rect.bottom + contextMenu.offsetHeight > bounds.bottom && rect.top - bounds.top >= contextMenu.offsetHeight;
       return { x: Math.min(rect.left, bounds.right - contextMenu.offsetWidth - 4),
@@ -156,13 +159,15 @@ export function contextMenuIsOpen() {
 function closeSheet() {
   if (overlay.hidden) return;
   overlay.hidden = true;
-  showLake(false);
+  lake.close();
+  setup.hidden = true;
+  sheet.hidden = false;
   covered.forEach(element => { element.inert = false; });
   if (returnTo?.matches('[aria-haspopup=dialog][aria-expanded]')) returnTo.ariaExpanded = 'false';
   returnTo?.focus({ preventScroll: true });
 }
 
-export function showSheet(title: string, body: SheetBody, actions: Action[] = [{ label: t('返回') }], onboarding = false) {
+function openOverlay() {
   inspectingConnection = false;
   closeContextMenu(false);
   if (overlay.hidden) {
@@ -170,6 +175,19 @@ export function showSheet(title: string, body: SheetBody, actions: Action[] = [{
     if (returnTo?.matches('[aria-haspopup=dialog][aria-expanded]')) returnTo.ariaExpanded = 'true';
   }
   message.hidden = true;
+  overlay.hidden = false;
+  covered.forEach(element => { element.inert = true; });
+}
+
+export function showInstall() {
+  openOverlay();
+  sheet.hidden = true;
+  setup.hidden = false;
+  setup.focus({ preventScroll: true });
+}
+
+export function showSheet(title: string, body: SheetBody, actions: Action[] = [{ label: t('返回') }]) {
+  openOverlay();
   overlay.querySelector('#sheet-title')!.textContent = title;
   const content = overlay.querySelector('.sheet-body')!;
   if (typeof body === 'string') content.textContent = body;
@@ -196,19 +214,37 @@ export function showSheet(title: string, body: SheetBody, actions: Action[] = [{
     if (action.key) button.dataset.key = action.key;
     if (action.danger) button.dataset.danger = '';
     button.addEventListener('click', () => {
-      closeSheet();
+      if (!action.keepOpen) closeSheet();
       action.run?.();
     });
     return button;
   });
   overlay.querySelector('.sheet-actions')!.replaceChildren(...buttons);
-  overlay.hidden = false;
-  showLake(onboarding);
-  const sheet = overlay.querySelector<HTMLElement>('.sheet')!;
-  (onboarding ? sheet : buttons[0]).focus({ preventScroll: true });
-  covered.forEach(element => { element.inert = true; });
+  buttons[0].focus({ preventScroll: true });
   content.scrollTop = 0;
-  if (!onboarding) sheet.scrollIntoView({ block: 'nearest' });
+  sheet.scrollIntoView({ block: 'nearest' });
+}
+
+export function showAbout() {
+  showSheet(t('关于 lazyClash'), 'lazyclash dev', [
+    { label: t('关闭'), key: 'q' },
+    { label: t('白天'), key: 's', keepOpen: true, run: lake.toggle },
+    { label: t('摸猫'), key: 'z', keepOpen: true, run: lake.pet },
+    { label: t('检查更新'), key: 'u', keepOpen: true, run() {
+      const status = sheet.querySelector<HTMLElement>('[role=status]')!;
+      status.textContent = t('演示使用开发版，无法与正式版本比较。');
+    } },
+  ]);
+  const tagline = document.createElement('span');
+  tagline.className = 'about-tagline';
+  tagline.textContent = t('在终端里轻松管理 Mihomo');
+  const project = document.createElement('span');
+  project.className = 'about-project';
+  project.textContent = repository;
+  const status = document.createElement('span');
+  status.role = 'status';
+  sheet.querySelector('.sheet-body')!.append(tagline, project, status);
+  lake.open();
 }
 
 export function showConnectionDetails(body: SheetBody, actions: Action[]) {
@@ -223,7 +259,7 @@ export function dismissSheet() {
 overlay.addEventListener('click', event => { if (event.target === overlay) closeSheet(); });
 overlay.addEventListener('keydown', event => {
   event.stopPropagation();
-  if (event.defaultPrevented) return;
+  if (event.defaultPrevented || !setup.hidden) return;
   const { key } = event;
   if (inspectingConnection) {
     if (['Escape', 'ArrowLeft', 'h', 'q'].includes(key)) {
@@ -246,7 +282,7 @@ overlay.addEventListener('keydown', event => {
       return;
     }
   }
-  const shortcut = [...overlay.querySelectorAll<HTMLButtonElement>('button[data-key]')].find(button => button.dataset.key === key.toLowerCase());
+  const shortcut = [...sheet.querySelectorAll<HTMLButtonElement>('button[data-key]')].find(button => button.dataset.key === key.toLowerCase());
   if (shortcut && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
     if (!event.repeat) shortcut.click();
@@ -266,7 +302,7 @@ overlay.addEventListener('keydown', event => {
     key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
   if (!direction) return;
   event.preventDefault();
-  const controls = [...overlay.querySelectorAll<HTMLElement>('button, a')];
+  const controls = [...sheet.querySelectorAll<HTMLElement>('button, a')];
   const index = controls.indexOf(document.activeElement as HTMLElement);
   controls[(index + direction + controls.length) % controls.length].focus();
 });

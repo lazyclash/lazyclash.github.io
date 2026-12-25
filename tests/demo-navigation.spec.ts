@@ -200,6 +200,7 @@ for (const en of [false, true]) {
       await key('6');
       const list = demo.locator('.demo-log-list');
       await key('Home');
+      await expect(demo.locator('[data-pane="6"] .tool-status span')).toHaveText(en ? 'Browsing history' : '浏览历史');
       await key('PageDown');
       expect(await list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
       await key('PageUp');

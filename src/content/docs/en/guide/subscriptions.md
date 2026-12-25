@@ -17,7 +17,10 @@ The first profile that passes validation becomes active. Later imports are saved
 
 lazyclash accepts complete Mihomo YAML and YAML wrapped in one layer of Base64. A web page, empty response or list of individual node links cannot be imported as a profile. You can paste individual links into the [node overrides](#customize-a-profile-with-overrides) for an existing profile.
 
-After saving, the card shows the validation status. If Mihomo rejects the configuration, the card stays in place. Fix the source and choose **Retry**.
+The card shows the validation status and stays in place if validation fails or you cancel it.
+
+- **Retry** checks the saved copy again without downloading the profile or rereading the local file.
+- If the provider or local file has changed, choose **Update** from the card menu to fetch the latest configuration.
 
 ## Select, update or delete a profile
 

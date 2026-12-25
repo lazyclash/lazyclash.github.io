@@ -6,6 +6,30 @@ test.beforeEach(async ({ page }) => {
   await page.goto('./');
 });
 
+test('首页使用方式对应终端操作、追踪连接和后台状态', async ({ page }) => {
+  for (const path of ['./', './en/']) {
+    await page.goto(path);
+    const facts = page.locator('#usage');
+    await expect(facts.locator('h2').first()).toHaveText(path === './' ? '在终端里管理代理' : 'Manage proxies in your terminal');
+    await expect(facts.locator('h2 + p').first()).toContainText(path === './' ? /导入订阅.*开启代理.*鼠标.*键盘/ : /Import a profile.*proxy.*keyboard/);
+    await expect(facts.locator('.proof')).toHaveText(['$ lazyclash', '4 → / github → Enter × 2', '$ lazyclash status']);
+    await expect(facts.locator('a').first()).toHaveAttribute('href', path === './' ? '/guide/start/' : '/en/guide/start/');
+    await expect(facts.locator('a').nth(1)).toHaveAttribute('href', /guide\/troubleshoot\/#/);
+    await expect(facts).not.toContainText(/SSH|覆写|直连规则|override|JSON/i);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 897, 920, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const rows = await facts.locator('.proof').evaluateAll(items => items.map(el => ({
+        y: el.getBoundingClientRect().y, lines: el.clientHeight / parseFloat(getComputedStyle(el).lineHeight),
+        overflow: el.scrollWidth - el.clientWidth,
+      })));
+      expect(rows.every(row => row.lines < 1.1 && row.overflow <= 1), path + width).toBe(true);
+      if (width > 896) expect(new Set(rows.map(row => row.y)).size).toBe(1);
+    }
+    await expect(page.locator('main')).not.toContainText(/演示使用示例数据，不会改动本机网络|does not change your network/i);
+  }
+});
+
 test('未选择配色时跟随系统，手动选择后跨页面保留偏好', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.reload();
@@ -24,7 +48,7 @@ test('未选择配色时跟随系统，手动选择后跨页面保留偏好', as
 test('首页标题带项目名，页面用纯色背景，切换主题后文档沿用同一配色', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/^lazyclash：\s*终端里的 Mihomo 客户端$/);
   await expect(page.locator('.intro p')).toHaveText('将熟悉的 GUI 操作体验带入终端。');
-  await expect(page.locator('.demo-note kbd')).toHaveText('Shift+T');
+  await expect(page.locator('.demo-tips kbd')).toHaveText('Shift+T');
   await expect(page.locator('.hero')).not.toContainText(/Linux|amd64|arm64|MIT|TUN/);
   await expect(page.locator('.topbar nav > :first-child')).toHaveClass('nav-cat');
   await expect(page.locator('.nav-cat')).toBeHidden();
@@ -289,7 +313,7 @@ test('概览按终端布局排列六张卡片和流量图，菜单与快捷键�
   await page.keyboard.press('ArrowUp');
   const cards = demo.locator('.overview > section');
   expect(await cards.evaluateAll(items => items.map(item => item.getAttribute('aria-label')))).toEqual([
-    '内核状态', '当前订阅', '代理设置', '路由模式', '站点延迟', '出口 IP', '实时流量',
+    '内核状态', '当前订阅', '代理设置', '路由模式', '站点延迟', 'IP 信息', '实时流量',
   ]);
   const positions = await cards.evaluateAll(items => items.map(item => {
     const { x, y, width, height } = item.getBoundingClientRect();
@@ -466,7 +490,7 @@ async function expectOverviewGrid(card: Locator) {
 test('站点延迟和出口 IP 都按两行两列显示，批量测试只显示图标并提供提示', async ({ page }) => {
   await page.locator('#demo').press('1');
   const card = page.getByRole('region', { name: '站点延迟' });
-  const ip = page.getByRole('region', { name: '出口 IP' });
+  const ip = page.getByRole('region', { name: 'IP 信息' });
   const all = card.getByRole('button', { name: '测试全部站点' });
   const tip = card.getByRole('tooltip');
   const results = card.locator('[data-site]');
@@ -534,10 +558,10 @@ test('站点延迟和出口 IP 都按两行两列显示，批量测试只显示�
 
 test('出口 IP 刷新保留焦点，停机时收起查询结果', async ({ page }) => {
   await page.locator('#demo').press('1');
-  const card = page.getByRole('region', { name: '出口 IP' });
+  const card = page.getByRole('region', { name: 'IP 信息' });
   const refresh = card.getByRole('button', { name: '刷新出口 IP' });
-  await expect(card.locator('dt')).toHaveText(['IPv4', '归属地', '服务商', 'ASN']);
-  await expect(card.locator('dd')).toHaveText(['203.0.113.17', 'Japan · Tokyo', 'Example ISP', 'AS64496']);
+  await expect(card.locator('dt')).toHaveText(['IPv4', '归属地', '风险系数', 'IP 类型']);
+  await expect(card.locator('dd')).toHaveText(['203.0.113.17', 'Japan · Tokyo', '25% 中性', '住宅 · 原生']);
   await expect(refresh).toHaveAttribute('title', '刷新');
   await refresh.click();
   await expect(card.locator('[data-seen]')).toHaveText('刚刚');
@@ -553,6 +577,38 @@ test('出口 IP 刷新保留焦点，停机时收起查询结果', async ({ page
   await page.locator('[data-action="core"]').click();
   await expect(card.locator('dl')).toBeVisible();
   await expect(refresh).toBeEnabled();
+});
+
+test('常驻侧栏悬停只提亮文字，只有窄屏弹出菜单使用悬停底色', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const idle = page.locator('.sections [data-page="3"]');
+  const selected = page.locator('.sections [aria-pressed=true]');
+  const logo = page.locator('.sections .app-name');
+  const transparent = 'rgba(0, 0, 0, 0)';
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    await logo.hover();
+    await expect(logo).toHaveCSS('background-color', transparent);
+    const previous = await idle.evaluate(el => getComputedStyle(el).color);
+    const active = await selected.evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(active).not.toBe(transparent);
+    await idle.hover();
+    await expect(idle).toHaveCSS('background-color', transparent);
+    await expect(idle).not.toHaveCSS('color', previous);
+    await expect(selected).toHaveCSS('background-color', active);
+    await selected.hover();
+    await expect(selected).toHaveCSS('background-color', active);
+  }
+  await selected.press('ArrowDown');
+  await expect(idle).toBeFocused();
+  await expect(idle).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 780, height: 840 });
+  await page.locator('.menu-toggle').click();
+  const other = page.locator('.sections [data-page="4"]');
+  await other.hover();
+  await expect(other).not.toHaveCSS('background-color', transparent);
+  await expect(idle).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('侧栏展开菜单时先收起留白，两行速率始终可见', async ({ page }) => {
@@ -1411,7 +1467,8 @@ test('关于入口保留当前页和焦点，检查更新只使用演示数据',
   const logo = page.getByRole('button', { name: '关于 lazyClash' });
   await logo.click();
   await expect(page.locator('#sheet-title')).toHaveText('关于 lazyClash');
-  await expect(page.locator('.sheet-body')).toContainText('lazyClash dev');
+  await expect(page.locator('.sheet-body')).toContainText('lazyclash dev');
+  await expect(page.locator('.about-project')).toBeVisible();
   await expect(page.locator('.sheet-body')).not.toContainText('无法与正式版本比较');
   await page.keyboard.press('u');
   await expect(page.locator('.sheet-body')).toContainText('无法与正式版本比较');
@@ -1421,6 +1478,9 @@ test('关于入口保留当前页和焦点，检查更新只使用演示数据',
   await page.locator('.menu-toggle').click();
   const selected = page.locator('.sections [aria-pressed=true]');
   await selected.press('a');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.locator('.about-project')).toBeHidden();
+  await expect(page.locator('.about-tagline')).toBeVisible();
   await page.getByRole('button', { name: '检查更新' }).click();
   await page.keyboard.press('q');
   await expect(selected).toBeFocused();
@@ -1453,13 +1513,16 @@ test('新终端默认值与当前请求独立，底栏与内核状态跨页同�
   await expect(desktop).toBeVisible();
   const tracks = await network.getByRole('switch').evaluateAll(items => items.map(item => {
     const thumb = getComputedStyle(item, '::before');
-    const { x, width } = item.getBoundingClientRect();
-    return { x, width, diameter: parseFloat(thumb.width), dot: thumb.backgroundColor, rail: getComputedStyle(item).backgroundColor };
+    const { x, width, height } = item.getBoundingClientRect();
+    const style = getComputedStyle(item);
+    return { x, width, height, row: parseFloat(style.lineHeight), diameter: parseFloat(thumb.width),
+      dot: thumb.backgroundColor, rail: style.backgroundColor };
   }));
   expect(new Set(tracks.map(t => t.x)).size).toBe(1);
   for (const track of tracks) {
-    expect(track.diameter).toBeGreaterThan(0);
-    expect(track.diameter).toBeLessThan(track.width);
+    expect(track.height).toBeCloseTo(track.row, 1);
+    expect(track.diameter).toBeCloseTo(track.width / 2, 1);
+    expect(track.width / track.height).toBeCloseTo(2, 0);
     expect(track.dot).not.toBe(track.rail);
   }
   expect(tracks[1].dot).not.toBe(tracks[0].dot);
@@ -1478,6 +1541,10 @@ test('新终端默认值与当前请求独立，底栏与内核状态跨页同�
   const proxy = page.locator('[data-setting="proxy"]');
   await expect(proxy).toBeFocused();
   const terminalStatus = page.locator('[data-switch="proxy"]');
+  const rail = terminalStatus.locator('.switch-rail');
+  const size = (await rail.boundingBox())!;
+  expect(size.width).toBeCloseTo(tracks[0].width, 1);
+  expect(size.height).toBeCloseTo(tracks[0].height, 1);
   await expect(terminalStatus).not.toBeChecked();
   const nic = page.locator('[data-setting="tun"]');
   await expect(nic.getByText('虚拟网卡', { exact: true })).toBeVisible();
@@ -1518,7 +1585,10 @@ test('新终端默认值与当前请求独立，底栏与内核状态跨页同�
   await toggle.click();
   await expect(page.locator('[data-proxy-state]')).toContainText('退出后开启');
   await expect(toggle).toBeChecked();
+  const thumbPosition = () => toggle.evaluate(el => parseFloat(getComputedStyle(el, '::before').translate));
+  await expect.poll(thumbPosition).toBeCloseTo(tracks[0].width / 2, 1);
   await toggle.click();
+  await expect.poll(thumbPosition).toBe(0);
   await expect(page.locator('[data-proxy-state]')).toHaveText('已关闭');
   await expect(toggle).not.toBeChecked();
   const card = page.locator('.core-card');

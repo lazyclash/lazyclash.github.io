@@ -8,8 +8,10 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
   const terminal = demo.querySelector<HTMLElement>('.terminal')!;
   const screen = terminal.querySelector<HTMLElement>('.screen')!;
   const sheets = [...pane.querySelectorAll<HTMLElement>('[data-px-profile]')];
-  const box = pane.querySelector<HTMLElement>('.px-search')!;
+  const box = pane.querySelector<HTMLElement>('.px-search-row')!;
   const input = box.querySelector('input')!;
+  const scopeLabel = box.querySelector<HTMLElement>('[data-search-scope]')!;
+  const countLabel = box.querySelector<HTMLElement>('[data-search-count]')!;
   const empty = pane.querySelector<HTMLElement>('.px-empty')!;
   const button = (el: HTMLElement, action: string) => el.querySelector<HTMLButtonElement>(`[data-px="${action}"]`)!;
   const members = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('.px-member')];
@@ -92,6 +94,22 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
     b.title = t('延迟测试') + ' (t)';
   }
 
+  // As in SearchBlock, use the short placeholder when the input is narrow
+  // and keep the match count readable even if the scope needs truncating.
+  let matchingGroups = 0, matchingNodes = 0;
+  function fitSearch() {
+    if (!view.filter || !box.clientWidth) return;
+    const group = view.filter.scope;
+    const hint = group ? t('搜索组内节点…') : t('搜索代理组或节点…');
+    const cell = parseFloat(getComputedStyle(box).columnGap);
+    const cells = hint.replace(/[\u4e00-\u9fff]/g, '  ').length;
+    input.placeholder = cells * cell <= input.clientWidth - cell ? hint : t('搜索…');
+    const count = group ? t('%s 项', matchingNodes) : t('%s 组 · %s 项', matchingGroups, matchingNodes);
+    scopeLabel.textContent = group ? t('本组 · %s', group.dataset.groupName!) : t('全部组');
+    countLabel.textContent = ' · ' + count;
+    if (scopeLabel.scrollWidth > scopeLabel.clientWidth) countLabel.textContent = ' · ' + matchingNodes;
+  }
+
   function sync() {
     const { mode, profile, running } = demo.dataset;
     const identity = [mode, profile, running].join('/');
@@ -112,11 +130,13 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
     input.value = filter?.query ?? '';
     const term = input.value.trim().toLowerCase();
     const matches = (text: string) => text.toLowerCase().includes(term);
-    let count = 0;
+    // Opening a matching group on a narrow screen keeps the original search scope.
+    const scope = filter ? filter.scope : solo;
+    matchingGroups = matchingNodes = 0;
     let expanded = false;
     for (const group of groups) {
       const { groupName, current, kind } = group.dataset;
-      group.hidden = !!unavailable || (solo ? group !== solo : (groupName === 'GLOBAL') !== (mode === 'global'));
+      group.hidden = !!unavailable || (scope ? group !== scope : (groupName === 'GLOBAL') !== (mode === 'global'));
       if (group.hidden) continue;
       const alias = kind === 'URLTest' ? t('url-test 自动选择') : kind === 'LoadBalance' ? 'load-balance' : t('手动选择');
       const all = !filter?.scope && matches(groupName + ' ' + kind + ' ' + alias);
@@ -136,9 +156,10 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
         if (name && named(name)) member.querySelector('.px-meta')!.textContent = type + ' · ' + resolve(name);
         paintDelay(button(member, 'delay'));
       }
-      group.hidden = !solo && !size;
+      if (size) matchingGroups++;
+      matchingNodes += size;
+      group.hidden = solo ? group !== solo : !size;
       if (group.hidden) continue;
-      count += size;
       const open = !!solo || (!narrow && (term ? !filter?.collapsed.has(group) : group.dataset.open === 'true'));
       expanded ||= open;
       button(group, 'expand').setAttribute('aria-expanded', String(open));
@@ -158,10 +179,9 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
       glyph(backButton, '←', { suffix: label.slice(1) });
     }
     button(pane, 'fold').hidden = !!solo || !expanded;
-    input.placeholder = filter?.scope ? t('搜索组内节点…') : t('搜索代理组或节点…');
-    box.querySelector('span')!.textContent = (solo ? t('本组 · ') + solo.dataset.groupName : t('全部组 · ') + visible().length + t(' 组')) + ' · ' + count + t(' 项');
+    fitSearch();
     empty.textContent = unavailable || (solo ? t('未找到匹配的节点') : t('未找到匹配的代理组或节点'));
-    empty.hidden = count > 0;
+    empty.hidden = matchingNodes > 0;
   }
 
   function locate(el?: HTMLElement | null) {
@@ -233,6 +253,11 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
     if (!view.filter) return;
     view.filter.query = input.value;
     view.filter.collapsed.clear();
+    if (view.group && !view.filter.scope && input.value.trim()) {
+      // Editing an all-groups search returns to its results.
+      path.pop();
+      view = { filter: view.filter };
+    }
     screen.scrollTop = 0;
     sync();
     updateHints();
@@ -497,7 +522,7 @@ export function initProxies(demo: HTMLElement, updateHints: () => void) {
       preview();
       return;
     }
-    if (narrow === wasNarrow) return;
+    if (narrow === wasNarrow) return fitSearch();
     const active = pane.querySelector<HTMLElement>('.px-member:focus-within')?.closest<HTMLElement>('.px-group');
     if (narrow && active && !view.group) enter({ ...view, group: active }, button(active, 'expand'));
     sync();

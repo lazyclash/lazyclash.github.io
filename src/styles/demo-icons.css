@@ -76,11 +76,23 @@
   --disabled-thumb: #697885;
 }
 .demo :is(.network [role=switch], .switch-rail) {
-  display: flex; justify-self: end; align-items: center; width: 5ch; height: .85em;
-  border-radius: 1em; padding: 0; background: var(--rail); color: var(--fg);
+  /* widget.Switch uses four cells by one row, with two cells of travel. */
+  display: grid; grid-template-columns: 2ch 2ch; place-items: center; justify-self: end;
+  width: 4ch; height: 1lh; border-radius: 1ch / 50%;
+  padding: 0; background: var(--rail); color: var(--fg);
 }
-.demo :is(.network [role=switch], .switch-rail)::before { content: ''; width: .85em; height: 100%; border-radius: 50%; background: currentColor; }
-.demo :is(.network [aria-checked=true], .switch-rail[data-on], .setting-switch[aria-checked=true] .switch-rail) { justify-content: end; background: var(--active-rail); color: var(--active-thumb); }
+.demo :is(.network [role=switch], .switch-rail)::before {
+  content: ''; width: min(2ch, 1lh); aspect-ratio: 1; border-radius: 50%;
+  background: currentColor; translate: var(--thumb-x, 0);
+}
+.demo :is(.network [aria-checked=true], .switch-rail[data-on], .setting-switch[aria-checked=true] .switch-rail) {
+  --thumb-x: 2ch; background: var(--active-rail); color: var(--active-thumb);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .demo :is(.network [role=switch], .switch-rail)::before {
+    transition: translate 180ms linear(0, .03125 10%, .125 20%, .875 80%, .96875 90%, 1);
+  }
+}
 @media (hover: hover) {
   .demo :is(.network [role=switch]:enabled:hover, .setting-switch:enabled:hover .switch-rail) { background: var(--rail-hover); color: var(--title); }
   .demo :is(.network [aria-checked=true]:enabled:hover, .setting-switch[aria-checked=true]:enabled:hover .switch-rail) { background: var(--active-rail-hover); color: var(--active-thumb); }

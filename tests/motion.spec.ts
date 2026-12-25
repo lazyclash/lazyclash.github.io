@@ -836,37 +836,80 @@ test('从首屏开始演示时逐步滚动，滚轮接管后不会继续模拟�
   await expect(page.locator('.tour-caption')).toBeHidden();
 });
 
-test('首次引导的湖水跟随播放，暂停和减少动态效果时保持静止', async ({ page }) => {
+test('首次安装进度可暂停、恢复，退出时清空导入状态', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install({ time: new Date('2026-12-01T10:00:00Z') });
   await page.clock.pauseAt(new Date('2026-12-01T10:00:01Z'));
   await page.goto('./#demo/start');
-  await page.clock.runFor(850);
-  const lake = page.locator('.first-lake');
+  const progress = page.locator('.setup-screen .transfer progress');
+  const pause = page.locator('[data-tour-pause]');
+  await page.clock.runFor(1850);
+  await expect(progress).toHaveJSProperty('value', 10);
+  await pause.click();
+  await page.clock.runFor(5000);
+  await expect(progress).toHaveJSProperty('value', 10);
+  await pause.click();
+  await page.clock.runFor(300);
+  await expect(progress).toHaveJSProperty('value', 35);
+  await page.clock.runFor(6750);
+  await expect(page.locator('[data-pane="3"]')).toHaveAttribute('data-import', 'busy');
+  await page.locator('[data-tour=start]').click();
+  await page.clock.runFor(15000);
+  await expect(page.locator('[data-pane="3"]')).not.toHaveAttribute('data-import');
+  await expect(page.locator('[data-sub-input]')).toHaveText('订阅链接或配置文件路径');
+  await expect(page.locator('.sub-card:visible')).toHaveCount(2);
+  await expect(page.locator('.tour-result')).toBeHidden();
+  await page.locator('[data-tour=start]').click();
+  await expect(page.locator('.setup-screen')).toHaveAttribute('data-stage', 'checking');
+  await page.clock.runFor(1000);
+  await page.keyboard.press('Enter');
+  await expect(progress).toBeVisible();
+  await page.clock.runFor(4150);
+  await expect(page.locator('[data-setup=start]')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('[data-setup=import]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(800);
+  await expect(page.locator('.sub-empty')).toBeVisible();
+});
+
+test('终端湖景仅在关于页播放，支持切换昼夜、摸猫和减少动态效果', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date('2026-12-01T10:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-01T10:00:01Z'));
+  await page.goto('./#demo');
+  const logo = page.locator('.sections .app-name');
+  const lake = page.locator('.about-lake');
+  const overlay = page.locator('.demo-overlay');
+  await expect(lake).toBeHidden();
+  await logo.click();
   await expect(lake).toBeInViewport();
+  await expect(overlay).toHaveAttribute('data-about', 'night');
   const frame = () => lake.evaluate((canvas: HTMLCanvasElement) => {
-    const pixels = canvas.getContext('2d')!.getImageData(0, 48, canvas.width, canvas.height - 48).data;
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
     return pixels.reduce((hash, pixel) => (Math.imul(hash, 31) + pixel) | 0, 0);
   });
   const initial = await frame();
-  await page.clock.runFor(450);
+  await page.clock.runFor(650);
   expect(await frame()).not.toBe(initial);
-  const pause = page.locator('[data-tour-pause]');
-  await pause.click();
-  const paused = await frame();
-  await page.clock.runFor(3000);
-  expect(await frame()).toBe(paused);
-  await pause.click();
-  await page.clock.runFor(400);
-  expect(await frame()).not.toBe(paused);
-
+  await page.keyboard.press('s');
+  await page.clock.runFor(1500);
+  await expect(overlay).toHaveAttribute('data-about', 'day');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.reload();
-  await page.clock.runFor(1000);
-  await expect(lake).toBeVisible();
+  await page.clock.runFor(300);
   const still = await frame();
   await page.clock.runFor(600);
   expect(await frame()).toBe(still);
+  await page.keyboard.press('z');
+  expect(await frame()).not.toBe(still);
+  await page.clock.runFor(1050);
+  expect(await frame()).toBe(still);
+  await page.keyboard.press('q');
+  await expect(lake).toBeHidden();
+  await expect(logo).toBeFocused();
+  await page.keyboard.press('a');
+  await expect(overlay).toHaveAttribute('data-about', 'night');
 });
 
 test('窄屏演示任务可中途反向，折叠后恢复完整的按钮和焦点', async ({ page }) => {

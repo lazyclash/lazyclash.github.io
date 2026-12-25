@@ -544,7 +544,7 @@ test('英文五个演示支持纯键盘接续、查看指南和退出', async ({
     ['nodes', 'Hong Kong 03 → Singapore 01', 'shortcuts/#choose-a-node-by-latency'],
   ]) {
     await expect(page).toHaveURL(new RegExp('#demo/' + id + '$'));
-    await page.clock.runFor(18000);
+    await page.clock.runFor(id === 'start' ? 22000 : 18000);
     await expect(result).toContainText(summary);
     await expect(next).toBeFocused();
     await page.keyboard.press('Tab');
@@ -608,7 +608,7 @@ test.describe('中英文窄屏', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install();
     await page.goto('./en/#demo/start');
-    await page.clock.runFor(18500);
+    await page.clock.runFor(22000);
     for (const width of [320, 375, 390, 393, 430, 480]) {
       await page.setViewportSize({ width, height: 844 });
       const result = (await page.locator('.tour-result p').boundingBox())!;

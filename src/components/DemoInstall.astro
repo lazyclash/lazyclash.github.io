@@ -1,0 +1,245 @@
+---
+import type { demoText } from '../i18n/demo';
+
+// The setup pane switches languages in place, even during the version lookup.
+const label = (key: Parameters<ReturnType<typeof demoText>>[0]) => ({ 'data-setup-label': key });
+const files = [
+  ['geoip.metadb', 4], ['GeoSite.dat', 8], ['GeoIP.dat', 6], ['ASN.mmdb', 2],
+] as const;
+---
+<section class="setup-screen" tabindex="-1" aria-labelledby="demo-setup-title" hidden>
+  <div class="setup-body">
+    <div class="setup-panels">
+      <div class="setup-main">
+        <div class="pair">
+          <b id="demo-setup-title" aria-live="polite"></b>
+          <span data-during="checking source"><span data-glyph>○</span> <span {...label('未安装')}></span></span>
+          <span data-during="geo" data-downloaded></span>
+          <span data-during="result" data-total-time></span>
+        </div>
+        <div class="source" data-during="checking source">
+          <span class="local" data-source-hint></span>
+          <span class="environment">Linux / amd64 · <span {...label('systemd（用户级）')}></span></span>
+          <div class="fields">
+            <div>
+              <span id="setup-source" {...label('内核来源')}></span>
+              <button type="button" class="field" data-setup="source" aria-haspopup="menu" aria-expanded="false" aria-labelledby="setup-source setup-source-value">
+                <span id="setup-source-value"></span>
+              </button>
+            </div>
+            <div data-route>
+              <span id="setup-method" {...label('下载方式')}></span>
+              <button type="button" class="field" data-setup="method" aria-haspopup="menu" aria-expanded="false" aria-labelledby="setup-method setup-method-value">
+                <span id="setup-method-value"></span>
+              </button>
+            </div>
+            <label hidden><span {...label('可执行文件绝对路径')}></span>
+              <input data-setup="local" placeholder="/usr/local/bin/mihomo" autocomplete="off" spellcheck="false" />
+            </label>
+            <label hidden><span {...label('版本标签')}></span>
+              <input data-setup="specific" placeholder="v1.19.32" autocomplete="off" spellcheck="false" maxlength="32" />
+            </label>
+            <label hidden><span data-address-label></span>
+              <input data-setup="address" autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+          <span class="manual" {...label('安装后请手动启动内核')}></span>
+          <button type="button" data-setup="download"></button>
+        </div>
+        <div class="transfer" data-during="download verify">
+          <div class="pair"><span><strong>Mihomo</strong>　<span data-version></span></span><b data-percent></b></div>
+          <progress max="100" aria-label="Mihomo"></progress>
+          <div><span data-size></span> · <span data-method></span></div>
+          <div class="rate" data-during="download">
+            <div class="pair"><span {...label('下载速度')}></span><span>10.0 MB/s</span></div>
+            <svg viewBox="0 0 128 12" preserveAspectRatio="none" aria-hidden="true">
+              <polyline points="0,7 5,6 10,6 14,5 19,5 24,6 28,8 32,8 36,6 40,6 46,5 50,3 53,3 59,5 63,6 68,5 73,4 78,2 83,2 88,3 92,5 97,6 105,6 110,5 116,3 120,2 124,3 128,5" />
+            </svg>
+          </div>
+          <div class="integrity" data-during="verify" {...label('HTTPS 下载由 TLS 保护；安装时完整解压 gzip、检查压缩包完整性及可执行文件版本。')}></div>
+        </div>
+        <div class="geo" data-during="geo">
+          {files.map(([name, size]) => (
+            <div data-file-size={size}>
+              <strong>{name}</strong>
+              <progress max="100" value="0" aria-label={name}></progress>
+              <span data-file-state></span>
+              <span data-file-bytes></span>
+              <span data-file-rate></span>
+            </div>
+          ))}
+          <strong><span {...label('Mihomo 已安装')}></span> <span data-glyph>✓</span></strong>
+        </div>
+        <div class="result" data-during="result">
+          <div class="pair"><span><strong>Mihomo</strong>　<span data-version></span></span><span><span data-archive></span>　<span data-glyph>○</span> <span {...label('已停止')}></span></span></div>
+          <button class="ready" type="button" data-setup="details" aria-expanded="false" aria-controls="setup-files" {...label('GeoData 已就绪 4/4')}></button>
+          <div data-incomplete hidden {...label('GeoData 已就绪 0/4')}></div>
+          <div id="setup-files" hidden>
+            {files.map(([name, size]) => (
+              <div class="pair">{name}<span><span data-complete>{size.toFixed(1)} MiB　<span data-glyph>✓</span></span><span data-canceled {...label('已取消')}></span></span></div>
+            ))}
+          </div>
+          <div data-incomplete hidden {...label('部分订阅规则会用到这些文件，可在「设置」中补齐。')}></div>
+          <strong data-next-step {...label('订阅可以稍后添加。')}></strong>
+        </div>
+        <div class="setup-actions" data-during="download verify geo result">
+          <button type="button" data-setup="cancel" data-during="download verify geo">
+            <span class="dim">Esc　</span><span data-during="download verify" {...label('取消安装')}></span><span data-during="geo" {...label('取消 GeoData 下载')}></span>
+          </button>
+          <span data-during="download verify geo" data-elapsed></span>
+          <button type="button" data-setup="import" data-during="result" {...label('导入订阅')}></button>
+          <button type="button" data-setup="start" data-during="result" {...label('启动内核')}></button>
+        </div>
+      </div>
+      <div class="setup-side">
+        <b {...label('安装环境')}></b>
+        <div class="pair"><span {...label('平台')}></span><strong>Linux / amd64</strong></div>
+        <div class="pair"><span {...label('服务管理')}></span><strong {...label('systemd（用户级）')}></strong></div>
+        <b {...label('导入配置（可选）')}></b>
+        <span {...label('支持订阅链接和本地配置文件')}></span>
+      </div>
+    </div>
+  </div>
+  <div class="setup-hints pair" data-during="checking source result">
+    <span data-result-hint></span>
+    <span>
+      <span class="hide-bar"><button type="button" tabindex="-1" data-setup="hints" {...label('Ctrl+T 隐藏底栏')}></button> · </span>
+      <span data-during="checking source"><button type="button" tabindex="-1" data-setup="language"></button> · </span>
+      <button type="button" tabindex="-1" data-setup="quit" {...label('q 退出')}></button>
+    </span>
+  </div>
+</section>
+<style>
+  /* A fresh install occupies the entire console. Only the tour toolbar stays outside it. */
+  .setup-screen {
+    position: absolute; inset: 0;
+    display: grid; grid-template-rows: minmax(0, 1fr) auto;
+    container: setup / size;
+    color: var(--muted); background: var(--canvas);
+  }
+  .setup-screen:focus { outline: none; }
+  .setup-body { display: grid; align-items: safe center; overflow: auto; scrollbar-width: thin; }
+  .setup-panels { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .setup-main, .setup-side { background: var(--panel); padding: 1lh 2ch; }
+  .setup-main { min-width: 0; display: flex; flex-direction: column; }
+  .setup-side { display: none; }
+  .pair { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: 1ch; }
+  b { color: var(--title); }
+  strong { color: var(--fg); font-weight: inherit; }
+  .setup-hints { padding-inline: 2ch; background: var(--bar); }
+  :global(.hints-hidden) .setup-hints { display: none; }
+  .source { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 2ch; }
+  .local, .environment { grid-column: 1 / -1; }
+  .environment { margin: 1lh 0; padding-bottom: .5lh; border-bottom: 1px solid var(--rail); }
+  .fields { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr); gap: .5lh 1ch; }
+  .fields > * { min-width: 0; }
+  .fields label:has([data-setup=address]) { grid-column: 1 / -1; }
+  .fields input { width: 100%; min-width: 0; border: 0; padding: 0 1ch; line-height: inherit; background: var(--raised); color: var(--fg); }
+  .field > span { overflow: hidden; text-overflow: ellipsis; }
+  button.field { width: 100%; align-items: center; padding-inline: 2ch .5ch; display: flex; justify-content: space-between; color: var(--fg); background: var(--raised); }
+  .setup-hints button, button.ready { background: transparent; color: inherit; padding: 0; }
+  .manual { grid-area: 4 / 1; }
+  button { position: relative; padding: 0 1ch; white-space: nowrap; background: var(--raised); color: var(--fg); }
+  [data-setup=download] { min-width: 22ch; grid-area: 3 / 2; justify-self: end; }
+  button:is([data-setup=download], [data-setup=start]) { color: var(--sidebar); background: #5b99d5; font-weight: 650; }
+  :global([data-theme=light]) button:is([data-setup=download], [data-setup=start]) { background: var(--accent); color: white; }
+  button:disabled { opacity: .5; }
+  .setup-screen button:focus, .setup-screen button[data-highlight] { outline: none; }
+  button:focus::before, button[data-highlight]::before { content: '›'; position: absolute; right: 100%; color: var(--focus); }
+  button:enabled:hover { box-shadow: inset 0 0 0 1px var(--focus); }
+  .transfer, .geo, .result { margin-block: 1lh; }
+  .transfer progress, .geo progress { display: block; width: 100%; background: var(--rail); color: var(--accent); }
+  .transfer progress { height: .25lh; margin-top: .75lh; }
+  .setup-screen progress::-webkit-progress-bar { background: var(--rail); }
+  .setup-screen progress::-webkit-progress-value { background: var(--accent); }
+  .setup-screen progress::-moz-progress-bar { background: var(--accent); }
+  [data-percent], .rate, .ready { color: var(--accent); }
+  button.ready { display: block; margin-inline-start: 2ch; color: var(--accent); }
+  button.ready::after { content: '▸'; float: left; margin-right: 1ch; }
+  button.ready[aria-expanded=true]::after { content: '▾'; }
+  #setup-files { margin-inline-start: 2ch; }
+  #setup-files [data-glyph] { color: var(--success); }
+  [data-next-step] { display: block; margin-top: 1lh; }
+  [data-incomplete] { color: var(--muted); }
+  [data-canceled] { color: var(--muted); }
+  .rate, .integrity { margin-top: 1lh; }
+  .rate svg { display: block; width: 100%; height: 3lh; }
+  .rate polyline { fill: none; stroke: var(--fg); stroke-width: .5; stroke-linecap: round; stroke-dasharray: .05 1; }
+  .geo { display: grid; row-gap: 1lh; }
+  .geo > div { display: grid; gap: 1ch; align-items: center; grid-template-columns: 12ch minmax(4ch,1fr) 10ch 16ch 10ch; }
+  .geo > div > span { text-align: right; }
+  .geo [data-file-rate] { color: var(--accent); }
+  .geo [data-file-state]:has(.mdi), .geo [data-glyph], [data-stage=result] #demo-setup-title::after { color: var(--success); }
+  [data-stage=result] #demo-setup-title::after { content: '　✓'; }
+  .setup-actions {
+    display: flex; justify-content: end; align-items: center; gap: 2ch;
+    margin-top: auto; border-top: 1px solid var(--rail); padding-top: 1lh;
+  }
+  [data-setup=cancel] { padding: 0; color: var(--accent); background: transparent; margin-right: auto; }
+  @container setup (width >= 96ch) and (height >= 31lh) {
+    .setup-panels { margin-inline: 4ch; }
+  }
+  /* panels/core/setup_wide.go keeps a 64-cell form and at least 34 cells for host details. */
+  @container setup (width >= 112ch) and (height >= 31lh) {
+    .setup-panels {
+      width: clamp(106ch, 90%, 188ch); margin-inline: auto;
+      grid-template-columns: minmax(0, 1fr) clamp(34ch, min(37.5%, 100% - 72ch), 60ch); gap: 2ch;
+    }
+    .setup-main, .setup-side { min-height: 17lh; padding: 2lh 3ch; }
+    /* Reserve the hint row and keep all stages on the same 17-row panel. */
+    .setup-body { height: calc(100cqh - 1lh); }
+    .transfer, .geo { margin-bottom: calc(.5lh - 1px); }
+    .geo { row-gap: 0; }
+    .geo > div + div { margin-top: 1lh; }
+    .setup-side { display: flex; flex-direction: column; gap: 1lh; }
+    .setup-side b + .pair + .pair { margin-bottom: 1lh; }
+    #demo-setup-title::before { content: '▎'; float: left; margin-left: -2ch; color: var(--marker); }
+    .source { flex: 1; grid-template-rows: 1lh auto .5lh auto 1fr auto; }
+    .fields { grid-area: 2 / 1 / 3 / -1; }
+    .fields label:not([hidden]) + label:has([data-setup=address]) { grid-column: auto; }
+    .local { grid-row: 4; }
+    .environment { display: none; }
+    .manual, [data-setup=download] { grid-row: 6; }
+    .source::before { content: ''; grid-area: 5 / 1 / 6 / -1; border-top: 1px solid var(--rail); height: 1.5lh; }
+    .setup-actions { padding-top: 1.5lh; }
+  }
+  @container setup (width < 70ch) {
+    .geo > div { grid-template-columns: 12ch 1fr 10ch 10ch; }
+    .geo [data-file-bytes] { display: none; }
+    .source { row-gap: 1lh; }
+    .fields { grid-column: 1 / -1; }
+    .environment { margin: 0; }
+    [data-setup=download] { grid-row: 4; min-width: 0; }
+    .setup-hints .hide-bar { display: none; }
+  }
+  @container setup (width < 44ch) {
+    .geo > div { grid-template-columns: 12ch 1fr 10ch; }
+    .geo [data-file-rate] { display: none; }
+  }
+  @container setup (width < 52ch) {
+    .fields { grid-template-columns: 1fr; row-gap: 1lh; }
+    .manual, .fields label { grid-column: 1 / -1; }
+    [data-setup=download] { grid-row: 5; }
+    .setup-hints > span:last-child { display: none; }
+    .setup-main { padding-inline: 1.5ch; }
+    .setup-actions { flex-wrap: wrap; }
+  }
+  @media (pointer: coarse) {
+    .setup-hints { display: none; }
+    button::after { content: ''; position: absolute; inset: -.5lh 0; }
+  }
+  @container setup (height < 22lh) and (width < 52ch) {
+    .source, .fields { row-gap: .5lh; }
+  }
+  @container setup (height < 18lh) {
+    .setup-main { padding-block: .5lh; }
+    .setup-hints, .rate svg { display: none; }
+    .source, .geo { row-gap: .5lh; }
+    .environment, .transfer, .geo, .result { margin-block: .5lh; }
+    .setup-actions { padding-top: .5lh; }
+  }
+  @container setup (height < 12lh) {
+    .geo, .source { row-gap: .25lh; }
+    .environment { margin: 0; }
+  }
+</style>

@@ -25,7 +25,7 @@ const sites = [
         <button type="button" data-action="core">{t('停止')}</button>
       </div>
       <span class="normal identity dim">{t('Mihomo · 用户服务')}</span>
-      <div class="ov-pair core-detail dim"><span>Mihomo</span><span>v1.19.33</span></div>
+      <div class="ov-pair core-detail dim"><span>Mihomo</span><span data-core-version>v1.19.33</span></div>
       <div class="ov-pair core-detail dim"><span>{t('用户服务')}</span><span>systemd</span></div>
       <div class="compact readings">
         <span class="upload">↑</span> <span data-rate="up"></span>　<span class="download">↓</span> <span data-rate="down"></span>
@@ -111,14 +111,14 @@ const sites = [
         ))}
       </div>
     </section>
-    <section class="ov-card" tabindex="-1" aria-label={t('出口 IP')}>
-      <div class="ov-heading"><span data-card-icon="ip">{t('出口 IP')}</span><span class="dim"><span data-seen>{t('1 分钟前')}</span>
+    <section class="ov-card" tabindex="-1" aria-label={t('IP 信息')}>
+      <div class="ov-heading"><span data-card-icon="ip">{t('IP 信息')}</span><span class="dim"><span data-seen>{t('1 分钟前')}</span>
         <button type="button" data-action="refresh" aria-label={t('刷新出口 IP')} title={t('刷新')} data-glyph>↻</button></span></div>
       <dl class="ip-info">
         <div class="ov-pair"><dt>IPv4</dt><dd><b class="host">203.0.113.17</b></dd></div>
         <div class="ov-pair"><dt>{t('归属地')}</dt><dd>Japan · Tokyo</dd></div>
-        <div class="ov-pair"><dt>{t('服务商')}</dt><dd>Example ISP</dd></div>
-        <div class="ov-pair"><dt>ASN</dt><dd>AS64496</dd></div>
+        <div class="ov-pair"><dt>{t('风险系数')}</dt><dd class="risk" title={t('25% 中性')}>{t('25% 中性')}</dd></div>
+        <div class="ov-pair"><dt>{t('IP 类型')}</dt><dd class="ip-type" title={t('住宅 · 原生')}>{t('住宅 · 原生')}</dd></div>
       </dl>
       <div class="ip-stopped dim">{t('启动内核后显示出口 IP')}</div>
     </section>
@@ -208,9 +208,10 @@ const sites = [
   .probes button:enabled:hover { background: transparent; }
   .probes button:not(.fast, .slow):hover, .probes button[aria-busy] { color: var(--accent); }
   .probes .fast { color: var(--success); }
-  .probes .slow { color: #e9cf76; }
-  :global([data-theme='light']) .probes .slow { color: #756019; }
+  .probes .slow, .risk { color: #e9cf76; }
+  :global([data-theme='light']) :is(.probes .slow, .risk) { color: #756019; }
   .ip-info dd { margin: 0; }
+  .ip-type { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .ip-stopped { display: none; flex: 1; margin-top: var(--row); align-items: center; justify-content: center; }
   :global(.demo[data-running=false]) .ip-info { display: none; }
   :global(.demo[data-running=false]) .ip-stopped { display: flex; }

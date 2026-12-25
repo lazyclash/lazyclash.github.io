@@ -1,9 +1,9 @@
 .px-pane { --heading: calc(3 * var(--row)); --search-height: 0px; }
 .px-pane .page-actions { flex-grow: 1; }
 .px-pane .modes { margin-left: auto; }
-.px-pane:has(.px-search:not([hidden])) { --search-height: calc(3 * var(--row)); }
+.px-pane:has(.px-search-row:not([hidden])) { --search-height: calc(3 * var(--row)); }
 .px-pane button:disabled { cursor: default; }
-.px-search, .px-head {
+.px-search-row, .px-head {
   display: flex;
   position: sticky;
   align-items: center;
@@ -11,19 +11,40 @@
   color: var(--muted);
   gap: 1ch;
 }
-.px-search {
+.px-search-row {
   top: var(--heading);
   z-index: 2;
-  height: calc(3 * var(--row));
-  padding-inline: 1ch;
-  border: 1px solid var(--border);
-  border-radius: 1ch;
+  height: var(--search-height);
 }
+/* pages/proxies/search.go reserves half the content width for the field.
+   The result count sits outside the frame, one cell to its right. */
+.px-search {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: min(100%, clamp(12ch, 50%, var(--search-max)));
+  width: min(100%, clamp(12ch, round(down, 50%, 1ch), var(--search-max)));
+  height: calc(2 * var(--row) + 1px);
+  padding-inline: calc(2ch - 1px);
+  border: 1px solid var(--border);
+  border-radius: .5ch;
+}
+.px-search:hover { border-color: var(--fg); }
 .px-search:focus-within { border-color: var(--accent); }
-.px-search input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--fg); outline: none; }
+.px-search input { flex: 1; min-width: 0; padding: 0; background: transparent; border: 0; color: var(--fg); outline: none; }
+.px-search input::placeholder { color: var(--muted); }
 .px-search input:focus-visible { outline: none; }
 .px-search input::-webkit-search-cancel-button { display: none; }
-.px-search button { width: 3ch; }
+.px-search button[data-clear-search] { width: 2ch; text-align: right; }
+.px-summary { display: flex; min-width: 0; color: var(--accent); white-space: nowrap; }
+.px-summary [data-search-scope] { overflow: hidden; text-overflow: ellipsis; }
+.px-summary [data-search-count] { white-space: pre; }
+@media (pointer: fine) {
+  @container terminal-body (height < 24lh) {
+    .px-pane:has(.px-search-row:not([hidden])) { --search-height: var(--row); }
+    .px-search { height: var(--row); border-block: 0; border-radius: 0; }
+  }
+}
 .px-empty { display: grid; place-items: center; min-height: calc(18 * var(--row)); color: var(--muted); }
 .px-head {
   top: calc(var(--heading) + var(--search-height));
@@ -126,7 +147,6 @@
   .px-pane .modes button { padding-inline: .7ch; }
 }
 @container (width < 390px) {
-  .px-search span { display: none; }
   .px-pane .page-actions { gap: .25ch; }
   .px-pane .modes button { padding-inline: .35ch; }
   .px-pane:lang(en) .modes button { padding-inline: .68ch; letter-spacing: normal; }
@@ -137,6 +157,8 @@
 
 /* Keep the two main actions in reach without stacking controls on the group name. */
 @media (pointer: coarse) {
+  .px-search { min-height: 44px; padding-inline-end: 0; }
+  .px-search button[data-clear-search] { text-align: center; }
   .px-grid { gap: .6em; }
   .px-head > button, .px-pane .page-actions button, .px-search button {
     min-width: 44px;
@@ -172,6 +194,11 @@
   @container (width < 680px) {
     .px-pane { --heading: calc(3 * var(--row) + 50px); }
     .px-pane .page-actions { padding-bottom: 6px; }
+  }
+  @container terminal-body (width < 680px) and (height < 10lh) {
+    .px-pane { --heading: 88px; }
+    .px-pane .page-heading > b { line-height: 44px; }
+    .px-pane .page-actions { padding-bottom: 0; }
   }
   @container (width < 340px) {
     .px-pane .modes button { min-width: 40px; }

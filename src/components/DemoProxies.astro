@@ -30,10 +30,12 @@ const groups = [
       <button type="button" data-px="providers">{t('代理集合')}</button>
     </div>
   </div>
-  <div class="px-search" hidden>
-    <input type="search" aria-label={t('搜索代理组或节点')} placeholder={t('搜索代理组或节点…')} autocomplete="off" />
-    <span></span>
-    <button type="button" data-px="dismiss" aria-label={t('清空搜索')} data-clear-search data-glyph>x</button>
+  <div class="px-search-row" hidden>
+    <div class="px-search">
+      <input type="search" aria-label={t('搜索代理组或节点')} placeholder={t('搜索代理组或节点…')} autocomplete="off" />
+      <button type="button" data-px="dismiss" aria-label={t('清空搜索')} data-clear-search data-glyph>x</button>
+    </div>
+    <div class="px-summary"><span data-search-scope></span><span data-search-count></span></div>
   </div>
   {profiles.map((names, index) => {
     const choices = [

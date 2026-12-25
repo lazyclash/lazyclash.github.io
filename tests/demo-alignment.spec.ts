@@ -1,9 +1,90 @@
 import { expect, test } from '@playwright/test';
 
+// Measure the active terminal font independently of the controls' CSS.
+function cellWidth(el: HTMLElement) {
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position: absolute; visibility: hidden; width: 100ch';
+  el.append(probe);
+  const width = probe.getBoundingClientRect().width / 100;
+  probe.remove();
+  return width;
+}
+
 for (const en of [false, true]) {
   const lang = en ? 'en' : 'zh';
   const url = en ? './en/#demo' : './#demo';
   const tr = (zh: string, english: string) => en ? english : zh;
+
+  test(lang + ' · 代理搜索框占内容区一半，最多 60 格，结果数在框外', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(url);
+    const demo = page.locator('#demo');
+    await demo.press('2');
+    await page.keyboard.press('/');
+    const row = demo.locator('.px-search-row');
+    const input = row.locator('input');
+    const summary = row.locator('.px-summary');
+    await expect(input).toBeFocused();
+    await expect(summary).toHaveText(tr('全部组 · 4 组 · 16 项', 'All groups · Groups 4 · Nodes 16'));
+    for (const width of [1440, 1024, 390, 320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const cell = await row.evaluate(cellWidth);
+      const bounds = () => row.evaluate((el, cell) => {
+        const field = el.querySelector('.px-search')!.getBoundingClientRect();
+        const count = el.querySelector('.px-summary')!.getBoundingClientRect();
+        return {
+          available: el.getBoundingClientRect().width / cell, cells: field.width / cell,
+          offset: (count.left - field.right) / cell, overflow: el.scrollWidth - el.clientWidth,
+        };
+      }, cell);
+      const before = await bounds();
+      expect(before.cells).toBeCloseTo(Math.min(60, Math.floor(before.available / 2)), 1);
+      expect(before.offset).toBeCloseTo(1, 1);
+      expect(before.overflow).toBe(0);
+      if (width === 320) await expect(input).toHaveAttribute('placeholder', tr('搜索…', 'Search…'));
+      if (width === 1440) await expect(input).toHaveAttribute('placeholder', tr('搜索代理组或节点…', 'Search proxy groups or nodes…'));
+      await input.fill('01');
+      await expect(summary).toHaveText(/3( 项)?$/);
+      expect(await bounds()).toEqual(before);
+      if (width === 390) {
+        const total = await summary.textContent();
+        await demo.getByRole('button', { name: 'PROXY', exact: true }).click();
+        await expect(summary).toHaveText(total!);
+        await input.fill('02');
+        await expect(demo.locator('[data-px="back"]')).toBeHidden();
+      }
+      await row.locator('[data-clear-search]').click();
+      await expect(input).toHaveValue('');
+      expect(await bounds()).toEqual(before);
+    }
+  });
+
+  test(lang + ' · 订阅栏最多 72 格，连接、规则、日志搜索不随计数变宽', async ({ page }) => {
+    await page.goto(url);
+    const demo = page.locator('#demo');
+    for (const width of [1440, 940, 568]) {
+      await page.setViewportSize({ width, height: width === 568 ? 320 : 844 });
+      await demo.press('3');
+      const cell = await demo.locator('.console').evaluate(cellWidth);
+      const cells = await demo.locator('.sub-bar button').first().evaluate(el => el.getBoundingClientRect().width) / cell;
+      expect(cells).toBeLessThanOrEqual(72.1);
+      if (width === 1440) expect(cells).toBeCloseTo(72, 1);
+      for (const n of [4, 5, 6]) {
+        await demo.press(String(n));
+        const field = demo.locator('[data-pane="' + n + '"] .tool-search');
+        const size = () => field.evaluate(el => el.getBoundingClientRect().width);
+        const before = await size();
+        expect(before / cell).toBeLessThanOrEqual(60.1);
+        if (width === 1440) expect(before / cell).toBeCloseTo(60, 1);
+        await field.locator('input').fill('github');
+        expect(await size()).toBe(before);
+        await field.locator('input').fill('');
+        expect(await size()).toBe(before);
+        expect(await field.evaluate(el => el.getBoundingClientRect().top >=
+          el.closest('.pane')!.querySelector('.page-actions')!.getBoundingClientRect().bottom)).toBe(true);
+      }
+    }
+  });
 
   test(lang + ' · 订阅覆写可预览、撤销和跨更新保留，全局覆写适用于两个订阅', async ({ page }) => {
     await page.setViewportSize({ width: en ? 320 : 1366, height: 844 });
@@ -105,7 +186,7 @@ for (const en of [false, true]) {
     await expect(demo.locator('.sheet')).toContainText(tr('代理延迟测试', 'Proxy Latency Test'));
     await key('Escape');
     await demo.locator('[data-setting="about"]').click();
-    await expect(demo.locator('.sheet')).toContainText('lazyClash dev');
+    await expect(demo.locator('.sheet')).toContainText('lazyclash dev');
   });
 }
 

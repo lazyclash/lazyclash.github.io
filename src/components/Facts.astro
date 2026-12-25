@@ -8,23 +8,23 @@ const { t, guide } = siteText(Astro.url);
 <section id="usage" class="facts" tabindex="-1" aria-label={t('使用方式')}>
   <article>
     <PixelIcon name="terminal" />
-    <h2>{t('一个 SSH 窗口就够了')}</h2>
-    <p>{t('登录服务器就能切换节点、查看连接，无需另开 Web 面板或管理端口。')}</p>
-    <p class="proof"><span aria-hidden="true">$</span> ssh -t my-server lazyclash</p>
-    <a href={guide('ssh')} aria-label={t('通过 SSH 使用')}><span>{t('通过 SSH 使用')}</span><ArrowRight size={16} aria-hidden="true" /></a>
+    <h2>{t('在终端里管理代理')}</h2>
+    <p>{t('导入订阅、开启代理、测延迟、切节点。像用 GUI 一样，鼠标点点点就能搞定，也能全程用键盘。')}</p>
+    <p class="proof"><span aria-hidden="true">$</span> lazyclash</p>
+    <a href={guide('start')} aria-label={t('快速开始')}><span>{t('快速开始')}</span><ArrowRight size={16} aria-hidden="true" /></a>
   </article>
   <article>
     <PixelIcon name="rules" />
-    <h2>{t('更新订阅，保留自己的规则')}</h2>
-    <p>{t('在演示中为指定域名添加直连规则，保存前查看差异。更新订阅后，规则依然保留。')}</p>
-    <p class="proof"><kbd>3</kbd> {t('订阅')} → <kbd>m</kbd> {t('覆写')}</p>
-    <a href={guide('overrides', '让一个域名直连')} aria-label={t('添加规则并检查差异')}><span>{t('添加规则并检查差异')}</span><ArrowRight size={16} aria-hidden="true" /></a>
+    <h2>{t('看清请求走了哪个节点')}</h2>
+    <p>{t('在「连接」里搜 github，打开请求详情，就能看到匹配了哪条规则、经过了哪些节点。')}</p>
+    <p class="proof"><kbd>4</kbd> → <kbd>/</kbd> github → <kbd>Enter</kbd> × 2</p>
+    <a href={guide('troubleshoot', '查看规则和代理链')} aria-label={t('追踪 GitHub 连接')}><span>{t('追踪 GitHub 连接')}</span><ArrowRight size={16} aria-hidden="true" /></a>
   </article>
   <article>
     <PixelIcon name="server" />
     <h2>{t('退出界面，内核继续运行')}</h2>
-    <p>{t('按 q 退出界面，Mihomo 继续运行。可随时查看状态，也能输出 JSON 供脚本读取。')}</p>
-    <p class="proof"><span aria-hidden="true">$</span> lazyclash status --json</p>
+    <p>{t('按 q 回到命令行，随时用一条命令查看 Mihomo 的运行状态、当前订阅和代理地址。')}</p>
+    <p class="proof"><span aria-hidden="true">$</span> lazyclash status</p>
     <a href={guide('background')} aria-label={t('后台运行')}><span>{t('后台运行')}</span><ArrowRight size={16} aria-hidden="true" /></a>
   </article>
 </section>
@@ -35,8 +35,15 @@ const { t, guide } = siteText(Astro.url);
     column-gap: var(--column-gap);
     margin-top: calc(var(--section-gap) * .8);
   }
-  article { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+  article { position: relative; }
   @media (width > 56rem) {
+    article {
+      display: grid;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+      justify-items: start;
+      align-items: start;
+    }
     article + article::before {
       content: '';
       position: absolute;
@@ -47,11 +54,16 @@ const { t, guide } = siteText(Astro.url);
   }
   h2 { margin: .8rem 0 .55rem; font-size: clamp(1.16rem, 1.6vw, 1.32rem); line-height: 1.4; color: var(--title); text-wrap: balance; }
   h2 + p { margin: 0 0 .875rem; font-size: .96rem; line-height: 1.8; color: var(--muted); text-wrap: pretty; }
+  h2 + p:lang(zh) { text-wrap: balance; }
   .proof { margin: auto 0 .55rem; font: .85rem/2 var(--mono); color: var(--text); }
   .proof span { color: var(--accent); user-select: none; }
   kbd { padding: .15em .6em; border-radius: 4px; font: inherit; color: var(--focus); background: var(--panel); }
   a { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.25rem; font-size: .9rem; font-weight: 600; color: var(--accent); }
   a:hover { text-decoration: underline; text-underline-offset: .3em; }
+  @media (56rem < width <= 64rem) {
+    .proof { font-size: .78rem; }
+    kbd { padding-inline: .35em; }
+  }
   @media (max-width: 56rem) {
     .facts { grid-template-columns: minmax(0, 1fr); }
     article {

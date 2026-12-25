@@ -1,9 +1,10 @@
 import { trackDemo } from '../site-events';
 import { lang, t } from '../i18n/client';
 import { schedule } from './demo-timer';
+import { firstRun, installDuration } from './first-run';
 import { guideLink } from '../i18n/locale';
 // A task reuses the local preview's controls. Only explicit demo links start playback.
-import { clearMessage, demo, dismissContextMenu, dismissSheet, notify, showSheet, terminal } from './demo-ui';
+import { clearMessage, demo, dismissContextMenu, dismissSheet, notify, terminal } from './demo-ui';
 
 interface Hooks {
   refresh(): void;
@@ -24,6 +25,7 @@ interface Step {
   // Preview the control, then mark either the result or the same control.
   control?: () => HTMLElement;
   hold?: number;
+  runTime?: number;
 }
 interface Tour {
   prepare?(): void;
@@ -126,7 +128,9 @@ export function initTours(hooks: Hooks) {
     pauseButton.setAttribute('aria-label', paused ? t('继续演示') : t('暂停演示'));
     pauseButton.querySelector('span')!.textContent = paused ? t('继续') : t('暂停');
   }
-  pauseButton.addEventListener('click', () => setPaused(!paused));
+  pauseButton.addEventListener('click', () => {
+    if (!paused || setup.canResume()) setPaused(!paused);
+  });
 
   function press(key: string) {
     // Playback controls and theme toggles may temporarily own keyboard focus.
@@ -237,30 +241,38 @@ export function initTours(hooks: Hooks) {
   const selectFastest: Step = {
     keys: 'Enter', text: t('选择延迟最低的节点'), control: focusFastest, run: () => press('Enter'),
   };
+  const setup = firstRun({
+    wait: pause, press,
+    pause() {
+      setPaused(true);
+      highlight();
+      // Browsing the form must not leave the initial lookup frozen.
+      if (terminal.querySelector('.setup-screen[data-stage=checking]')) timer?.finish();
+    },
+    advance(stayPaused) {
+      setPaused(stayPaused);
+      timer?.finish();
+    },
+    exit() {
+      leaveTask();
+      press('1');
+    },
+  }, quiet);
   const tours: Record<Task, Tour> = {
     start: {
       prepare() {
-        Object.assign(demo.dataset, { running: 'false', proxy: 'false', mode: 'rule' });
+        Object.assign(demo.dataset, { running: 'false', proxy: 'false', tun: 'false', mode: 'rule' });
         hooks.refresh();
+        setup.begin();
       },
       steps: () => [
-        { keys: t('安装'), text: t('下载并安装 Mihomo'), target: '.sheet-body', hold: 2100, run() {
-          press('1');
-          showSheet(t('安装 Mihomo'), [
-            [t('内核来源'), t('下载并安装 Mihomo')],
-            [t('模拟数据'), t('仅演示操作，不下载任何文件')],
-          ], [{ label: t('退出引导') }], true);
-        } },
-        { keys: '3', text: t('导入示例订阅'), target: '.sheet-body', hold: 2100, run() {
-          dismissSheet();
-          press('3');
-          showSheet(t('导入订阅'), [
-            [t('本地配置'), find('[data-subtitle]').textContent!],
-            [t('校验结果'), t('已通过，自动选用第一份配置')],
-          ], [{ label: t('退出引导') }], true);
-        } },
+        { keys: 'Enter', text: t('下载并安装 Mihomo'), runTime: installDuration, target: '[data-setup=start]', run: setup.install },
+        { keys: '← Enter', text: t('选择「导入订阅」'), control: setup.chooseImport, run: setup.paste,
+          target: '.sub-bar button', runTime: 550, hold: 350 },
+        { keys: 'Enter', text: t('导入示例订阅'), run: setup.save, runTime: 650,
+          target: '[data-sub][aria-pressed=true]' },
         { keys: '1', text: t('回到概览，准备启动'), target: '[data-action="core"]', run() {
-          dismissSheet();
+          setup.close();
           press('1');
         } },
         { keys: t('启动'), text: t('启动内核'), target: '.core-card', run() {
@@ -398,7 +410,7 @@ export function initTours(hooks: Hooks) {
       hooks.controlMeasurement('cancel');
       measuring = false;
     }
-    if (bar.dataset.playing === 'start') dismissSheet();
+    if (bar.dataset.playing === 'start') setup.close();
     if (bar.dataset.playing === 'profile') dismissContextMenu();
     finishPlayback();
     highlight();
@@ -472,7 +484,7 @@ export function initTours(hooks: Hooks) {
         progress?.cancel();
         if (!quiet.matches) {
           progress = meter.animate([index, index + 1].map(n => ({ transform: 'scaleX(' + n / steps.length + ')' })),
-            { duration: 550 + (step.hold ?? 800), fill: 'forwards' });
+            { duration: 550 + (step.runTime ?? 0) + (step.hold ?? 800), fill: 'forwards' });
         }
         highlight(step.control?.());
         bar.style.setProperty('--progress', String((index + 1) / steps.length));
@@ -515,7 +527,7 @@ export function initTours(hooks: Hooks) {
 
   // Freeze the clock on contact. Folding the toolbar or dismissing a sheet
   // before the browser resolves the click can send a tap to the row above.
-  const utilities = '#expand, #reset-demo, [data-tour-pause], #toggle-traffic, .topbar .theme-toggle, [data-sky-toggle], [data-site-language]';
+  const utilities = '.setup-hints, #expand, #reset-demo, [data-tour-pause], #toggle-traffic, .topbar .theme-toggle, [data-sky-toggle], [data-site-language]';
   const controls = 'button, a, input, select, textarea, [role="button"]';
   terminal.addEventListener('pointerdown', event => {
     const target = event.target;
@@ -542,6 +554,9 @@ export function initTours(hooks: Hooks) {
       returnToTasks();
       return;
     }
+    // The setup panel owns its controls and their pop-up menus. Do not
+    // dismantle it during capture, before the focused field sees its key.
+    if (bar.dataset.playing === 'start' && target.closest('.setup-screen, .demo-context-menu')) return;
     // Window controls only change the viewport, not the task or its next key.
     if (target.closest(utilities) &&
       (!(event instanceof KeyboardEvent) || ['Enter', ' ', 'Escape'].includes(event.key))) return;

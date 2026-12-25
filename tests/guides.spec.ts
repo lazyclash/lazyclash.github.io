@@ -62,7 +62,11 @@ test('聚焦演示后可直接用键盘跳到使用说明', async ({ page }) => 
 });
 
 test('从安装区播放首次使用引导，返回指南后可以再次体验', async ({ page }) => {
-  await open(page, './#install');
+  await page.setViewportSize({ width: 1366, height: 860 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install({ time: new Date('2026-12-01T10:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-01T10:00:01Z'));
+  await page.goto('./#install');
   const link = page.getByRole('link', { name: '看完整演示', exact: true });
   await expect(link).toHaveAttribute('href', '#demo/start');
   await expect(link.locator('svg')).toBeVisible();
@@ -72,31 +76,68 @@ test('从安装区播放首次使用引导，返回指南后可以再次体验',
   await link.click();
   await expect(page).toHaveURL(/#demo\/start$/);
   await expect(page.locator('.tour-caption')).toContainText('安装 Mihomo');
-  await page.clock.runFor(1100);
-  await expect(page.locator('.sheet')).toContainText('不下载任何文件');
-  const canvas = page.locator('.first-lake');
-  const sky = () => canvas.evaluate((el: HTMLCanvasElement) => el.getContext('2d')!.getImageData(1, 1, 1, 1).data.join());
-  await expect(canvas).toBeVisible();
-  await expect.poll(sky).not.toBe('0,0,0,0');
-  const before = await sky();
-  await expect(page.locator('.sheet-body[data-highlight]')).toContainText('内核来源');
-  await expect(page.locator('.sheet')).toBeFocused();
+  const setup = page.locator('.setup-screen');
+  const profiles = page.locator('[data-pane="3"]');
+  const download = setup.locator('[data-setup=download]');
+  await expect(setup).toHaveAttribute('data-stage', 'checking');
+  await expect(setup.getByText('正在查询版本…')).toBeVisible();
+  await expect(download).toBeDisabled();
+  await expect(page.locator('.about-lake')).toBeHidden();
+  await page.clock.runFor(1000);
+  await expect(setup).toHaveAttribute('data-stage', 'source');
+  await expect(setup.locator('.setup-side')).toBeVisible();
+  const panels = setup.locator('.setup-panels');
+  const initial = (await panels.boundingBox())!;
+  async function expectStableForm() {
+    const box = (await panels.boundingBox())!;
+    expect(Math.abs(box.y - initial.y)).toBeLessThan(1);
+    expect(Math.abs(box.height - initial.height)).toBeLessThan(1);
+  }
+  await expect(setup.getByText('稳定版', { exact: false })).toBeVisible();
+  await expect(download).toBeFocused();
   await page.keyboard.press('Tab');
   const pause = page.locator('[data-tour-pause]');
-  await expect(pause).toBeFocused();
-  await page.keyboard.press('Space');
+  await expect(setup.locator('[data-setup=source]')).toBeFocused();
+  await expect(pause).toHaveAttribute('aria-label', '继续演示');
   await page.locator('.theme-toggle').click();
   await page.clock.runFor(6000);
-  await expect.poll(sky).not.toBe(before);
-  await expect(page.locator('.sheet-body[data-highlight]')).toContainText('内核来源');
+  await expect(setup).toHaveAttribute('data-stage', 'source');
   await pause.click();
-  await page.clock.runFor(2600);
-  await expect(page.locator('.sheet')).toContainText('导入订阅');
-  await expect(page.locator('.sheet-body[data-highlight]')).toContainText('校验结果');
-  await expect(page.locator('.sheet-actions button')).not.toBeFocused();
-  await page.clock.runFor(16500);
+  await page.clock.runFor(1350);
+  await expect(setup).toHaveAttribute('data-stage', 'download');
+  await expectStableForm();
+  await expect(setup.locator('.transfer progress')).toHaveJSProperty('value', 60);
+  await expect(setup.locator('.setup-hints')).toBeHidden();
+  await page.clock.runFor(1000);
+  await expect(setup).toHaveAttribute('data-stage', 'verify');
+  await expectStableForm();
+  await page.clock.runFor(850);
+  await expect(setup).toHaveAttribute('data-stage', 'geo');
+  await expectStableForm();
+  await expect(setup.locator('.geo progress:visible')).toHaveCount(4);
+  await page.clock.runFor(2050);
+  await expect(setup).toHaveAttribute('data-stage', 'result');
+  await expectStableForm();
+  await expect(setup.locator('[data-setup=start]')).toBeFocused();
+  await expect(setup.locator('[data-result-hint]')).toContainText('Enter 启动内核');
+  await page.clock.runFor(500);
+  await expect(setup.locator('[data-setup=import]')).toBeFocused();
+  await expect(setup.locator('[data-result-hint]')).toContainText('Enter 导入订阅');
+  await page.clock.runFor(600);
+  await expect(setup).toBeHidden();
+  await expect(profiles.getByText('暂无订阅')).toBeVisible();
+  await expect(profiles.locator('.sub-card:visible')).toHaveCount(0);
+  await page.clock.runFor(700);
+  await expect(profiles.locator('[data-sub-input]')).toHaveText('https://subscription.example');
+  await page.clock.runFor(900);
+  await expect(profiles.getByText('导入中')).toBeVisible();
+  await page.clock.runFor(700);
+  await expect(profiles.locator('.sub-card:visible')).toHaveCount(1);
+  await expect(profiles.locator('[data-updated]:visible')).toHaveText('刚刚');
+  await expect(page.locator('.demo-message')).toContainText('已导入');
+  await page.clock.runFor(13500);
   await expect(page.locator('.tour-result')).toContainText('示例内核运行中');
-  await expect(canvas).toBeHidden();
+  await expect(profiles).not.toHaveAttribute('data-import');
   await expect(page.locator('[data-proxy-state]')).toContainText('退出后开启');
   await page.locator('[data-guide]').click();
   await expect(page.locator('h2[id="安装内核"]')).toBeInViewport();
@@ -293,7 +334,7 @@ test.describe('手机演示', () => {
       await group.locator('[data-name="' + name + '"] [data-px=delay]').evaluate(
         (el, value) => el.setAttribute('data-delay', value), ms);
     }
-    await page.clock.runFor(10500);
+    await page.clock.runFor(15250);
     await expect(group.locator('[data-px=test]')).toHaveAttribute('aria-busy', 'true');
     await expect(demo).toHaveAttribute('data-node', '洛杉矶 04');
     await page.clock.runFor(2200);
@@ -313,7 +354,7 @@ test.describe('手机演示', () => {
     await expect(page.locator('.tour-result')).toBeVisible();
   });
 
-  test('中英文安装区的完整演示链接窄屏单独换行，点按后直接播放湖景', async ({ page }) => {
+  test('中英文安装区的完整演示链接窄屏单独换行，点按后完整显示安装表单', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install();
     for (const [path, name] of [['./#install', '看完整演示'], ['./en/#install', 'Watch the full demo']]) {
@@ -336,18 +377,20 @@ test.describe('手机演示', () => {
         await link.tap();
         await page.clock.runFor(900);
         await expect(page.locator('.tours')).toHaveAttribute('data-playing', 'start');
-        await expect(page.locator('.first-lake')).toBeVisible();
-        await expect(page.locator('.sheet-actions button')).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('.setup-screen .environment')).toBeVisible();
+        await expect(page.locator('.setup-side')).toBeHidden();
+        await expect(page.locator('[data-setup=download]')).toBeInViewport({ ratio: 1 });
+        expect(await page.locator('.setup-body').evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
         await expect(page.locator('.touch-nav')).toBeInViewport({ ratio: 1 });
       }
     }
   });
 
-  test('体验演示只短暂提示首次使用，点按才播放湖景，停止后可以重播', async ({ page }) => {
+  test('体验演示只短暂提示首次使用，点按才显示安装表单，停止后可以重播', async ({ page }) => {
     await open(page);
     const tasks = page.locator('.tours');
     const start = tasks.locator('[data-tour=start]');
-    const lake = page.locator('.first-lake');
+    const setup = page.locator('.setup-screen');
     await expect(tasks).toBeHidden();
     await page.locator('.hero .secondary').tap();
     await expect(tasks).toHaveAttribute('data-suggest', 'start');
@@ -362,26 +405,26 @@ test.describe('手机演示', () => {
     await expect(page).toHaveURL(/#demo$/);
     await expect(tasks).not.toHaveAttribute('data-playing');
     await expect(page.locator('.terminal')).toHaveAttribute('data-page', '2');
-    await expect(lake).toBeHidden();
+    await expect(setup).toBeHidden();
 
     await start.tap();
     await expect(page).toHaveURL(/#demo\/start$/);
     await expect(start.locator('.stop')).toBeVisible();
     await expect(start.locator('.start')).toBeHidden();
     await page.clock.runFor(900);
-    await expect(lake).toBeVisible();
-    await expect(page.locator('#sheet-title')).toHaveText('安装 Mihomo');
+    await expect(setup).toBeVisible();
+    await expect(page.locator('#demo-setup-title')).toHaveText('安装 Mihomo 内核');
     await start.tap();
     await expect(page).toHaveURL(/#demo$/);
-    await expect(lake).toBeHidden();
+    await expect(setup).toBeHidden();
     await expect(tasks.getByRole('button', { pressed: false })).toHaveCount(5);
     await expect(start).toBeFocused();
     await page.keyboard.press('Enter');
     await page.clock.runFor(900);
-    await expect(lake).toBeVisible();
+    await expect(setup).toBeVisible();
     await page.locator('[data-tour-pause]').press('Escape');
     await expect(start).toBeFocused();
-    await expect(lake).toBeHidden();
+    await expect(setup).toBeHidden();
   });
 
   test('轻触接管不偏移节点、连接详情和引导的退出按钮', async ({ page }) => {
@@ -397,9 +440,12 @@ test.describe('手机演示', () => {
     await page.locator('.sheet-actions button').first().tap();
     await expect(page.locator('.demo-overlay')).toBeHidden();
     await page.goto('./#demo/start');
-    await page.clock.runFor(1100);
-    await page.getByRole('button', { name: '退出引导', exact: true }).tap();
-    await expect(page.locator('.demo-overlay')).toBeHidden();
+    await page.clock.runFor(2200);
+    await page.locator('[data-setup=cancel]').tap();
+    await expect(page.locator('.setup-screen')).toHaveAttribute('data-stage', 'source');
+    await expect(page.locator('[data-source-hint]')).toContainText('已取消安装');
+    await page.locator('[data-setup=download]').tap();
+    await expect(page.locator('.setup-screen')).toHaveAttribute('data-stage', 'download');
     await expect(page.locator('.terminal')).toHaveAttribute('data-page', '1');
   });
 
@@ -421,7 +467,7 @@ test.describe('手机演示', () => {
     await page.setViewportSize({ width: 844, height: 390 });
     await open(page, './#demo/start');
     await page.clock.runFor(1100);
-    for (const target of ['.sheet-body', '.sheet-actions button', '.touch-nav', '.tour-caption']) {
+    for (const target of ['.setup-main', '[data-setup=download]', '.touch-nav', '.tour-caption']) {
       await expect(page.locator(target)).toBeInViewport({ ratio: 1 });
     }
     await page.goto('./#demo/nodes');

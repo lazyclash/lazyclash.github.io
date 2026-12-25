@@ -154,6 +154,8 @@ export function initSubscriptions(onChange: () => void, updateHints: () => void)
     return true;
   }
   function hints(control: HTMLElement) {
+    if (pane.dataset.import === 'busy') return [t('Esc 取消导入')];
+    if (pane.dataset.import && pane.dataset.import !== 'saved') return [t('Esc 结束输入'), t('Tab 控件')];
     const action = actions.get(control);
     const items = [t('↑↓←→ 选择'), t('Esc 返回'), t('Tab 操作')];
     if (action) items.unshift('Enter ' + action);
