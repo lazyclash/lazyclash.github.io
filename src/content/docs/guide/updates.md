@@ -1,13 +1,13 @@
 ---
 title: 更新与卸载
-description: 从 v0.1.0 升级 lazyclash，单独更新 Mihomo，或按安装渠道移除客户端。
+description: 从旧版升级 lazyclash，单独更新 Mihomo，或按安装渠道移除客户端。
 ---
 
 lazyclash 是管理程序，Mihomo 是实际处理流量的内核。它们有各自的版本号。更新订阅或代理集合只会刷新配置或成员。
 
 ## 检查两个版本
 
-运行 `lazyclash --version` 查看客户端版本。如果是 **v0.1.0**，请直接[按安装渠道升级](#按安装渠道更新客户端)。
+运行 `lazyclash --version` 查看客户端版本。如果是 **v0.2.0 或更早版本**，请直接[按安装渠道升级](#按安装渠道更新客户端)。
 
 以下命令分别检查客户端和内核是否有更新。它们会查询远端版本，不会替换文件或重启服务。
 
@@ -22,20 +22,22 @@ lazyclash core upgrade --check
 
 先运行 `command -v lazyclash` 确认程序路径，沿用原来的安装渠道。
 
-**从 v0.1.0 升级**时，旧版可能因仓库迁移而无法检查更新。通过在线脚本安装到 `~/.local/bin` 的用户请用原账号重新运行[在线安装命令](../start/#安装-lazyclash)。其他渠道按下表操作。
+**从 v0.2.0 或更早版本升级时，请先通过原渠道更新一次。** v0.2.0 只查找 `.tar.gz`，无法自动安装新的单文件 `.gz`。v0.1.0 还可能因仓库迁移而无法检查更新。
+
+在线安装的用户请用原账号重新运行[安装命令](../start/#安装-lazyclash)。离线安装、npm 和 Homebrew 按下表对应行操作。
 
 | 安装渠道 | 更新方式 |
 | --- | --- |
-| 在线脚本，当前用户，v0.2.0 起 | 运行 `lazyclash upgrade`，核对版本后确认 |
-| 离线安装 | [下载并校验新版发行包](../start/#离线安装)，用原账号运行包内的 `./install.sh` |
+| 已支持 `.gz` 的用户版 `~/.local/bin/lazyclash` | 运行 `lazyclash upgrade`，核对版本后确认 |
+| 离线安装 | [校验并解压新版](../start/#离线安装)，用原账号重新执行 `install`，安装到原路径 |
 | npm | `npm install -g lazyclash@latest` |
 | Homebrew | `brew upgrade --cask nelvko/tap/lazyclash` |
 | 源码构建 | 更新本地代码后重新运行 `make build` |
-| 系统安装到 `/usr/local/bin` | 请管理员按原方式更新，避免在用户目录另装一份 |
+| 系统安装到 `/usr/local/bin` | 由管理员重新运行官网脚本或执行离线安装。支持 `.gz` 后也可运行 `sudo /usr/local/bin/lazyclash upgrade` |
 
-更新后重新打开终端，运行 `lazyclash --version` 核对版本。从 v0.1.0 升级后，还可以运行 `lazyclash upgrade --check` 确认能查询新仓库。
+更新后重新打开终端，运行 `lazyclash --version` 核对版本。运行 `lazyclash upgrade --check` 确认能检查更新。
 
-**使用 GitHub 加速时，客户端只能检查更新。** 这个限制不影响 Mihomo 升级。符合自更新条件的正式版可以在[资源下载方式](../settings/#通用偏好)中改用直连、环境代理或指定代理，再检查更新。也可以仅本次直连，核对版本后按提示确认。
+支持单文件 `.gz` 的新版客户端也可通过可信 HTTPS 镜像升级。镜像可能同时提供程序和校验清单，确认前请核对地址。HTTP 镜像仅支持检查。若只想本次直连，可执行以下命令。
 
 ```sh
 lazyclash upgrade --download-method direct
@@ -72,7 +74,7 @@ lazyclash upgrade --download-method direct
 
 | 安装渠道 | 移除方式 |
 | --- | --- |
-| 在线或离线脚本 | 用 `command -v lazyclash` 核对路径，只移除脚本安装的 `~/.local/bin/lazyclash`。系统安装的 `/usr/local/bin/lazyclash` 由管理员处理 |
+| 在线或手动安装 | 用 `command -v lazyclash` 核对路径，只移除自己安装的 `~/.local/bin/lazyclash`。系统安装的 `/usr/local/bin/lazyclash` 由管理员处理 |
 | npm | `npm uninstall -g lazyclash` |
 | Homebrew | `brew uninstall --cask nelvko/tap/lazyclash` |
 | 源码构建 | 移除构建生成的 `./bin/lazyclash` |

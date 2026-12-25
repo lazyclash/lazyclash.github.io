@@ -1,5 +1,5 @@
 #!/bin/sh
-# Download one Linux release. The verified archive owns the actual installation.
+# Download, verify and atomically install a Linux release.
 set -eu
 
 message() {
@@ -15,17 +15,17 @@ fail() {
     exit 1
 }
 
-# Both standalone installers carry this check. Never run a discovered command.
+# Check for other channels without running any command found on PATH.
 check_install() (
-    channel=$1
-    target=$2
-    search=$3
-    if [ "$channel" = script ] && [ -L "$target" ]; then
+    if [ -L "$target" ]; then
         fail "Refusing to replace a symbolic link: $target" "不会覆盖已有的符号链接：$target"
     fi
+    if [ -e "$target" ] && [ ! -f "$target" ]; then
+        fail "Expected a regular file: $target" "安装目标必须是普通文件：$target"
+    fi
     [ "${LAZYCLASH_ALLOW_MULTIPLE:-}" != 1 ] || exit 0
-    search="${target%/*}:$search:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin"
-    if [ "$uid" != 0 ] || [ "$channel" != script ]; then
+    search="$PATH:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin"
+    if [ "$uid" != 0 ]; then
         [ -z "${HOME:-}" ] || search="$search:$HOME/.local/bin"
         [ -z "${HOMEBREW_PREFIX:-}" ] || search="$search:$HOMEBREW_PREFIX/bin"
         [ -z "${npm_config_prefix:-}" ] || search="$search:$npm_config_prefix/bin"
@@ -37,7 +37,7 @@ check_install() (
         case "$dir" in /*) ;; *) continue ;; esac
         entry=${dir%/}/lazyclash
         [ -f "$entry" ] && [ -x "$entry" ] || continue
-        [ "$channel" = script ] && [ "$entry" -ef "$target" ] && continue
+        [ "$entry" -ef "$target" ] && continue
         resolved=$entry
         if [ -L "$entry" ]; then
             resolved=$(command -p readlink -f -- "$entry" 2>/dev/null || printf '%s' "$entry")
@@ -45,22 +45,49 @@ check_install() (
         case "$resolved" in
             */node_modules/lazyclash/*|*/node_modules/@nelvko/lazyclash-linux-*/*) via=npm ;;
             */Caskroom/lazyclash/*|*/Cellar/lazyclash/*) via=Homebrew ;;
-            "${HOME:-}/.local/bin/lazyclash"|/usr/local/bin/lazyclash) via=$(message 'script' '脚本安装') ;;
+            "${HOME:-}/.local/bin/lazyclash"|/usr/local/bin/lazyclash) via=$(message 'standard path' '标准路径') ;;
             *) via=$(message 'other location' '其他位置') ;;
         esac
-        [ "$via" = "$channel" ] && [ "$entry" -ef "$target" ] && continue
         display=$(printf '%s' "$entry" | LC_ALL=C command -p tr -d '[:cntrl:]')
         message "Found lazyclash ($via): $display" "检测到已有 lazyclash（${via}）：$display" >&2
         message 'Use the existing installation or uninstall it first to switch channels.' \
             '请直接使用现有版本。如需更换安装方式，请先用原渠道卸载。' >&2
         # Do not strand an existing installation by blocking its updates.
-        if [ -f "$target" ] && [ -x "$target" ] && ! [ "$entry" -ef "$target" ]; then
+        if [ -x "$target" ]; then
             exit 0
         fi
         exit 1
     done
     exit 0
 )
+
+# Validate each parent before creating anything beneath it. Never take over
+# a writable prefix, follow a link, or change permissions on existing paths.
+protected() {
+    path=$1
+    [ ! -L "$path" ] && [ "$(stat -c %u -- "$path")" = 0 ] ||
+        fail "Expected a root-owned, non-symlink path: $path" "路径必须归 root 所有且不能是符号链接：$path"
+    mode=$(stat -c %a -- "$path")
+    [ $((0$mode & 022)) -eq 0 ] || fail "Group or others can write to $path" "同组或其他用户可写入 $path"
+}
+
+prepare_destination() {
+    if [ "$uid" != 0 ]; then
+        mkdir -p -- "$dest_dir"
+        return
+    fi
+    umask 022
+    protected /
+    protected /usr
+    for dir in /usr/local "$dest_dir"; do
+        if [ ! -e "$dir" ] && [ ! -L "$dir" ]; then
+            mkdir -m 0755 -- "$dir"
+        fi
+        [ -d "$dir" ] || fail "Expected a directory: $dir" "应为目录：$dir"
+        protected "$dir"
+    done
+    if [ -e "$target" ] || [ -L "$target" ]; then protected "$target"; fi
+}
 
 valid_mirror() {
     # Only HTTPS prefixes, without credentials, query strings or fragments.
@@ -78,8 +105,12 @@ source_option() {
 }
 
 mirror_options() {
-    source_option 2 gh-proxy.org
-    source_option 3 ghproxy.net
+    source_option 2 "${1:-}gh-proxy.org"
+    source_option 3 "${1:-}ghproxy.net"
+}
+
+source_prompt() {
+    printf '%s' "$(message "Choice${accent}:${reset} " "请选择${accent}：${reset}")"
 }
 
 builtin_mirror() {
@@ -93,13 +124,13 @@ choose_source() {
     # stdin carries the script in curl | sh. Never take a choice from it.
     while :; do
         message 'Download failed. Choose a source for this installation:' '下载失败，请选择本次安装的下载源。'
-        source_option 1 "$(message 'Retry GitHub directly' '重试直连 GitHub')"
-        mirror_options
+        source_option 1 "$(message 'Retry GitHub directly (default)' '重试直连 GitHub（默认）')"
+        mirror_options "$(message 'Use mirror' '加速下载') · "
         source_option 4 "$(message 'Custom HTTPS mirror' '自定义 HTTPS 加速站')"
         source_option 5 "$(message 'Cancel' '取消安装')"
         message 'Only choose a trusted mirror. It may supply both the archive and its checksum.' \
             '请只选择可信的加速站。发行包和校验值可能来自同一站点。'
-        printf '%s %s[1] >%s ' "$(message 'Choice' '请选择')" "$accent" "$reset"
+        source_prompt
         IFS= read -r choice || fail 'Installation cancelled.' '已取消安装。'
         case "$choice" in
             1|'') mirror='' ;;
@@ -142,11 +173,12 @@ archive_size() {
 
 progress() {
     line=$(LC_ALL=C awk -v received="$1" -v speed="$2" -v elapsed="$3" -v total="${4:-0}" -v cols="$cols" \
-        -v recent="${5:-}" -v lang="$lang" -v speed_color="$accent" -v eta_color="$warning" \
+        -v version="$version" -v site="${source:+$host}" -v stacked="$stacked" -v recent="${5:-}" -v lang="$lang" \
+        -v speed_color="$accent" -v eta_color="$warning" \
         -v green="$green" -v gray="$gray" -v reset="$reset" -v blocks="$blocks" '
-        function size(n) {
-            if (n >= 1048576) return sprintf("%.1f MiB", n / 1048576)
-            if (n >= 1024) return sprintf("%.1f KiB", n / 1024)
+        function size(n, is_rate) {
+            if (n >= 1048576) return sprintf("%.1f %s", n / 1048576, is_rate ? "MB" : "MiB")
+            if (n >= 1024) return sprintf("%.1f %s", n / 1024, is_rate ? "KB" : "KiB")
             return sprintf("%d B", n)
         }
         function remaining(    n, samples, i, bytes, seconds) {
@@ -174,37 +206,82 @@ progress() {
             }
             return "[" (left ? green left : "") (right ? gray right : "") reset "]"
         }
+        function heading(name, host, limit) {
+            if (length(name) > limit) name = version
+            if (length(name) > limit) return ""
+            limit -= length(name " · ")
+            if (host == "" || limit < 4) return name
+            # Keep the domain visible even if a custom host and port do not fit.
+            if (length(host) > limit) sub(/:[0-9]+$/, "", host)
+            if (length(host) > limit) {
+                # Allow two cells for the ellipsis in wide-character terminals.
+                host = substr(host, length(host) - limit + 3)
+                sub(/^[.]+/, "", host)
+                host = "…" host
+            }
+            return name " · " host
+        }
         BEGIN {
             done = (elapsed == "")
-            amount = size(received)
+            starting = (elapsed == "0")
+            if (stacked == "yes") {
+                # Only the meter changes between requests to the same source.
+                if (starting) print heading("lazyclash " version, site, cols - 1)
+                prefix = "  "
+            } else {
+                # Leave room for a space, [...] and the last column.
+                prefix = heading("lazyclash " version, site, cols - 7)
+            }
             bar = "[...]"
-            width = 0
             if (done || total > 0) {
                 percent = done ? 100 : int(100 * received / total)
                 if (!done && percent >= 100) percent = 99
                 bar = sprintf("%3d%%", percent)
-                # Keep the meter stable as the speed and time change (60–80 columns).
-                if (cols >= 60) width = 6 + int((cols - 60) * 14 / 20)
             }
-            indent = cols < 40 ? "" : "  "
-            rate = size(speed) "/s"
-            stats = !done && cols >= 40 ? "  " elapsed "s" : ""
-            # Budget terminal cells before adding ANSI codes or multibyte text.
-            room = cols - 1 - length(indent bar "  " amount "  " rate stats) - (width ? width + 3 : 0)
-            stats = "  " speed_color rate reset stats
-            if (!done) {
+            # Size the meter independently of the changing byte and speed values.
+            # Budget cells before adding colors and multibyte blocks.
+            room = cols - 1 - length(prefix bar)
+            reserve = length("  999.9 KiB  999.9 KB/s")
+            gap = room >= reserve + 2 ? "  " : " "
+            if (stacked == "yes") {
+                reserve += length("  20s  ETA 00:00") + 1
+            } else if (prefix != "") {
+                prefix = prefix gap
+                room -= length(gap)
+            }
+            width = room - reserve - 3
+            if (stacked == "yes" && width < 6) width = 6
+            if (width > 20) width = 20
+            if (width >= 6 && (done || total > 0)) {
+                bar = meter(width, percent) " " bar
+                room -= width + 3
+            }
+            amount = gap size(received)
+            if ((starting && !received) || length(amount) > room) amount = ""
+            room -= length(amount)
+            rate = size(speed, 1) "/s"
+            if (!starting && amount != "" && room >= length(gap rate)) {
+                stats = gap speed_color rate reset
+                room -= length(gap rate)
+            }
+            if (!done && stats != "") {
                 eta = remaining()
                 needed = (lang == "zh-Hans" ? 7 : 6) + length(eta)
                 if (room >= needed) {
                     if (eta != "--:--") eta = eta_color eta reset
-                    stats = stats (lang == "zh-Hans" ? "  剩余 " : "  ETA ") eta
+                    estimate = (lang == "zh-Hans" ? "  剩余 " : "  ETA ") eta
                     room -= needed
                 }
-                if (total > 0 && cols >= 52 && room >= 3 + length(size(total)))
+                if (room >= length("  " elapsed "s")) {
+                    stats = stats "  " elapsed "s"
+                    room -= length("  " elapsed "s")
+                }
+                # Keep the total from appearing and disappearing as the rate
+                # changes on a standard 80-column terminal.
+                if (total > 0 && cols >= 90 && room >= 3 + length(size(total)))
                     amount = amount " / " size(total)
             }
-            if (width) bar = meter(width, percent) " " bar
-            printf "%s%s  %s%s", indent, bar, amount, stats
+            printf "%s%s%s%s%s", prefix, bar, amount, stats, estimate
         }
     ')
     if [ "$prompt_open" = yes ] && [ -s "$work/switch" ]; then close_prompt; fi
@@ -216,7 +293,8 @@ progress() {
     elif [ "$ansi" = yes ]; then
         printf '\r%s\033[K' "$line" >&2
     else
-        printf '\r%-*s' "$((cols - 1))" "$line" >&2
+        clear_line
+        printf '%s' "$line" >&2
     fi
 }
 
@@ -224,12 +302,11 @@ mirror_menu() {
     # Keep each line below 40 columns so the meter stays a known distance away.
     printf '\n'
     if [ "$rows" -ge 9 ]; then printf '\n'; fi
-    average=$(LC_ALL=C awk -v delta="$delta" -v seconds="$window" 'BEGIN { printf "%.1f KiB/s", delta / seconds / 1024 }')
-    message "${warning}GitHub is slow${reset} (${window}s avg. $average)" \
-        "${warning}GitHub 直连较慢${reset}，${window} 秒均速 ${average}"
-    source_option 1 "$(message 'Keep downloading (default)' '继续直连（默认）')"
+    message "${warning}GitHub is slow. You can use a mirror.${reset}" \
+        "${warning}GitHub 直连较慢，可切换加速站${reset}"
+    source_option 1 "$(message 'Continue directly (default)' '继续直连（默认）')"
     mirror_options
-    printf '%s %s[1] >%s ' "$(message 'Choose a trusted source' '选择可信源并回车')" "$accent" "$reset"
+    source_prompt
 }
 
 offer_mirror() {
@@ -260,7 +337,9 @@ close_prompt() {
 read_source() {
     IFS= read -r choice || choice=''
     case "$choice" in
-        2|3) printf '%s\n' "$choice" > "$work/switch" && kill "$transfer" 2>/dev/null ;;
+        2|3)
+            printf '%s\n' "$choice" > "$work/switch" &&
+                kill "$transfer" 2>/dev/null ;;
         *) printf '1\n' > "$work/switch" ;;
     esac
 }
@@ -282,9 +361,17 @@ watch_download() {
     window_bytes=$offset
     total=0
     reader=''
+    timer=''
     window=8
     slow_limit=$((128 * 1024))
-    while sleep 1 >/dev/null 2>&1; do
+    # Let an in-flight formatter finish writing before closing its pipe.
+    # Wait for sleep separately so stopping between frames is immediate.
+    trap 'stop_child "$timer"; stop_child "$reader"; close_prompt; exit 0' TERM
+    while :; do
+        sleep 1 >/dev/null 2>&1 &
+        timer=$!
+        wait "$timer" || break
+        timer=''
         elapsed=$((elapsed + 1))
         bytes=$(wc -c < "$file")
         if [ "$previous" -eq "$offset" ]; then
@@ -308,7 +395,6 @@ watch_download() {
         [ "$delta" -gt 0 ] && [ "$delta" -lt $((window * slow_limit)) ] || continue
         [ "$total" -eq 0 ] || [ $((bytes * 10)) -lt $((total * 9)) ] || continue
         ( : </dev/tty ) 2>/dev/null || continue
-        trap 'stop_child "$reader"; close_prompt; exit 0' TERM
         offer_mirror >&2
         read_source </dev/tty &
         reader=$!
@@ -329,7 +415,7 @@ restore_progress() {
 cleanup() {
     stop_child "$transfer"
     stop_child "$monitor"
-    if [ -n "$monitor" ]; then printf '\n' >&2; fi
+    if [ "$terminal" = yes ] && [ -n "$transfer$monitor" ]; then printf '\n' >&2; fi
     if [ -n "$partial" ]; then restore_progress "$partial" || :; fi
     if [ -n "$partial" ] && [ ! -s "$partial" ]; then
         rm -f -- "$partial" || :
@@ -377,9 +463,10 @@ older_archive() {
             if (name !~ /^lazyclash_v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)_linux_/) exit 1
             split(name, fields, "_")
             split(fields[4], suffix, /\./)
-            hash = suffix[4]
+            ext = suffix[2] == "tar" ? ".tar.gz." : ".gz."
+            hash = suffix[suffix[2] == "tar" ? 4 : 3]
             if (length(hash) != 64 || hash !~ /^[0-9a-f]+$/ ||
-                name != "lazyclash_" fields[2] "_linux_" arch ".tar.gz." hash ".part") exit 1
+                name != "lazyclash_" fields[2] "_linux_" arch ext hash ".part") exit 1
             split(substr(fields[2], 2), old, /\./)
             split(current, target, /\./)
             for (i = 1; i <= 3; i++) {
@@ -395,7 +482,7 @@ prune_old_downloads() {
     # The directory lock is held through installation. A temporary download
     # never owns that lock and must not touch another process's cache.
     [ -n "$cache" ] || return 0
-    for path in "$cache"/lazyclash_v*_linux_"$arch".tar.gz.*.part; do
+    for path in "$cache"/lazyclash_v*_linux_"$arch".*.part; do
         private_archive "$path" || continue
         older_archive "${path##*/}" || continue
         rm -f -- "$path" || :
@@ -416,13 +503,66 @@ get_archive() {
     saved=''
     if [ -s "$file" ]; then saved=$(sha256sum < "$file"); fi
     if [ "${saved%% *}" = "$checksum" ]; then
-        message 'Found a complete cached archive.' '已找到下载完整的发行包。' >&2
+        if [ "$terminal" = yes ]; then
+            label=$(message "Using cached lazyclash $version" "使用已缓存的 lazyclash $version")
+            if [ "${#label}" -lt "$cols" ]; then printf '%s' "$label" >&2; fi
+        else
+            message 'Found a complete cached archive.' '已找到下载完整的发行包。' >&2
+        fi
     else
         download "$url/$archive" "$file" archive
     fi
     if [ -n "$partial" ]; then
         mv -fT -- "$partial" "$work/archive"
         partial=''
+    fi
+}
+
+# Only the current row belongs to the installer. Keep metadata requests visible
+# while waiting, and leave them in the transcript if the request fails.
+metadata_status() (
+    if [ "$terminal" = yes ] && [ -z "$source" ]; then host=''; fi
+    label=$(message "$1${host:+ ($host)}..." "$2${host:+（${host}）}…")
+    if [ "$terminal" = no ]; then
+        printf '%s\n' "$label"
+        exit 0
+    fi
+    # Byte length is a conservative bound on terminal width, even for CJK.
+    LC_ALL=C
+    if [ "${#label}" -ge "$cols" ]; then label=$(message "$3" "$4"); fi
+    if [ "${#label}" -lt "$cols" ]; then printf '%s' "$label"; fi
+)
+
+clear_line() {
+    if [ "$ansi" = yes ]; then
+        printf '\r\033[K' >&2
+    else
+        printf '\r%*s\r' "$((cols - 1))" '' >&2
+    fi
+}
+
+clear_progress() {
+    clear_line
+    # Only move up if the title is still directly above the meter.
+    if [ "$stacked" = yes ] && [ "$(stty size <&2 2>/dev/null || :)" = "$dimensions" ]; then
+        printf '\033[1A\033[K' >&2
+    fi
+    stacked=no
+}
+
+archive_status() {
+    if [ "$terminal" = yes ]; then
+        # Reserve space for the slow-download menu and the echoed answer.
+        stacked=no
+        if [ "$ansi" = yes ] && [ "$cols" -ge 40 ] && [ "$rows" -ge 9 ]; then
+            stacked=yes
+        fi
+        progress "$offset" 0 0 "$expected"
+        return
+    fi
+    message "Downloading $archive ($host)..." "正在下载 ${archive}（${host}）…"
+    if [ "$offset" -gt 0 ]; then
+        message "Resuming at byte $offset..." "已下载 $offset 字节，正在续传…"
     fi
 }
 
@@ -442,7 +582,6 @@ fetch() {
     resume=''
     if [ "$offset" -gt 0 ]; then
         resume=$offset
-        message "Resuming at byte $offset..." "已下载 $offset 字节，正在续传…" >&2
     else
         : > "$2"
     fi
@@ -468,6 +607,9 @@ fetch() {
         stop_child "$monitor"
         monitor=''
     fi
+    if [ "$terminal" = yes ] && [ "$3" != archive ]; then
+        if [ "$error" = 0 ]; then clear_line; else printf '\n' >&2; fi
+    fi
     # Older curl releases cannot enforce --max-filesize without Content-Length.
     size=$(wc -c < "$2")
     if [ "$error" = 63 ] || [ "$size" -gt "$limit" ]; then
@@ -487,8 +629,12 @@ fetch() {
     if [ "$terminal" = yes ] && [ "$3" = archive ]; then
         if [ "$error" = 0 ]; then
             progress "$size" "${result#* }" ""
+            if [ -s "$work/curl.err" ]; then clear_progress; fi
+        elif [ "$error" -gt 128 ] && [ -s "$work/switch" ]; then
+            clear_progress
+        else
+            printf '\n' >&2
         fi
-        printf '\n' >&2
     fi
     if [ "$restart" = no ]; then cat "$work/curl.err" >&2; fi
     return "$error"
@@ -518,15 +664,11 @@ download() {
         host=${host%%/*}
         host=${host:-GitHub}
         case "$3" in
-            version) message "Checking the latest version ($host)..." "正在查询最新版本（${host}）…" ;;
-            checksum) message "Downloading SHA256 checksums ($host)..." "正在下载 SHA256 校验清单（${host}）…" ;;
-            archive)
-                if [ "$terminal" = yes ]; then
-                    message "Downloading lazyclash $version (Linux $arch) from $host" \
-                        "正在从 $host 下载 lazyclash ${version}（Linux ${arch}）"
-                else
-                    message "Downloading $archive ($host)..." "正在下载 ${archive}（${host}）…"
-                fi ;;
+            version) metadata_status 'Checking the latest version' '正在查询最新版本' \
+                'Checking version...' '查询最新版本…' ;;
+            checksum) metadata_status 'Downloading SHA256 checksums' '正在下载 SHA256 校验清单' \
+                'Fetching SHA256...' '获取校验值…' ;;
+            archive) archive_status ;;
         esac >&2
 
         if fetch "$1" "$2" "$3"; then
@@ -549,9 +691,12 @@ download() {
             offset=$((size + 0))
         fi
         if [ "$error" -gt 128 ] && [ -s "$work/switch" ]; then
-            choice=$(cat "$work/switch")
+            read -r choice < "$work/switch"
             case "$choice" in
-                2|3) builtin_mirror "$choice"; source=$mirror; continue ;;
+                2|3)
+                    builtin_mirror "$choice"
+                    source=$mirror
+                    continue ;;
             esac
         fi
         if [ "$error" = 28 ]; then
@@ -574,6 +719,88 @@ download() {
         fi
         source=$mirror
     done
+}
+
+install_archive() (
+    # Redirect only inside the subshell. The caller must retain the real
+    # terminal descriptors even if validation exits early.
+    if [ "$terminal" = yes ]; then
+        exec >"$work/install.out" 2>"$work/install.err"
+    else
+        message 'Verifying SHA256...' '正在校验 SHA256…' >&2
+    fi
+    digest=$(sha256sum < "$work/archive")
+    [ "${digest%% *}" = "$checksum" ] || fail "SHA256 verification failed for $archive" "$archive 的 SHA256 校验失败。"
+
+    if [ "$terminal" = no ]; then
+        message "Installing lazyclash $version..." "正在安装 lazyclash ${version}…" >&2
+    fi
+
+    # Always choose the output path ourselves. Older releases also contained
+    # an installation script, which must never be extracted or executed.
+    case "$archive" in
+        *.tar.gz) tar -xOzf "$work/archive" --no-recursion lazyclash > "$work/lazyclash" ;;
+        *.gz) gzip -dc < "$work/archive" > "$work/lazyclash" ;;
+    esac
+    [ -s "$work/lazyclash" ] || fail 'Missing or empty lazyclash binary.' '发行包中的 lazyclash 缺失或为空。'
+
+    prepare_destination
+    check_install
+    stage=$(mktemp "$dest_dir/.lazyclash.XXXXXXXX")
+    trap 'rm -f -- "$stage"' EXIT
+    trap 'exit 1' HUP INT TERM
+    install -m 0755 -- "$work/lazyclash" "$stage"
+    if [ "$uid" = 0 ]; then chown 0:0 "$stage"; fi
+    # Check the exact copy we will publish, without passing on the script
+    # stream or the cache lock. Keep any working client until both checks pass.
+    installed_version=$("$stage" --version </dev/null 9<&-)
+    [ "$installed_version" = "$version" ] || fail 'The binary does not match the requested version.' '程序版本与请求的版本不符。'
+    "$stage" --help </dev/null 9<&- >/dev/null
+    mv -fT -- "$stage" "$target"
+    trap - EXIT
+
+    # The client owns the instance preferences. Use the final source, even
+    # after a switch during a slow download.
+    if ! LAZYCLASH_INSTALL_MIRROR=$mirror "$target" __install-mirror </dev/null 9<&-; then
+        message 'Could not remember the download source. Choose it when installing Mihomo.' \
+            '未能记录下载来源，请在安装 Mihomo 时选择下载方式。' >&2
+    fi
+    message "Installed $target" "已安装到 $target"
+    if [ "$uid" != 0 ]; then show_user_hints; fi
+)
+
+show_user_hints() {
+    # The installer cannot change its parent shell. Keep PATH edits opt-in and
+    # preserve command precedence if another copy is already installed.
+    found=$(command -v lazyclash || :)
+    case "$found" in
+        "$target")
+            if [ "$terminal" = no ]; then
+                message 'Run lazyclash to get started.' '运行 lazyclash 即可开始使用。'
+            fi ;;
+        '')
+            message 'Run ~/.local/bin/lazyclash to get started.' '运行 ~/.local/bin/lazyclash 即可开始使用。'
+            message 'To add ~/.local/bin to PATH, use the command for your shell:' '如需将 ~/.local/bin 加入 PATH，请执行对应 Shell 的命令。'
+            echo '  Bash/Zsh: export PATH="$PATH:$HOME/.local/bin"'
+            echo '  Fish:     fish_add_path --path --append "$HOME/.local/bin"'
+            ;;
+        *) message 'Another lazyclash is first on PATH. Run ~/.local/bin/lazyclash to use this installation.' 'PATH 中另一个 lazyclash 的优先级更高。请运行 ~/.local/bin/lazyclash 使用本次安装的版本。' ;;
+    esac
+    if [ "$terminal" = no ]; then
+        message 'No interactive shell detected. The terminal proxy switch can set up the hook on first use.' '未检测到交互式 Shell。首次开启终端代理时可配置 Shell 集成。'
+    fi
+}
+
+# Nothing after the download needs user input. Keep the meter visible while
+# verifying and installing, then replay diagnostics and stdout separately.
+show_install_result() {
+    if [ "$1" = 0 ]; then clear_progress; else printf '\n' >&2; fi
+    if [ -s "$work/install.err" ]; then
+        cat "$work/install.err" >&2
+    elif [ "$1" != 0 ] && [ ! -s "$work/install.out" ]; then
+        message 'Installation failed.' '安装失败。' >&2
+    fi
+    if [ -s "$work/install.out" ]; then cat "$work/install.out"; fi
 }
 
 main() {
@@ -619,6 +846,7 @@ main() {
     accent=''
     reset=''
     prompt_open=no
+    stacked=no
     cols=80
     rows=24
     if [ -t 2 ] && [ "$interactive" = yes ]; then
@@ -632,7 +860,7 @@ main() {
             ''|*[!0-9]*|0) ;;
             *) cols=${dimensions##* } ;;
         esac
-        if [ "$cols" -gt 80 ]; then cols=80; fi
+        if [ "$cols" -gt 120 ]; then cols=120; fi
         case "${TERM:-dumb}" in
             dumb) ;;
             *) ansi=yes ;;
@@ -652,10 +880,8 @@ main() {
     [ "$#" -le 1 ] || fail "Usage: $usage" "用法：$usage"
     [ "$(uname -s)" = Linux ] || fail 'Only Linux is supported.' '仅支持 Linux。'
     if [ "$uid" = 0 ]; then
-        [ -d "$HOME" ] && [ ! -L "$HOME" ] && [ "$(stat -c %u "$HOME")" = 0 ] ||
-            fail 'System installation needs a protected /root directory.' '系统安装需要受保护的 /root 目录。'
-        mode=$(stat -c %a "$HOME")
-        [ $((0$mode & 022)) -eq 0 ] || fail '/root must not be writable by group or others.' '/root 不允许同组或其他用户写入。'
+        [ -d "$HOME" ] || fail 'System installation needs a protected /root directory.' '系统安装需要受保护的 /root 目录。'
+        protected "$HOME"
     fi
     case "$(uname -m)" in
         x86_64|amd64) arch=amd64 ;;
@@ -666,22 +892,20 @@ main() {
         /*) ;;
         *) fail 'HOME must be an absolute path.' 'HOME 必须是绝对路径。' ;;
     esac
-    for tool in curl mktemp grep sha256sum awk tar install wc sleep head mv; do
+    for tool in curl mktemp grep sha256sum awk gzip install wc sleep head mv; do
         command -v "$tool" >/dev/null || fail "Missing command: $tool" "缺少命令 $tool"
     done
 
     if [ "$uid" = 0 ]; then
-        target=/usr/local/bin/lazyclash
+        dest_dir=/usr/local/bin
     else
-        target=$HOME/.local/bin/lazyclash
+        dest_dir=$HOME/.local/bin
     fi
-    # An existing regular executable is an update. Let the archive report
-    # shadowed commands once, immediately before replacing the file.
-    if [ -L "$target" ] || [ ! -x "$target" ]; then
-        check_install script "$target" "$PATH"
-    fi
+    target=$dest_dir/lazyclash
+    # Reject conflicting first installs before downloading. Check again
+    # before replacement, so updates warn about shadowed commands only once.
+    if [ -L "$target" ] || [ ! -x "$target" ]; then check_install; fi
 
-    # The package installer runs the binary to check it. /tmp may be noexec.
     umask 077
     work=$(mktemp -d "$HOME/.lazyclash-install.XXXXXXXX")
     trap cleanup EXIT
@@ -701,29 +925,32 @@ main() {
 
     # Pin both downloads to the same tag even if Latest changes mid-install.
     url="$releases/download/$version"
-    archive="lazyclash_${version}_linux_${arch}.tar.gz"
+    stem="lazyclash_${version}_linux_${arch}"
     download "$url/lazyclash_${version}_SHA256SUMS" "$work/checksums" checksum
-    checksum=$(LC_ALL=C awk -v file="$archive" '
-        $2 == file { count++; if (NF == 2 && length($1) == 64 && $1 ~ /^[0-9a-f]+$/) hash = $1 }
-        END { if (count != 1 || length(hash) != 64) exit 1; print hash }
-    ' "$work/checksums") || fail "Missing or invalid SHA256 checksum for $archive" "$archive 的 SHA256 校验值缺失或无效。"
+    # A tag has one exact filename per architecture. Never guess a fallback
+    # after an invalid checksum or a failed download.
+    entry=$(LC_ALL=C awk -v stem="$stem" '
+        $2 == stem ".gz" || $2 == stem ".tar.gz" {
+            count++
+            if (NF == 2 && length($1) == 64 && $1 ~ /^[0-9a-f]+$/) { hash = $1; file = $2 }
+        }
+        END { if (count != 1 || !length(hash)) exit 1; print hash, file }
+    ' "$work/checksums") || fail "Missing or invalid SHA256 checksum for $stem" "$stem 的 SHA256 校验值缺失或无效。"
+    checksum=${entry%% *}
+    archive=${entry#* }
+    case "$archive" in
+        *.tar.gz) command -v tar >/dev/null || fail 'Missing command: tar' '缺少命令 tar' ;;
+    esac
     get_archive
-    message 'Verifying SHA256...' '正在校验 SHA256…' >&2
-    digest=$(sha256sum < "$work/archive")
-    [ "${digest%% *}" = "$checksum" ] || fail "SHA256 verification failed for $archive" "$archive 的 SHA256 校验失败。"
-
-    # Only materialize the two expected files under our own private paths.
-    message "Installing lazyclash $version..." "正在安装 lazyclash ${version}…" >&2
-    tar -xOzf "$work/archive" lazyclash > "$work/lazyclash"
-    tar -xOzf "$work/archive" install.sh > "$work/install.sh"
-    if [ ! -s "$work/install.sh" ] || [ ! -s "$work/lazyclash" ]; then
-        fail 'Incomplete archive.' '发行包不完整。'
+    if [ "$terminal" = yes ]; then
+        # Run as a plain command so errexit still guards every installation step.
+        trap 'show_install_result "$?"; cleanup' EXIT
+        install_archive
+        trap cleanup EXIT
+        show_install_result 0
+    else
+        install_archive
     fi
-    chmod 755 "$work/lazyclash"
-    installed_version=$("$work/lazyclash" --version </dev/null 9<&-)
-    [ "$installed_version" = "$version" ] || fail 'The binary does not match the requested version.' '程序版本与请求的版本不符。'
-    # Use the final choice, including a switch during a slow download.
-    LAZYCLASH_INSTALL_LANG=$lang LAZYCLASH_INSTALL_MIRROR=$mirror sh "$work/install.sh" </dev/null 9<&-
     prune_old_downloads
 }
 

@@ -20,7 +20,7 @@ General settings control lazyclash itself. You can choose the language, start pa
 
 **Advanced Settings** contains the default User-Agent and timeout for remote profile downloads. It also contains the URL and timeout used by manual proxy latency tests. A profile-specific User-Agent takes priority over the default. These values do not change Mihomo's health-check configuration.
 
-**Settings → General → Resource Downloads** controls Mihomo installation and upgrades, default GEO file setup and client update checks.
+**Settings → General → Resource Downloads** controls Mihomo installation and upgrades, default GEO file setup and client updates.
 
 | Method | When to use it |
 | --- | --- |
@@ -80,7 +80,7 @@ The first Mihomo install uses your saved download method. If you have no saved p
 
 `lazyclash core install` installs Mihomo without changing the current service state. `lazyclash core upgrade` checks a reviewed release and asks before restarting an active service. The Settings page shows installed and running versions separately.
 
-Choose **Check for updates** in **About** to check the lazyclash version. GitHub acceleration supports client update checks only. To replace the client, follow the instructions for your [installation channel](../updates/#update-the-client-by-channel). Both client and core updates preserve profiles and general preferences.
+Choose **Check for updates** in **About** to check the lazyclash version. On v0.2.0 or earlier, [update through your original channel](../updates/#update-the-client-by-channel) once. Clients with `.gz` support can upgrade through trusted HTTPS mirrors. HTTP mirrors only support checks. Both client and core updates preserve profiles and general preferences.
 
 ## User and system instances
 

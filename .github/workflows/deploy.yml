@@ -13,7 +13,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: npm run test:installer
+      - run: ./scripts/verify-install-linux.sh
+
   build:
+    needs: installer
     runs-on: ubuntu-latest
     permissions:
       contents: read

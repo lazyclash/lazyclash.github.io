@@ -95,7 +95,7 @@ curl -sS -o /dev/null -w '%{remote_ip}:%{remote_port}\n' https://example.com
 
 安装时如果提示已有 lazyclash，请用 `command -v lazyclash` 查看当前路径。升级时沿用[原安装渠道](../updates/#按安装渠道更新客户端)。切换渠道时先[移除旧客户端](../updates/#卸载客户端)，可以保留 Mihomo 和订阅。
 
-在线和离线安装脚本使用相同的默认目录。
+在线脚本按执行身份选择安装目录。下面的离线安装命令也使用这两个目录。
 
 | 执行身份 | 安装位置 | 使用方式 |
 | --- | --- | --- |
@@ -114,25 +114,37 @@ Fish 用户可以运行：
 fish_add_path --path --append "$HOME/.local/bin"
 ```
 
-脚本使用 POSIX `sh`，Linux 主机需要 `curl`、`tar`、`sha256sum` 和常用命令行工具。以 root 安装前，请先核对脚本和发行包来源。
+脚本使用 POSIX `sh`，Linux 主机需要 `curl`、`gzip`、`sha256sum` 和 `install` 等常用工具。安装 v0.2.0 等旧版时还需要 `tar`。以 root 安装前，请先核对脚本和发行包来源。
 
 ### 升级客户端
 
-运行 `lazyclash --version` 查看当前版本。**v0.1.0** 可能因仓库迁移无法检查更新，请[按原安装渠道升级](../updates/#按安装渠道更新客户端)。从 v0.2.0 起，在「关于」中按 `U` 或运行 `lazyclash upgrade --check` 检查更新。
+运行 `lazyclash --version` 查看当前版本。若当前版本为 **v0.2.0 或更早版本**，升级到单文件 `.gz` 版本时请[通过原安装渠道更新一次](../updates/#按安装渠道更新客户端)。之后可在「关于」中按 `U` 或运行 `lazyclash upgrade --check` 检查更新。
 
 [Mihomo 内核单独更新](../updates/#更新或更换内核)。确认升级正在运行的内核会重启服务，现有连接会中断。
 
 ### 离线安装
 
-从 [GitHub Releases](https://github.com/lazyclash/lazyclash/releases) 下载对应架构的发行包和同版本 SHA256 校验清单，将两份文件传到目标主机。
+从 [GitHub Releases](https://github.com/lazyclash/lazyclash/releases) 下载对应架构的 Linux `.gz` 文件和同版本的 SHA256SUMS。用 `uname -m` 查看架构，`x86_64` 选 `amd64`，`aarch64` 选 `arm64`。
 
-核对发行包校验值，解压到空目录。如果要为所有账号安装，请在受保护的目录中核验和解压，并以 root 运行下方脚本，或改用 `sudo ./install.sh`。
+将这两个文件放到目标主机的空目录中，在该目录里校验并解压。系统安装请在仅管理员可写的目录中，以 root 身份完成全部步骤。
 
 ```sh
-./install.sh
+sha256sum --check --ignore-missing lazyclash_v*_SHA256SUMS &&
+  gzip -dc -- lazyclash_v*_linux_*64.gz > lazyclash
 ```
 
-安装完成后，根据[安装位置](#安装位置与-path)选择启动命令。
+如果下载的是 v0.2.0 等旧版的 `.tar.gz`，将第二行改成 `tar -xzf lazyclash_v*_linux_*.tar.gz lazyclash`。校验和解压都成功后，再选一种方式安装。手动安装不检查冲突，请先用 `command -v lazyclash` 确认路径，避免覆盖符号链接或包管理器维护的版本。
 
-- 仅为当前账号安装时，运行 `~/.local/bin/lazyclash --lang zh-Hans`。
-- 为所有账号安装时，运行 `/usr/local/bin/lazyclash --lang zh-Hans`。
+**当前用户**
+
+```sh
+install -Dm 0755 -- ./lazyclash "$HOME/.local/bin/lazyclash"
+```
+
+**系统安装（root）**
+
+```sh
+install -Dm 0755 -o root -g root -- ./lazyclash /usr/local/bin/lazyclash
+```
+
+运行 `~/.local/bin/lazyclash --version` 或 `/usr/local/bin/lazyclash --version` 核对版本。若找不到命令，见[安装位置与 PATH](#安装位置与-path)。

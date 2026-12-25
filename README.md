@@ -19,11 +19,28 @@ npm run dev
 
 ```sh
 npm run check
+npm run test:installer
 npm run build
 npm test
 ```
 
 构建产物位于 `dist/`。`npm test` 会重新构建站点并启动 Playwright。已安装 Google Chrome 时，可用 `PLAYWRIGHT_CHANNEL=chrome npm test`。
+
+## 安装脚本
+
+本仓库的 [`scripts/install.sh`](scripts/install.sh) 负责下载、校验和安装 lazyclash。构建时，`/install.sh` 和 `/zh/install.sh` 默认使用中文，`/en/install.sh` 默认使用英文。三个入口仅在默认语言上有差异，用户传入的 `--lang` 优先。
+
+`npm run test:installer` 需要 Python 3.9 或更高版本。测试使用本地发行包和伪终端，覆盖换源、断点续传、进度显示、程序自检、冲突检查和 PATH 提示。脚本按校验清单识别单文件 `.gz` 和旧版 `.tar.gz`，只安装 `lazyclash`，不会执行旧包中的脚本。
+
+在专用 Linux 虚拟机中以普通用户运行以下命令，验证 root 和 sudo 安装。需要免密 sudo、挂载命名空间、`dash`、`bash` 和 `/usr/bin/curl`。测试将系统安装目录、实例数据和下载请求隔离在私有挂载中。默认使用本地测试包，也可传入本机架构的可信稳定版归档，旁边须有同版本的 SHA256SUMS。
+
+```sh
+./scripts/verify-install-linux.sh
+./scripts/verify-install-linux.sh /path/to/lazyclash_v0.3.0_linux_arm64.gz
+./scripts/verify-install-linux.sh /path/to/lazyclash_v0.2.0_linux_arm64.tar.gz
+```
+
+发布首个 `.gz` 版本前，先部署官网，再用旧版和新版包验证上述入口。v0.2.0 的内置升级只支持 `.tar.gz`，现有用户需通过原渠道更新一次。
 
 ## 维护指南
 

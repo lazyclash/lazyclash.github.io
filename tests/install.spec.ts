@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 const download = 'curl -fsSL https://lazyclash.pages.dev/install.sh | sh';
 const downloadEn = 'curl -fsSL https://lazyclash.pages.dev/en/install.sh | sh';
@@ -156,6 +157,9 @@ test('构建生成中英文安装入口及旧中文入口，默认提示语言�
   ]) {
     const script = await request.get(path);
     expect(script.ok()).toBe(true);
+    const source = readFileSync('scripts/install.sh', 'utf8');
+    const lang = path === './en/install.sh' ? 'en' : 'zh-Hans';
+    expect(await script.text()).toBe(source.replace(/^main "\$@"$/m, `main --lang ${lang} "$@"`));
     // An invalid option stops at argument parsing, before any network or installation.
     const result = spawnSync('sh', ['-s', '--', '--lang', 'invalid'], {
       input: await script.body(), encoding: 'utf8', env: { LC_ALL: locale, PATH: '/usr/bin:/bin' },
@@ -220,7 +224,22 @@ test('窄屏指南的四个安装标签都能切换且不会折行', async ({ pa
     ))).toBe(true);
   }
   await expect(page.getByRole('heading', { name: '离线安装' })).toBeVisible();
-  await expect(page.getByText('./install.sh', { exact: true })).toBeVisible();
+});
+
+test('中英文指南用 gzip 和 install 离线安装，说明旧版升级方式', async ({ page }) => {
+  for (const base of ['./guide/', './en/guide/']) {
+    await page.goto(base + 'start/');
+    const article = page.locator('main');
+    await expect(article).toContainText('sha256sum --check --ignore-missing');
+    await expect(article).toContainText('gzip -dc -- lazyclash_v*_linux_*64.gz > lazyclash');
+    await expect(article).toContainText('install -Dm 0755 -- ./lazyclash "$HOME/.local/bin/lazyclash"');
+    await expect(article).toContainText('install -Dm 0755 -o root -g root -- ./lazyclash /usr/local/bin/lazyclash');
+    await expect(article).not.toContainText('./install.sh');
+    await page.goto(base + 'updates/');
+    await expect(article).toContainText('v0.2.0');
+    await expect(article).toContainText('.tar.gz');
+    await expect(article).not.toContainText('./install.sh');
+  }
 });
 
 test('安装区独立于湖景，切换安装方式后所有步骤仍在湖景之前', async ({ page }) => {

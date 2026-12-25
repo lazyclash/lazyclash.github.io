@@ -95,7 +95,7 @@ Partial downloads default to `~/.cache/lazyclash/installer/`. If `XDG_CACHE_HOME
 
 If the installer finds another copy of lazyclash, run `command -v lazyclash` to see which one your shell uses. [Update through the original channel](../updates/#update-the-client-by-channel). To switch channels, [remove the old client](../updates/#uninstall-the-client) first. You can keep Mihomo and your profiles.
 
-The online and offline installers use the same default directories.
+The online installer selects a directory based on the account running it. The manual commands below use the same paths.
 
 | Account | Install location | Scope |
 | --- | --- | --- |
@@ -114,25 +114,37 @@ Fish users can run:
 fish_add_path --path --append "$HOME/.local/bin"
 ```
 
-The installer uses POSIX `sh`. Linux needs `curl`, `tar`, `sha256sum` and common command-line tools. Check the script and release source before installing as root.
+The installer uses POSIX `sh`. Linux needs `curl`, `gzip`, `sha256sum`, `install` and other common tools. Older releases such as v0.2.0 also require `tar`. Check the script and release source before installing as root.
 
 ### Update the client
 
-Run `lazyclash --version` to see your current version. The repository move can cause update checks to fail on **v0.1.0**. [Use your original installation channel](../updates/#update-the-client-by-channel) to upgrade. From v0.2.0 onward, press `U` in **About** or run `lazyclash upgrade --check` to check for updates.
+Run `lazyclash --version` to see your current version. If you have **v0.2.0 or earlier**, [use your original channel](../updates/#update-the-client-by-channel) once to move to the single-file `.gz` release. Afterwards, press `U` in **About** or run `lazyclash upgrade --check` to check for updates.
 
 [Update Mihomo separately](../updates/#upgrade-or-replace-the-core). Confirming an upgrade while the core is running restarts the service and interrupts active connections.
 
 ### Offline installation
 
-Download the release archive for your Linux architecture and the matching SHA256 checksums from [GitHub Releases](https://github.com/lazyclash/lazyclash/releases). Transfer both files to the target host.
+Download the Linux `.gz` file for your architecture and its matching SHA256SUMS from [GitHub Releases](https://github.com/lazyclash/lazyclash/releases). Copy just these two files into a new directory on the target machine. Choose `amd64` for `x86_64` or `arm64` for `aarch64`.
 
-Verify the archive checksum and extract the archive into an empty directory. For a system-wide installation, verify and extract the archive in a protected directory, then run the script below as root or use `sudo ./install.sh`.
+Run these commands in that directory. For a system-wide install, use a root-owned directory and run all steps as root.
 
 ```sh
-./install.sh
+sha256sum --check --ignore-missing lazyclash_v*_SHA256SUMS &&
+  gzip -dc -- lazyclash_v*_linux_*64.gz > lazyclash
 ```
 
-After installation, choose the command that matches the [install location](#install-location-and-path).
+For an older `.tar.gz` release such as v0.2.0, replace the `gzip` line with `tar -xzf lazyclash_v*_linux_*.tar.gz lazyclash`. Continue only if verification and extraction succeed. Manual installation skips conflict checks. Check `command -v lazyclash` and avoid overwriting a symlink or a package manager’s copy.
 
-- For a user installation, run `~/.local/bin/lazyclash --lang en`.
-- For a system-wide installation, run `/usr/local/bin/lazyclash --lang en`.
+**For your account**
+
+```sh
+install -Dm 0755 -- ./lazyclash "$HOME/.local/bin/lazyclash"
+```
+
+**System-wide, as root**
+
+```sh
+install -Dm 0755 -o root -g root -- ./lazyclash /usr/local/bin/lazyclash
+```
+
+Run `~/.local/bin/lazyclash --version` or `/usr/local/bin/lazyclash --version` to verify the installed version. See [Install location and PATH](#install-location-and-path) if the shell cannot find the command.
