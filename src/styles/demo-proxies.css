@@ -116,6 +116,8 @@
 .px-member button[data-ms] { color: var(--success); }
 .px-member button[data-ms]:enabled:hover { font-weight: bold; }
 .px-member button.slow { color: var(--focus); }
+.px-member.active button[data-ms]:where(:enabled:not([data-pending])) { color: color-mix(in srgb, var(--success) 75%, var(--title)); }
+.px-member.active button[data-ms]:where(:enabled:not([data-pending])).slow { color: color-mix(in srgb, var(--focus) 75%, var(--title)); }
 .px-member button[data-pending], .px-member button:disabled { color: var(--muted); }
 .px-pane :is([data-px=choose], [data-px=expand]):focus-visible { outline: none; }
 

@@ -137,7 +137,7 @@ const subscriptions = [
   .sub-choice b { font-weight: 500; text-overflow: ellipsis; overflow: hidden; }
   .sub-choice progress { width: 100%; display: block; margin-top: calc(.5 * var(--row)); }
   .sub-actions { display: flex; position: absolute; right: 1ch; top: var(--row); color: var(--accent); }
-  .sub-actions button { width: 5ch; }
+  .sub-actions button { width: 5ch; min-height: 24px; }
   [data-count-label] { min-width: 5ch; white-space: nowrap; }
   @container (width >= 680px) {
     /* connections/toolbar.go reserves two six-digit counts and a slash. */
@@ -155,10 +155,14 @@ const subscriptions = [
     padding: 0 2ch;
     text-align: left;
   }
+  .conn-entry, .conn-head button { min-height: 24px; }
+  .conn-line { align-items: center; }
   .conn-head { color: var(--muted); }
   .conn-line > * { white-space: nowrap; text-align: inherit; overflow: hidden; text-overflow: ellipsis; }
   .conn-line > :nth-last-child(-n + 3) { text-align: right; }
   .conn-entry:focus { background: var(--selected); outline: 0; }
+  .conn-entry:focus .download { color: color-mix(in srgb, var(--down) 40%, var(--title)); }
+  .conn-entry:focus .upload { color: color-mix(in srgb, var(--up) 40%, var(--title)); }
   .conn-entry:focus::before { content: '›'; color: var(--focus); position: absolute; left: 0; }
   .conn-head [aria-pressed=true] { color: var(--focus); }
   @container (width < 980px) {
@@ -181,7 +185,6 @@ const subscriptions = [
     .sub-bar button:first-child { padding-inline: 1ch; }
   }
   @media (pointer: coarse) {
-    .conn-line { align-items: center; }
     .conn-entry, .conn-head button, .conn-filter button, .sub-bar button { min-height: 44px; }
     .sub-actions { top: .15em; }
     .sub-actions button { width: 44px; height: 44px; }

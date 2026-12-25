@@ -72,30 +72,44 @@ const { hero = false } = Astro.props;
     .sleepcat { font-size: clamp(2rem, min(12vw, 5.6svh), 3rem); }
   }
   @media (prefers-reduced-motion: no-preference) {
-    /* Float through the full breath, with the second Z following the first. */
-    .sleepcat { --breath: 4s cubic-bezier(.37, 0, .63, 1) infinite; }
+    .sleepcat {
+      --nap-ease: cubic-bezier(.37, 0, .63, 1);
+      --breath: 4s var(--nap-ease) infinite;
+    }
     .sleepcat[data-paused] { --nap-state: paused; }
+    /* Keep the same float cycle through arrival and both scroll returns. */
     .sleepcat::after, .sleepcat .sleep-z::after {
+      --z-float: 3.2s var(--nap-ease) var(--z-lag, 0s) infinite var(--nap-state, running);
       opacity: var(--doze, 1);
       transition: opacity .2s ease-out;
-      animation: doze var(--breath);
-      animation-play-state: var(--nap-state, running);
+      animation: doze var(--z-float);
     }
-    .sleepcat .sleep-z::after { animation-delay: .5s; transition-duration: .38s; }
+    /* The smallest Z travels farther. Leave room below the Z in the name. */
+    .sleepcat::after {
+      translate: -.035em .055em;
+      rotate: -3deg;
+      --z-peak: .02em -.085em;
+    }
+    .sleepcat .sleep-z::after {
+      translate: -.018em .04em;
+      rotate: -2deg;
+      --z-peak: .023em -.06em;
+      --z-lag: .5s;
+      transition-duration: .38s;
+    }
     /* Opacity follows the scroll position without trailing the cat. */
     .sleepcat:has([data-glide='move']) {
       &::after, & .sleep-z::after { transition: none; }
     }
-    /* A short scroll only interrupts the two breathing Zs. */
+    /* A short scroll only interrupts the two floating Zs. */
     .sleepcat:not([data-rejoin]):has([data-glide='rest']) {
-      --first-z: calc(var(--landing-time) * .18);
-      --second-z: calc(var(--landing-time) * .47);
       --exhale: calc(var(--landing-time) * .72);
+      &::after { --exhale-delay: calc(var(--landing-time) * .18); }
+      & .sleep-z::after { --exhale-delay: calc(var(--landing-time) * .47); }
       &::after, & .sleep-z::after {
-        animation: doze var(--breath), exhale var(--exhale) var(--first-z) ease-out backwards;
+        animation: doze var(--z-float), exhale var(--exhale) var(--exhale-delay) ease-out backwards;
         transition: none;
       }
-      & .sleep-z::after { animation-delay: .5s, var(--second-z); }
     }
     @media (forced-colors: none) {
       /* Keep the gap in layout even while the two sides read as "layclash". */
@@ -121,12 +135,11 @@ const { hero = false } = Astro.props;
         }
         & .sleep-z::before { animation: join-name var(--z-flight) var(--z-delay) linear backwards; }
         & .sleep-z::after {
-          animation: doze var(--breath) .5s, follow-z .32s calc(var(--z-delay) + .23s) cubic-bezier(.38, .09, .35, 1) backwards;
+          animation: doze var(--z-float), follow-z .32s calc(var(--z-delay) + .23s) cubic-bezier(.38, .09, .35, 1) backwards;
         }
         &::after {
-          animation: doze var(--breath), exhale .22s calc(var(--z-delay) + .415s) ease-out backwards;
+          animation: doze var(--z-float), exhale .22s calc(var(--z-delay) + .415s) ease-out backwards;
         }
-        &::after, & .sleep-z::after { animation-play-state: var(--nap-state, running), running; }
       }
     }
     @keyframes make-room {
@@ -152,10 +165,7 @@ const { hero = false } = Astro.props;
       from { opacity: 0; scale: .63; translate: .07em .18em; }
       to { opacity: var(--doze, 1); scale: 1; }
     }
-    @keyframes doze {
-      0%, 100% { translate: 0 0; rotate: 0deg; }
-      43% { translate: .016em -.055em; rotate: 2deg; }
-    }
+    @keyframes doze { 43% { translate: var(--z-peak); rotate: 3deg; } }
   }
   @media (forced-colors: active) {
     .sleep-z::before { display: none; }

@@ -158,15 +158,16 @@ test.describe('首页入场', () => {
     await page.goto('./');
     await page.keyboard.press('Escape');
     const mark = page.locator('.sleepcat');
-    await mark.evaluate(async mark => {
+    const resting = await mark.evaluate(async mark => {
       await document.fonts.ready;
       for (const a of mark.getAnimations({ subtree: true })) {
         if (a.effect!.getTiming().iterations === Infinity) { a.pause(); a.currentTime = 0; }
       }
+      return [mark, mark.querySelector('.sleep-z')!].map(el => parseFloat(getComputedStyle(el, '::after').translate) || 0);
     });
     const [, point] = await mark.evaluate(zCenters);
     await page.mouse.move(point.x - 32, point.y);
-    let last = [0, 0];
+    let last = resting;
     for (const direction of [1, -1, 1, -1, 1]) {
       await page.mouse.move(point.x + direction * 4, point.y);
       expect(await mark.evaluate(nudges)).toBe(2);
@@ -180,7 +181,7 @@ test.describe('首页入场', () => {
       });
       for (const i of [0, 1]) {
         expect(start[i]).toBeCloseTo(last[i], 2);
-        expect(peak[i] * direction).toBeGreaterThan(3);
+        expect((peak[i] - resting[i]) * direction).toBeGreaterThan(3);
       }
       last = peak;
     }
@@ -720,20 +721,38 @@ test('大睡猫随滚动方向倾斜，回到顶部后两个 Z 依次浮现，�
   expect(result).toMatchObject({ curled: true, sway: 'single', gliding: false });
 });
 
-test('两个小 Z 在呼吸后半程继续回落，离开首屏后呼吸和小 Z 一同暂停', async ({ page }) => {
+test('两个小 Z 错峰浮动，比猫的呼吸稍快，最小的 Z 飘得更远', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  await page.keyboard.press('Escape');
+  const motion = await page.locator('.sleepcat').evaluate(mark => {
+    const animations = mark.getAnimations({ subtree: true });
+    const em = parseFloat(getComputedStyle(mark).fontSize);
+    const small = [mark, mark.querySelector('.sleep-z')!].map(el => getComputedStyle(el, '::after'));
+    const at = (time: number) => {
+      for (const a of animations) a.currentTime = time;
+      return small.map(style => parseFloat(style.translate.split(' ')[1]) / em);
+    };
+    const peak = 3200 * .43;
+    return {
+      breath: getComputedStyle(mark.querySelector('.art')!).animationDuration,
+      timing: small.map(style => [style.animationDuration, style.animationDelay]),
+      start: at(0), first: at(peak), second: at(peak + 500), falling: at(2400), later: at(3000),
+    };
+  });
+  expect(motion.breath).toBe('4s');
+  expect(motion.timing).toEqual([['3.2s', '0s'], ['3.2s', '0.5s']]);
+  expect(motion.start[0] - motion.first[0]).toBeCloseTo(.14, 3);
+  expect(motion.start[1] - motion.second[1]).toBeCloseTo(.1, 3);
+  for (const i of [0, 1]) expect(motion.later[i]).toBeGreaterThan(motion.falling[i]);
+});
+
+test('离开首屏后呼吸和小 Z 一同暂停，返回时继续', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./');
   const cat = page.locator('.sleepcat');
   const states = () => cat.evaluate(mark => mark.getAnimations({ subtree: true }).map(a => a.playState));
   await expect.poll(states).toEqual(['running', 'running', 'running']);
-  const positions = await cat.evaluate(mark => {
-    const at = (time: number) => {
-      for (const a of mark.getAnimations({ subtree: true })) a.currentTime = time;
-      return [mark, mark.querySelector('.sleep-z')!].map(el => getComputedStyle(el, '::after').translate);
-    };
-    return [at(2800), at(3600)];
-  });
-  for (const i of [0, 1]) expect(positions[0][i]).not.toBe(positions[1][i]);
   await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   await expect.poll(states).toEqual(['paused', 'paused', 'paused']);
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));

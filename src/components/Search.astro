@@ -1,9 +1,12 @@
 ---
 import { getCollection } from 'astro:content';
-import Search from '@astrojs/starlight/components/Search.astro';
+import { ArrowRight, Search, X } from '@lucide/astro';
+import '../styles/search.css';
 import { siteText } from '../i18n/site';
 
 const { lang, guide, t } = siteText(Astro.url);
+const label = Astro.locals.t('search.label');
+const english = lang === 'en';
 const popular = [
   [t('快速开始'), guide('start')],
   [t('导入订阅'), guide('start', '导入订阅')],
@@ -19,6 +22,7 @@ const preview = import.meta.env.DEV ? await getCollection('docs', ({ id, data })
 // Pagefind ranks whole pages. These common queries have a single, more
 // specific destination. Keep the rest of the full-text results intact.
 const shortcuts = lang === 'en' ? [
+  [t('导入订阅'), guide('start', '导入订阅'), 'subscription|import a profile|import profile|add a subscription|import a subscription|import subscription'],
   ['Open a remote terminal', guide('ssh', '打开远端界面'), 'ssh|use ssh|use over ssh|remote server|remote terminal'],
   ['Find a manual selector', guide('nodes', '找到可手动选择的组'), 'selector|manual selection|automatic groups|proxy groups'],
   ['Prepend a domain rule', guide('overrides', '让一个域名直连'), 'add a rule|add rule|domain-suffix|prepend a rule|custom rules'],
@@ -36,6 +40,7 @@ const shortcuts = lang === 'en' ? [
   ['Check site latency', guide('troubleshoot', '站点多久能响应'), 'site latency|check site latency'],
   ['Stop or restart the core', guide('background', '停止重启和自启'), 'stop core|stop mihomo|stop mihomo core|lazyclash core stop'],
 ] : [
+  [t('导入订阅'), guide('start', '导入订阅'), '订阅|导入订阅|添加订阅|添加配置'],
   ['打开远端界面', guide('ssh', '打开远端界面'), 'ssh|远程使用|远程连接|远程服务器|服务器使用|通过 ssh 使用'],
   ['找到可手动选择的组', guide('nodes', '找到可手动选择的组'), 'selector|自动组|手动选择|代理组|自动选择'],
   ['添加前置规则', guide('overrides', '让一个域名直连'), '添加规则|添加前置规则|前置规则|自定义规则|域名直连|domain-suffix'],
@@ -54,197 +59,68 @@ const shortcuts = lang === 'en' ? [
   ['停止、重启和自启', guide('background', '停止重启和自启'), '停止内核|关闭内核|关掉内核|停止 mihomo|关闭 mihomo|停止 mihomo 内核|lazyclash core stop'],
 ];
 ---
-<Search />
-<script is:inline define:vars={{ navLabel: t('搜索…') }}>
-  // Starlight shares the same label with the dialog. Keep the full accessible
-  // name and platform shortcut, then shorten only the visible text before paint.
-  const trigger = document.querySelector('site-search [data-open-modal]');
-  if (trigger) {
-    const keys = Array.from(trigger.querySelectorAll('kbd kbd'), key => key.textContent);
-    trigger.setAttribute('aria-label', [trigger.getAttribute('aria-label'), ...keys].join(' '));
-    trigger.setAttribute('aria-haspopup', 'dialog');
-    const label = trigger.querySelector('span');
-    if (label) label.textContent = navLabel;
-  }
-</script>
-<template id="guide-shortcuts">
-  {shortcuts.map(([title, url, queries]) =>
-    <a class="guide-shortcut" data-queries={queries} href={url}>{title}</a>)}
-  <section class="guide-retry" aria-live="polite" hidden>
-    <p>{lang === 'en' ? 'Results for' : '关键词搜索结果'} <strong></strong></p>
-  </section>
-</template>
-<template id="search-start">
-  {import.meta.env.DEV && (
-    <div class="preview-search" id="starlight__search">
-      <input type="text" aria-label={Astro.locals.t('search.label')}
-        placeholder={lang === 'en' ? 'Search titles and headings' : '搜索文档标题和章节'} />
-      <div class="preview-results" hidden>
-        {preview.map(({ id, data, body }) => (
-          <a href={import.meta.env.BASE_URL + id + '/'} data-headings={body?.match(/^#{2,3} .+/gm)?.join(' ')}>
-            {data.title}<small>{data.description}</small>
-          </a>
-        ))}
-        <p>{lang === 'en' ? 'No matching guides' : '没有找到匹配的指南'}</p>
-      </div>
+<site-search data-pagefind-ignore>
+  <button type="button" data-open-modal disabled aria-label={label} aria-haspopup="dialog" aria-keyshortcuts="Control+K">
+    <Search size="1em" aria-hidden="true" />
+    <span>{t('搜索…')}</span>
+    <kbd><kbd>{Astro.locals.t('search.ctrlKey')}</kbd><kbd>K</kbd></kbd>
+  </button>
+  <script is:inline>
+    // Show the platform shortcut before the first paint.
+    {
+      const trigger = document.querySelector('site-search [data-open-modal]');
+      const modifier = trigger.querySelector('kbd kbd');
+      if (/(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+        modifier.textContent = '⌘';
+        trigger.setAttribute('aria-keyshortcuts', 'Meta+K');
+      }
+      trigger.setAttribute('aria-label', trigger.getAttribute('aria-label') + ' ' + modifier.textContent + ' K');
+    }
+  </script>
+  <dialog aria-label={label}>
+    <div class="search-bar">
+      <Search size={19} aria-hidden="true" />
+      <input type="text" aria-label={label} placeholder={import.meta.env.DEV ?
+        (english ? 'Search titles and headings' : '搜索文档标题和章节') : label}
+        autocomplete="off" spellcheck="false" enterkeyhint="search" />
+      <button type="button" data-clear hidden aria-label={english ? 'Clear search' : '清空搜索'}>
+        <X size={18} aria-hidden="true" />
+      </button>
+      <button type="button" data-close-modal aria-keyshortcuts="Escape">
+        <span>{Astro.locals.t('search.cancelLabel')}</span><kbd>Esc</kbd>
+      </button>
     </div>
+    <div class="search-body">
+      <div class="search-direct"></div>
+      <p role="status" class="search-status"></p>
+      <div class="search-results"></div>
+      <button type="button" data-more hidden>{english ? 'More results' : '加载更多结果'}</button>
+      <section class="popular-guides">
+        <p>{english ? 'Common tasks' : '常用入口'}</p>
+        <div>{popular.map(([title, href]) =>
+          <a href={href}>{title}<ArrowRight size={16} aria-hidden="true" /></a>)}</div>
+      </section>
+    </div>
+    <div class="search-keys" aria-hidden="true">
+      <kbd>↑</kbd><kbd>↓</kbd>{english ? 'Select' : '选择'}
+      <kbd>Enter</kbd>{english ? 'Open' : '打开'}
+      <kbd>Esc</kbd>{english ? 'Close' : '关闭'}
+    </div>
+  </dialog>
+  <template id="guide-shortcuts">
+    {shortcuts.map(([title, url, queries]) =>
+      <a class="guide-shortcut" data-queries={queries} href={url}>
+        {title}<span>{english ? 'Jump to' : '直达'} <ArrowRight size={16} aria-hidden="true" /></span>
+      </a>)}
+  </template>
+  {import.meta.env.DEV && (
+    <template id="preview-guides">
+      {preview.map(({ id, data, body }) => (
+        <a href={import.meta.env.BASE_URL + id + '/'} data-headings={body?.match(/^#{2,3} .+/gm)?.join(' ')}>
+          {data.title}<small>{data.description}</small>
+        </a>
+      ))}
+    </template>
   )}
-  <section class="popular-guides">
-    <p>{lang === 'en' ? 'Common tasks' : '常用入口'}</p>
-    <div>{popular.map(([label, href]) => <a href={href}>{label}</a>)}</div>
-  </section>
-</template>
-<script>
-  const frame = document.querySelector('site-search .dialog-frame');
-  // In dev, replace the message that Pagefind is unavailable.
-  if (import.meta.env.DEV) frame?.querySelector(':scope > div')?.remove();
-  frame?.append(document.querySelector<HTMLTemplateElement>('#search-start')!.content);
-  const search = document.querySelector<HTMLElement>('#starlight__search');
-  const template = document.querySelector<HTMLTemplateElement>('#guide-shortcuts');
-  if (search && template) {
-    const entries = new Map<string, HTMLAnchorElement>();
-    const english = document.documentElement.lang === 'en';
-    const normalize = (value: string) => value.normalize('NFKC').trim().toLowerCase()
-      .replace(/[?!。.,]+$/u, '').trim().replace(/\s+/g, ' ');
-    // Only strip framing words. In particular, keep the object of "stop":
-    // turning off the current shell proxy and stopping Mihomo are different.
-    function question(query: string) {
-      if (english) return query.replace(/^(?:please |how (?:to|(?:do|can|should) i) |where (?:do|can) i )/, '')
-        .replace(/\b(?:the|my|a) /g, '');
-      return query.replace(/^(?:请问\s*)?(?:我(?:该|要|应该)?)?(?:怎么(?:样)?|怎样|如何|哪里能|在哪(?:里)?)?\s*/, '')
-        .replace(/(?:怎么办|怎么做|呢|吗|呀|啊)$/, '').replace(/([\p{Script=Han}]) +(?=\p{Script=Han})/gu, '$1');
-    }
-    for (const link of template.content.querySelectorAll('a')) {
-      for (const query of link.dataset.queries!.split('|')) entries.set(query, link);
-    }
-    const retry = template.content.querySelector<HTMLElement>('.guide-retry')!;
-    let current: HTMLAnchorElement | undefined;
-    let pending = '';
-    function update(value: string) {
-      pending = '';
-      retry.remove();
-      const query = normalize(value);
-      const link = entries.get(query) ?? entries.get(question(query));
-      if (import.meta.env.DEV) {
-        const list = search!.querySelector<HTMLElement>('.preview-results')!;
-        list.hidden = !query;
-        for (const item of list.querySelectorAll('a')) {
-          item.hidden = !normalize(item.textContent + ' ' + item.dataset.headings).includes(query);
-        }
-      }
-      if (current === link) return;
-      current?.remove();
-      current = link;
-      if (link) search?.querySelector('.pagefind-ui__drawer, .preview-results')?.before(link);
-    }
-    if (import.meta.env.DEV) {
-      search.closest('dialog')?.addEventListener('close', () => {
-        search.querySelector('input')!.value = '';
-        update('');
-      });
-    }
-    search.addEventListener('input', event => {
-      if (event.target instanceof HTMLInputElement) update(event.target.value);
-    });
-    // Pagefind clears its value without an input event on both paths.
-    search.addEventListener('click', event => {
-      if (event.target instanceof Element && event.target.closest('.pagefind-ui__search-clear')) update('');
-    });
-    search.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && event.target instanceof HTMLInputElement) update('');
-    });
-
-    let awaitingInput = !search.querySelector('input');
-    // The empty result list only exists after Pagefind has finished. Use
-    // its already loaded local index without rewriting the visitor's input.
-    type Hit = { data(): Promise<{ url: string; meta: { title: string } }> };
-    new MutationObserver(async () => {
-      const input = search.querySelector('input');
-      // Starlight mounts Pagefind when idle. The dialog can already be open.
-      if (awaitingInput && input) {
-        awaitingInput = false;
-        if (search.closest('dialog[open]')) input.focus();
-      }
-      const empty = search.querySelector('.pagefind-ui__results:empty');
-      if (!input || !empty || current || !input.value || pending === input.value) return;
-      const value = input.value;
-      if (!search.querySelector('.pagefind-ui__message')?.textContent?.includes(value)) return;
-      const core = question(normalize(value)).replace(/^(?:查看|查询|查找|检查|了解|显示)(?:我的)?|^(?:check|view|find|see|show) /, '');
-      if (core.length < 2 || core === value.trim().toLowerCase()) return;
-      pending = value;
-      try {
-        const url = import.meta.env.BASE_URL + 'pagefind/pagefind.js';
-        const index = await import(/* @vite-ignore */ url);
-        const { results }: { results: Hit[] } = await index.search(core);
-        const pages = await Promise.all(results.slice(0, 3).map(hit => hit.data()));
-        if (pending !== value || !empty.isConnected || !pages.length) return;
-        retry.querySelector('strong')!.textContent = core;
-        retry.querySelectorAll('a').forEach(link => link.remove());
-        for (const page of pages) {
-          const link = document.createElement('a');
-          link.href = page.url;
-          link.textContent = page.meta.title;
-          retry.append(link);
-        }
-        retry.hidden = false;
-        search.querySelector('.pagefind-ui__drawer')?.before(retry);
-      } catch {
-        // Keep the original empty state if an index chunk is unavailable.
-      }
-    }).observe(search, { childList: true, subtree: true });
-  }
-</script>
-<style>
-  :global(site-search dialog:has(input:not(:placeholder-shown))) .popular-guides,
-  .preview-results:has(a:not([hidden])) p,
-  :global(.guide-shortcut) + .preview-results p { display: none; }
-  .popular-guides p, .preview-results p { font-size: .85rem; margin: .4rem 0 .65rem; color: var(--sl-color-gray-3); }
-  .popular-guides div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .45rem; }
-  .popular-guides a, .preview-results a:not([hidden]) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-    padding: .55rem .85rem;
-    color: var(--sl-color-gray-2);
-    background: var(--sl-color-black);
-    text-decoration: none;
-    border-radius: .5rem;
-    font-size: .92rem;
-  }
-  .popular-guides a::after { content: '→'; color: var(--brand-link); }
-  :is(.popular-guides, .preview-results) a:is(:hover, :focus-visible) { color: var(--brand-link); }
-  .preview-search input {
-    width: 100%;
-    min-height: 48px;
-    padding-inline: .8rem;
-    border-radius: .55rem;
-    border: 1px solid var(--sl-color-gray-5);
-    background: var(--sl-color-black);
-    color: var(--sl-color-white);
-    font: inherit;
-  }
-  @media (width < 50rem) { .preview-search input { width: calc(100% - 5rem); } }
-  .preview-results a:not([hidden]) { display: block; margin-top: .45rem; }
-  .preview-results small { display: block; color: var(--sl-color-gray-3); font-size: .84rem; }
-  :global(.guide-shortcut + .pagefind-ui__drawer:has(.pagefind-ui__results:empty)),
-  :global(.guide-retry + .pagefind-ui__drawer:has(.pagefind-ui__results:empty)) { display: none; }
-  .guide-retry p { margin-block: .9rem .4rem; color: var(--sl-color-gray-2); }
-  .guide-retry :global(a) { display: flex; min-height: 44px; align-items: center; }
-  .guide-shortcut {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-    margin-top: .85rem;
-    padding: .6rem .9rem;
-    border-radius: .4rem;
-    background: var(--sl-color-accent-low);
-    color: var(--sl-color-white);
-    font-size: .94rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .guide-shortcut::after { content: '→'; color: var(--sl-color-accent-high); }
-  .guide-shortcut:is(:hover, :focus-visible) { outline: 2px solid var(--sl-color-accent-high); }
-</style>
+</site-search>
+<script src="../scripts/search.ts"></script>

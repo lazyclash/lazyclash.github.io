@@ -1,0 +1,129 @@
+:root:has(site-search dialog[open]) { overflow: hidden; }
+site-search dialog {
+  --border: color-mix(in srgb, var(--sl-color-gray-5) 65%, transparent);
+  position: fixed;
+  inset: min(9dvh, 5rem) 0 auto;
+  margin: 0 auto;
+  width: min(40rem, 100% - 1.5rem);
+  max-width: none;
+  max-height: 82dvh;
+  padding: 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: .95rem;
+  background: var(--sl-color-black);
+  color: var(--sl-color-gray-2);
+  box-shadow: 0 18px 64px rgb(0 0 0 / .28);
+  font: 400 1rem/1.5 var(--sl-font);
+  overflow: hidden;
+}
+site-search dialog[open] { display: flex; flex-direction: column; }
+site-search dialog::backdrop { background: rgb(15 20 29 / .67); backdrop-filter: blur(4px); }
+[data-theme='light'] site-search dialog::backdrop { background: rgb(45 58 80 / .45); }
+site-search dialog :is(button, input) {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+  font: inherit;
+}
+site-search dialog button { min-width: 44px; color: var(--sl-color-gray-3); cursor: pointer; }
+site-search dialog button:hover { color: var(--brand-link); }
+.search-bar, .search-keys {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem .8rem .55rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+.search-bar:focus-within { border-color: var(--brand); }
+.search-bar:focus-within > svg { color: var(--brand-link); }
+.search-bar input { min-width: 0; flex: 1; outline: 0; }
+.search-bar input::placeholder { color: var(--sl-color-gray-3); }
+.search-bar [data-clear] { line-height: 0; }
+.search-bar [data-close-modal] { font-size: .9rem; }
+.search-bar [data-close-modal] span { display: none; }
+site-search dialog kbd {
+  padding: .1em .45em;
+  font: 500 .78rem/1.5 var(--sl-font);
+  background: var(--sl-color-gray-6);
+  border: 1px solid var(--border);
+  border-radius: .3rem;
+}
+.search-keys {
+  justify-content: end;
+  gap: .35rem;
+  border: 0;
+  border-top: 1px solid var(--border);
+  font-size: .8rem;
+  color: var(--sl-color-gray-3);
+}
+.search-keys kbd:nth-child(n + 3) { margin-left: .7rem; }
+
+.search-body {
+  padding: .8rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: .8rem;
+  overflow-wrap: anywhere;
+}
+.search-body a {
+  display: block;
+  padding: .65rem .8rem;
+  border-radius: .6rem;
+  min-height: 44px;
+  color: var(--sl-color-white);
+  font-size: .94rem;
+  text-decoration: none;
+}
+.search-body .guide-shortcut, .popular-guides a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  background: var(--sl-color-gray-6);
+}
+.search-body .guide-shortcut {
+  background: color-mix(in srgb, var(--brand) 14%, var(--sl-color-black));
+  font-weight: 600;
+}
+.guide-shortcut span { display: flex; align-items: center; gap: .35rem; font-weight: 500; }
+.guide-shortcut span, .popular-guides svg { color: var(--brand-link); }
+.search-body a:is(:hover, :focus-visible) {
+  color: var(--brand-link);
+  background: color-mix(in srgb, var(--brand) 12%, var(--sl-color-black));
+}
+.search-body :is(p, .guide-retry) {
+  margin: 0;
+  font-size: .86rem;
+  color: var(--sl-color-gray-3);
+}
+.search-body p:not(:empty) { padding: .25rem .8rem .7rem; }
+.search-status:empty, .search-direct:empty { display: none; }
+.search-direct { margin-bottom: .35rem; }
+.popular-guides div { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.search-results a + a { margin-top: .25rem; }
+.search-results a span { font-size: .85rem; color: var(--sl-color-gray-3); margin-inline-start: .65rem; }
+.search-results a small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: .86rem;
+  color: var(--sl-color-gray-2);
+  margin-top: .24rem;
+}
+.search-results mark { background: none; color: var(--brand-link); font-weight: 600; }
+.search-body [data-more] { width: 100%; font-size: .92rem; color: var(--brand-link); }
+
+@media (width < 50rem), (height < 32rem) {
+  site-search dialog { top: .75rem; max-height: calc(100dvh - 1.5rem); }
+  .search-bar { gap: .3rem; padding: .3rem .65rem .3rem .85rem; }
+  .search-bar [data-close-modal] span { display: inline; }
+  .search-bar kbd, .search-keys { display: none; }
+  .search-body { padding: .55rem; }
+}
+@media (width < 30rem) {
+  .popular-guides div { grid-template-columns: 1fr; gap: .3rem; }
+}

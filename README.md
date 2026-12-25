@@ -11,7 +11,9 @@ npm ci
 npm run dev
 ```
 
-开发服务器默认运行在 <http://127.0.0.1:4321/>。中文文档入口为 [/guide/](http://127.0.0.1:4321/guide/)，英文入口为 [/en/guide/](http://127.0.0.1:4321/en/guide/)。开发模式按文档标题、简介和章节搜索。要验证 Pagefind 全文索引，先构建再执行 `npm run preview`。
+开发服务器默认运行在 <http://127.0.0.1:4321/>。中文文档入口为 [/guide/](http://127.0.0.1:4321/guide/)，英文入口为 [/en/guide/](http://127.0.0.1:4321/en/guide/)。
+
+按 `Ctrl+K` 或 `⌘K` 打开文档搜索，用 `↑` 和 `↓` 选择结果，按 `Enter` 打开，按 `Esc` 返回。开发模式按文档标题、简介和章节搜索。先构建再执行 `npm run preview` 可验证完整的 Pagefind 索引。访客输入搜索词后才会加载索引，常用入口和直达链接无需等待索引。
 
 ## 检查与构建
 
@@ -27,6 +29,7 @@ npm test
 
 - 中英文页面分别放在 `src/content/docs/guide/` 和 `src/content/docs/en/guide/`。两种语言使用相同的文件名，`title` 和 `description` 也用于指南目录和站内搜索。
 - 新增页面时，同步更新 `astro.config.mjs` 的侧栏、两种语言的 `index.mdx`、`GuideList.astro` 的图标和 `tests/i18n.spec.ts` 的路由清单。标题变更时核对 `src/i18n/locale.ts` 的中英锚点。
+- 常用问法和直达章节在 `src/components/Search.astro` 中维护，检索与键盘操作位于 `src/scripts/search.ts`。调整章节或演示页顺序时，核对 `Home.astro` 中对应的指南链接，运行 `tests/i18n.spec.ts` 检查两种语言。
 - 字体推荐由 `FontNotice.astro` 共用，三种本地系统的配置步骤在 `FontSetup.astro`。更新 Nerd Fonts 时，一起核对官方发行标签、等宽 Regular 字体与完整包链接，并运行 `tests/font-setup.spec.ts`。
 - 首屏沿用页面纯色背景，终端演示初始即以完整宽度显示。调整布局时检查桌面和手机首屏可见的节点列表、深浅配色和无脚本访问。
 - 调整首屏字标或介绍时，在本地服务运行期间执行 `node scripts/share-cards.mjs http://127.0.0.1:4321/`，检查中英文分享图。分享图右侧保留终端截图的原始像素。

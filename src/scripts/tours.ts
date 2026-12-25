@@ -72,7 +72,18 @@ export function initTours(hooks: Hooks) {
     fade = bar.animate({ opacity: [opacity, open ? '1' : '0'] }, timing);
     fold.onfinish = finishFold;
   }
-  const revealTasks = () => showTasks(true);
+  // On phones the suggestions take up three rows. Yield those rows when
+  // someone starts exploring, but respect a manually opened task list.
+  let suggested = false;
+  function revealTasks() {
+    suggested = true;
+    showTasks(true);
+  }
+  demo.addEventListener('demo-page', () => {
+    if (!suggested || !toggle.offsetWidth) return;
+    suggested = false;
+    showTasks(false);
+  });
   const buttons = [...bar.querySelectorAll<HTMLButtonElement>('[data-tour]')];
   const buttonFor = (id: Task) => buttons.find(el => el.dataset.tour === id)!;
   let taskButton = buttons[0];
@@ -447,6 +458,7 @@ export function initTours(hooks: Hooks) {
 
   async function play(id: Task, initial = false) {
     stop();
+    suggested = false;
     delete bar.dataset.suggest;
     finishFold();
     toggle.setAttribute('aria-expanded', 'true');
@@ -603,6 +615,7 @@ export function initTours(hooks: Hooks) {
   window.addEventListener('pagehide', stop);
 
   toggle.addEventListener('click', () => {
+    suggested = false;
     leaveTask();
     showTasks(toggle.getAttribute('aria-expanded') !== 'true');
   });
@@ -626,7 +639,7 @@ export function initTours(hooks: Hooks) {
     const hash = location.hash;
     if (hash === '#demo' || hash.startsWith('#demo/')) {
       demo.classList.add('interactive');
-      revealTasks();
+      if (hash === '#demo') revealTasks();
     }
     const button = buttons.find(item => hash === '#demo/' + item.dataset.tour);
     if (button) void play(button.dataset.tour as Task, initial);

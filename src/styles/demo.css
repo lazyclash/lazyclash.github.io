@@ -243,7 +243,7 @@
 .tours .start { color: var(--brand-link); }
 .tours [data-tour="start"] .start { fill: currentColor; }
 .tours:not([data-playing]) [data-tour="start"]:not(:hover) {
-  color: var(--brand-link);
+  color: color-mix(in srgb, var(--brand-link) 85%, var(--title));
   background: color-mix(in srgb, var(--accent) 12%, var(--sidebar));
 }
 .tours[data-suggest="start"] [data-tour="start"] {
@@ -473,6 +473,10 @@ html:has(#demo-window[open]) { overflow: hidden; }
 .page-heading > b { color: var(--title); font-weight: 580; white-space: nowrap; letter-spacing: .14em; }
 .page-heading > b::before { content: '▎'; color: var(--marker); margin-right: 1ch; }
 .page-actions { min-width: 0; }
+.page-actions > button, .modes button { min-width: 24px; min-height: 24px; }
+@media (pointer: coarse) {
+  .page-actions > button, .modes button { min-width: 44px; min-height: 44px; }
+}
 .page-actions > button, .ov-heading button { color: var(--accent); padding-inline: 1ch; }
 .modes { display: inline-flex; color: var(--muted); background: var(--raised); }
 .modes button { padding: 0 1.4ch; white-space: nowrap; letter-spacing: .12em; }
@@ -588,9 +592,12 @@ html:has(#demo-window[open]) { overflow: hidden; }
     grid-template-columns: repeat(5, auto);
     font-size: clamp(.74rem, 3.45cqw, .86rem);
   }
-  .touch-nav button { min-height: 44px; color: var(--muted); }
+  @container (width < 16.5rem) {
+    .touch-nav:lang(en) button { letter-spacing: -.04em; }
+  }
+  .touch-nav button { min-width: 44px; min-height: 44px; color: var(--muted); }
   .touch-nav button:is([aria-pressed=true], [aria-expanded=true]) {
-    color: var(--accent);
+    color: color-mix(in srgb, var(--accent) 85%, var(--title));
     box-shadow: inset 0 2px currentColor;
     background: color-mix(in srgb, var(--accent) 10%, transparent);
   }

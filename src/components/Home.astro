@@ -1,5 +1,5 @@
 ---
-import { Download, Play, Keyboard } from '@lucide/astro';
+import { BookOpen, Download, Play, Keyboard } from '@lucide/astro';
 import Demo from './Demo.astro';
 import Facts from './Facts.astro';
 import HomeQuestions from './HomeQuestions.astro';
@@ -15,6 +15,15 @@ import { repository, siteText } from '../i18n/site';
 import '../styles/home.css';
 
 const { lang, base, t, guide } = siteText(Astro.url);
+const pageGuides = [
+  [t('使用代理'), guide('proxy')],
+  [t('整组测速'), guide('nodes', '测速并切换')],
+  [t('管理订阅'), guide('subscriptions')],
+  [t('查看代理链'), guide('troubleshoot', '查看规则和代理链')],
+  [t('规则如何匹配'), guide('troubleshoot', '规则为什么这样匹配')],
+  [t('查看日志'), guide('troubleshoot', '查看日志')],
+  [t('设置参考'), guide('settings')],
+];
 const headline = t('终端里的 Mihomo 客户端');
 const [before, after] = headline.split('Mihomo');
 const shareTitle = 'lazyclash · ' + headline;
@@ -107,11 +116,15 @@ const catIcon = import.meta.env.BASE_URL + 'sleepcat.svg';
       </section>
       <div class="wrap">
         <Demo />
-        <div class="demo-tips">
-          <a class="key-tip" href={guide('nodes', '测速并切换')}><kbd>Shift+T</kbd>{t('整组测速')}</a>
-          <a class="trace-tip" href={guide('troubleshoot', '规则为什么这样匹配')}>{t('排查连接')}</a>
+        <nav class="demo-tips" aria-label={t('演示相关指南')}>
+          {pageGuides.map(([title, href], i) => (
+            <a data-guide-page={i + 1} hidden={i !== 1} href={href} class:list={[i === 1 && 'key-tip']}>
+              {i === 1 && <kbd>Shift+T</kbd>}<BookOpen size={16} aria-hidden="true" />{title}
+            </a>
+          ))}
+          <a class="trace-tip" data-guide-page="2" href={guide('troubleshoot', '规则为什么这样匹配')}>{t('排查连接')}</a>
           <a href={guide('shortcuts')}><Keyboard size={16} aria-hidden="true" />{t('快捷键速查')}</a>
-        </div>
+        </nav>
         <Facts />
         <HomeQuestions />
       </div>

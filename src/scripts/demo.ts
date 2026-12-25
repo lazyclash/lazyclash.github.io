@@ -16,6 +16,7 @@ const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 const settle = 'cubic-bezier(.2, .7, .25, 1)';
 const expand = demo.querySelector<HTMLButtonElement>('#expand')!;
 const pages = [...demo.querySelectorAll<HTMLButtonElement>('.sections [data-page]')];
+const guides = document.querySelectorAll<HTMLAnchorElement>('.demo-tips [data-guide-page]');
 const jumps = [...demo.querySelectorAll<HTMLButtonElement>('[data-jump]')];
 const panes = [...demo.querySelectorAll<HTMLElement>('[data-pane]')];
 const menu = demo.querySelector<HTMLButtonElement>('.menu-toggle')!;
@@ -182,6 +183,7 @@ function showPage(number: number, content = true, focus = true) {
   page = number;
   setMenu(!content && !!menu.offsetWidth);
   terminal.dataset.page = String(number);
+  for (const guide of guides) guide.hidden = guide.dataset.guidePage !== terminal.dataset.page;
   jumps.forEach(button => button.setAttribute('aria-pressed',
     String(button.dataset.jump === 'more' ? number > 4 : button.dataset.jump === String(number))));
   panes.forEach((pane, i) => { pane.hidden = i !== page - 1; });
@@ -189,6 +191,7 @@ function showPage(number: number, content = true, focus = true) {
     button.setAttribute('aria-pressed', String(i === page - 1));
     button.tabIndex = i === page - 1 ? 0 : -1;
   });
+  if (content && focus && !playing) demo.dispatchEvent(new Event('demo-page'));
   if (page === 4) connections.sync();
   const saved = playing ? undefined : views.get(page);
   screen.scrollTop = saved?.scroll ?? 0;
@@ -229,6 +232,19 @@ jumps.forEach(button => button.addEventListener('click', () => {
   else showPage(Number(button.dataset.jump));
 }));
 demo.querySelector('.menu-shade')!.addEventListener('click', toggleMenu);
+// Keep filter examples useful when the action buttons share a narrow row.
+const fitFilters = new ResizeObserver(entries => {
+  for (const { target, contentRect } of entries) {
+    if (!(target instanceof HTMLInputElement) || !contentRect.width) continue;
+    const hint = target.dataset.hint ??= target.placeholder;
+    const cells = hint.replace(/[\u4e00-\u9fff、]/g, '  ').length;
+    // The terminal's JetBrains Mono font uses a 0.6em cell.
+    const cell = parseFloat(getComputedStyle(target).fontSize) * .6;
+    target.placeholder = (cells + 1) * cell <= contentRect.width ? hint : t('搜索…');
+  }
+});
+for (const input of demo.querySelectorAll('.tool-search input')) fitFilters.observe(input);
+
 new ResizeObserver(() => {
   if (!menu.offsetWidth) setMenu(false);
   updateHints();

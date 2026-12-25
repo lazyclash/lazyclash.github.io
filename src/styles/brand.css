@@ -6,7 +6,7 @@
   --nav-height: 3.5rem;
   --nav-pad-x: 1.5rem;
   --sl-font: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  /* Starlight's search dialog uses these colors on both pages. */
+  /* The search dialog and navigation share these colors on both pages. */
   --sl-color-accent-low: #2a3d50;
   --sl-color-accent: var(--brand);
   --sl-color-accent-high: var(--brand-link);

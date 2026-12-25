@@ -1220,6 +1220,34 @@ test.describe('窄屏触控', () => {
     await expect(member).toHaveText('台北 03');
     await expect(option).toBeHidden();
   });
+  test('手动切页收起自动展开的任务，保留搜索空间和手动展开的选择', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.locator('.hero .secondary').tap();
+    const toggle = page.locator('.tour-toggle');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('[data-jump="4"]').tap();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const area = page.locator('.conn-filter');
+    const input = area.getByRole('searchbox');
+    await expect(input).toHaveAttribute('placeholder', '搜索…');
+    await input.fill('github');
+    await expect(area.locator('[data-count-label]')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.conn-entry:visible').first()).toBeInViewport({ ratio: .99 });
+    const controls = area.locator('.tool-search button');
+    const sizes = await controls.evaluateAll(items => items.map(item => item.getBoundingClientRect()));
+    expect(sizes).toHaveLength(4);
+    expect(sizes.every(box => box.width >= 32 && box.height >= 44)).toBe(true);
+    const match = area.getByRole('button', { name: '区分大小写' });
+    await match.tap();
+    await expect(match).toHaveAttribute('aria-pressed', 'true');
+    await expect(area.getByRole('button', { name: '整词匹配' })).toHaveAttribute('aria-pressed', 'false');
+    await toggle.tap();
+    await page.locator('[data-jump="3"]').tap();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.tours button:visible')).toHaveCount(5);
+  });
+
   test('筛选计数与连接标签共用一行，搜索框保持原位', async ({ page }) => {
     await page.locator('.hero .secondary').tap();
     await page.getByRole('button', { name: '菜单', exact: true }).tap();

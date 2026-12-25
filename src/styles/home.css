@@ -181,12 +181,18 @@ section[tabindex='-1']:focus { outline: none; }
   line-height: 1.6;
 }
 .demo-tips a { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; white-space: nowrap; }
+.demo-tips a[hidden], .demo-tips .key-tip svg { display: none; }
 .demo-tips a:hover { color: var(--accent); }
 @media (width < 50rem), (pointer: coarse) {
-  .demo-tips :is(.key-tip, .trace-tip) { display: none; }
+  .demo-tips { justify-content: space-between; gap: .5rem; }
+  .demo-tips .key-tip svg { display: block; }
+  .demo-tips :is(.key-tip kbd, .trace-tip) { display: none; }
 }
 @media (width < 36rem) {
   .demo-tips { font-size: .79rem; }
+}
+@media (width < 22rem) {
+  .demo-tips a svg, .demo-tips .key-tip svg { display: none; }
 }
 
 :is(#questions, #install) h2 {

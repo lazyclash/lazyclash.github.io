@@ -64,8 +64,13 @@
 .site-nav .theme-toggle:hover svg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--brand) 55%, transparent)); }
 .site-nav :is(a, button):focus-visible { outline: 2px solid var(--brand-link); outline-offset: 1px; }
 
+.site-nav site-search { display: contents; }
 .site-nav [data-open-modal] {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  gap: .5rem;
+  cursor: pointer;
   padding: 0;
   border: 0;
   background: none;
@@ -96,7 +101,12 @@
     transition: var(--control-motion);
   }
   .site-nav [data-open-modal]:is(:hover, :focus-visible)::before { border-color: var(--brand); }
+  .site-nav [data-open-modal] kbd { font-family: inherit; }
   .site-nav [data-open-modal] > kbd {
+    display: flex;
+    gap: .25em;
+    margin-inline-start: auto;
+    border-radius: .25rem;
     background: var(--sl-color-black);
     border: 1px solid var(--sl-color-gray-5);
     padding: .1rem .4rem;
@@ -132,29 +142,4 @@
   .site-nav :is(.guide-link, .repo):active { scale: .97; }
   .site-nav :is(.guide-link, .repo) svg { transition: translate var(--hover-time) ease; }
   .site-nav :is(.guide-link, .repo):hover svg { translate: 0 -1.5px; }
-}
-
-/* Keep the dialog independent of the navigation's typography and page reset. */
-site-search dialog {
-  font: 400 1rem/1.75 var(--__sl-font);
-  color: var(--sl-color-gray-2);
-  box-shadow: 0 16px 48px rgb(0 0 0 / .25);
-}
-site-search dialog::backdrop { background: rgb(15 20 29 / .65); }
-[data-theme='light'] site-search dialog::backdrop { background: rgb(45 58 80 / .5); }
-site-search [data-close-modal] { font: inherit; min-width: 44px; justify-content: center; }
-site-search .pagefind-ui__search-input:focus { outline: 2px solid var(--brand); outline-offset: -2px; }
-site-search .pagefind-ui__message { height: auto; overflow-wrap: anywhere; padding-block: .5rem 1rem; }
-site-search .guide-retry a { color: var(--brand-link); }
-
-/* The standalone homepage does not load Starlight's utility classes. */
-.home site-search {
-  --__sl-font: var(--sl-font);
-  --sl-color-text: var(--text);
-  --sl-color-text-accent: var(--accent);
-}
-.home site-search .sl-flex { display: flex; }
-@media (min-width: 50rem) {
-  .home site-search [data-open-modal] > kbd { display: flex; }
-  .home site-search [data-close-modal] { display: none; }
 }

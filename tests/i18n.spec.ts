@@ -292,6 +292,30 @@ test('切换语言后提供对应的安装命令、复制反馈和指南链接',
   await expect(page).toHaveURL(/\/en\/$/);
 });
 
+test('演示下方的指南随当前页切换，窄屏仍可直达章节', async ({ page }) => {
+  for (const root of ['', 'en/']) {
+    const en = !!root;
+    const topics = ['proxy/', 'nodes/#' + (en ? 'test-and-switch' : '测速并切换'), 'subscriptions/',
+      'troubleshoot/#' + (en ? 'trace-a-connection' : '查看规则和代理链'),
+      'troubleshoot/#' + (en ? 'check-the-matching-rule' : '规则为什么这样匹配'),
+      'troubleshoot/#' + (en ? 'read-the-logs' : '查看日志'), 'settings/'];
+    await page.goto('./' + root + '#demo');
+    const links = page.locator('.demo-tips');
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const [i, path] of topics.entries()) {
+        await page.locator('#demo').press(String(i + 1));
+        await expect(links.getByRole('link').first()).toHaveAttribute('href', '/' + root + 'guide/' + path);
+        await expect(links.locator('kbd')).toBeVisible({ visible: width === 1280 && i === 1 });
+        expect(await links.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      }
+    }
+    await page.locator('#demo').press('6');
+    await links.getByRole('link', { name: en ? 'Read the logs' : '查看日志' }).click();
+    await expect(page.locator(en ? '#read-the-logs' : '#查看日志')).toBeInViewport();
+  }
+});
+
 test('切换首页、指南和语言时，搜索与右侧按钮保持原位', async ({ page }) => {
   const positions = new Map<number, DOMRectInit[]>();
   for (const path of ['./', './en/', './guide/start/', './en/guide/start/']) {
@@ -363,7 +387,7 @@ test('首页快捷键打开文档搜索，按当前语言查找并直达指南�
     await expect(dialog.locator('.popular-guides a').first()).toHaveAttribute('href', '/' + path + 'guide/start/');
     await input.fill(term);
     await expect(dialog.locator('.popular-guides')).toBeHidden();
-    await expect(dialog.locator('.pagefind-ui__results a').first()).toHaveAttribute('href',
+    await expect(dialog.locator('.search-results a').first()).toHaveAttribute('href',
       new RegExp('/' + path + 'guide/proxy/'));
     await input.fill(query);
     const shortcut = dialog.locator('.guide-shortcut');
@@ -396,12 +420,89 @@ test('演示内的斜杠搜索独立于文档搜索，只有打开文档搜索�
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: '搜索文档' });
   await expect(dialog.getByRole('textbox')).toBeFocused();
+  expect(requests).toEqual([]);
   await dialog.getByRole('textbox').fill('TUN');
-  await expect(dialog.locator('.pagefind-ui__results a').first()).toBeVisible();
+  await expect(dialog.locator('.search-results a').first()).toBeVisible();
   expect(requests.length).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
   await expect(filter).toBeFocused();
   await expect(filter).toHaveValue('东京 02');
+});
+
+test('方向键选择常用入口和搜索结果，回车直达对应章节', async ({ page }) => {
+  await page.goto('./');
+  await page.keyboard.press('Control+k');
+  const dialog = page.getByRole('dialog', { name: '搜索文档' });
+  const input = dialog.getByRole('textbox', { name: '搜索文档' });
+  await expect(input).toBeFocused();
+  await input.press('ArrowDown');
+  await expect(dialog.getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(input).toBeFocused();
+  await input.fill('查看日志');
+  await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  await expect(input).toBeFocused();
+  await input.press('ArrowDown');
+  await expect(dialog.locator('.guide-shortcut')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#查看日志')).toBeInViewport();
+
+  await page.keyboard.press('Control+k');
+  const result = dialog.locator('.search-results a').first();
+  await input.fill('端口被占用');
+  await expect(result).toHaveAttribute('href', /\/guide\/proxy\/#.+/);
+  await expect(result.locator('mark').first()).toBeVisible();
+  await input.press('Enter');
+  await expect(page.locator('#端口被占用怎么办')).toBeInViewport();
+});
+
+test('索引迟到时不覆盖新查询，清空和退出后不会自动跳转', async ({ page }) => {
+  const path = '**/pagefind/pagefind.js';
+  let resume!: () => void;
+  const paused = new Promise<void>(resolve => { resume = resolve; });
+  await page.route(path, async route => { await paused; await route.continue(); });
+  await page.goto('./en/');
+  await page.keyboard.press('Meta+k');
+  const dialog = page.getByRole('dialog', { name: 'Search docs' });
+  const input = dialog.getByRole('textbox', { name: 'Search docs' });
+  const request = page.waitForRequest(path);
+  await input.fill('port is in use');
+  await input.press('Enter');
+  await request;
+  await input.fill('logs');
+  await expect(dialog.locator('.guide-shortcut')).toHaveText(/Read the logs/);
+  resume();
+  await expect(dialog.locator('.search-results a').first()).toBeVisible();
+  await expect(input).toHaveValue('logs');
+  await expect(dialog.locator('a[href$="#read-the-logs"]')).toHaveCount(1);
+  await input.fill('Mihomo');
+  const more = dialog.getByRole('button', { name: 'More results' });
+  await expect(more).toBeVisible();
+  const links = dialog.locator('.search-results a');
+  const count = await links.count();
+  await more.click();
+  await expect(links.nth(count)).toBeFocused();
+  await dialog.getByRole('button', { name: 'Clear search' }).click();
+  await expect(input).toBeFocused();
+  await expect(links).toHaveCount(0);
+  await expect(dialog.locator('.popular-guides')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL('./en/');
+});
+
+test('索引不可用仍可从常用入口和直达链接打开指南', async ({ page }) => {
+  await page.route('**/pagefind/pagefind.js', route => route.abort());
+  await page.goto('./guide/start/');
+  await page.locator('site-search [data-open-modal]').click();
+  const dialog = page.getByRole('dialog');
+  const input = dialog.getByRole('textbox');
+  await input.fill('任意查询');
+  await expect(dialog.getByRole('status')).toContainText('全文搜索暂时不可用');
+  await expect(dialog.getByRole('link')).toHaveCount(6);
+  await input.fill('查看日志');
+  await expect(dialog.getByRole('status')).toContainText('全文搜索暂时不可用');
+  await input.press('Enter');
+  await expect(page.locator('#查看日志')).toBeInViewport();
 });
 
 test('Pagefind 按当前语言检索，并将常见问题排在匹配的指南中', async ({ page }) => {
@@ -450,7 +551,7 @@ test('常用说法优先直达相关章节，清空输入后移除推荐', async
       await input.fill(english ? en : zh);
       await expect(first).toHaveAttribute('href', '/' + lang + 'guide/' + guide + '/#' + (english ? sections[id] : id));
     }
-    await dialog.locator('.pagefind-ui__search-clear').click();
+    await dialog.getByRole('button', { name: english ? 'Clear search' : '清空搜索' }).click();
     await expect(dialog.locator('.guide-shortcut')).toHaveCount(0);
     await input.fill(english ? 'turn off proxy' : '关闭终端代理');
     await expect(first).toHaveClass('guide-shortcut');
@@ -470,13 +571,13 @@ test('自然问句全文无结果时用关键词重试，保留输入和语言',
     const input = dialog.getByRole('textbox');
     await input.fill(query);
     const retry = dialog.locator('.guide-retry');
-    await expect(retry.locator('strong')).toHaveText(keyword);
+    await expect(retry.locator(':scope > strong')).toHaveText(keyword);
     await expect(retry.locator('a').first()).toHaveAttribute('href', '/' + path + 'guide/' + guide + '/');
     await expect(input).toHaveValue(query);
-    await expect(dialog.locator('.pagefind-ui__message')).toBeHidden();
+    await expect(dialog.locator('.search-status')).toBeHidden();
     await input.fill('lazyclash');
     await expect(retry).toHaveCount(0);
-    await expect(dialog.locator('.pagefind-ui__results a').first()).toBeVisible();
+    await expect(dialog.locator('.search-results a').first()).toBeVisible();
   }
 });
 
@@ -597,7 +698,10 @@ test.describe('中英文窄屏', () => {
           const tools = (await page.locator('.tools').boundingBox())!;
           expect(boxes[4].right).toBeLessThan(tools.x);
         } else {
-          await expect(page.locator('.touch-nav')).toBeInViewport({ ratio: .99 });
+          const nav = page.locator('.touch-nav');
+          await expect(nav).toBeInViewport({ ratio: .99 });
+          expect(await nav.locator('button').evaluateAll(items => items.every(item =>
+            item.clientWidth >= 44 && item.clientHeight >= 44 && item.scrollWidth <= item.clientWidth + 1))).toBe(true);
         }
         await expect(page.locator('.tours')).not.toHaveAttribute('data-playing');
       }
@@ -652,8 +756,8 @@ test.describe('中英文窄屏', () => {
 
   test('七个演示页面、结果和安装区在手机上可操作', async ({ page }) => {
     await page.clock.install();
-    await page.goto('./en/#demo');
     for (const width of [320, 390, 600, 768]) {
+      await page.goto('./en/#demo');
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
       await page.locator('#demo').focus();
       for (let i = 1; i <= 7; i++) {
@@ -664,6 +768,9 @@ test.describe('中英文窄屏', () => {
         expect(overflow).toEqual([]);
         await expect(page.locator('.pane:visible')).not.toContainText(/[\u4e00-\u9fff]/);
       }
+      const toggle = page.locator('.tour-toggle');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.tap();
       await page.locator('[data-tour=trace]').tap();
       await page.clock.runFor(8000);
       const result = page.locator('.tour-result');
